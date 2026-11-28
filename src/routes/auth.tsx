@@ -33,6 +33,8 @@ function AuthPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [displayName, setDisplayName] = useState("");
+  const [birthDate, setBirthDate] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [otpSent, setOtpSent] = useState(false);
   const [otpCode, setOtpCode] = useState("");
@@ -51,10 +53,24 @@ function AuthPage() {
   const friendlyError = (err: unknown) => {
     const msg = err instanceof Error ? err.message : "Authentication failed.";
     if (/invalid login credentials/i.test(msg)) return "Incorrect email or password.";
-    if (/email not confirmed/i.test(msg)) return "Please verify your email before signing in. Check your inbox.";
-    if (/already registered|already exists/i.test(msg)) return "An account with this email already exists. Try signing in.";
-    if (/rate limit|too many/i.test(msg)) return "Too many attempts. Please wait a moment and try again.";
+    if (/email not confirmed/i.test(msg))
+      return "Please verify your email before signing in. Check your inbox.";
+    if (/already registered|already exists/i.test(msg))
+      return "An account with this email already exists. Try signing in.";
+    if (/rate limit|too many/i.test(msg))
+      return "Too many attempts. Please wait a moment and try again.";
     return msg;
+  };
+
+  const ageFromBirth = (iso: string): number | null => {
+    if (!iso) return null;
+    const d = new Date(iso + "T00:00:00");
+    if (Number.isNaN(d.getTime())) return null;
+    const now = new Date();
+    let age = now.getFullYear() - d.getFullYear();
+    const m = now.getMonth() - d.getMonth();
+    if (m < 0 || (m === 0 && now.getDate() < d.getDate())) age -= 1;
+    return age;
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -67,22 +83,64 @@ function AuthPage() {
       if (password !== confirmPassword) {
         return toast.error("Passwords do not match.");
       }
+      const name = displayName.trim();
+      if (name.length < 2) {
+        return toast.error("Please enter your name (at least 2 characters).");
+      }
+      if (!birthDate) {
+        return toast.error("Please enter your date of birth.");
+      }
+      const age = ageFromBirth(birthDate);
+      if (age === null) {
+        return toast.error("Please enter a valid date of birth.");
+      }
+      if (age < 13) {
+        return toast.error("You must be at least 13 years old to create an account.");
+      }
+      if (age > 120) {
+        return toast.error("Please enter a valid date of birth.");
+      }
     }
 
     setLoading(true);
     try {
       if (mode === "signup") {
+        const name = displayName.trim();
         const { data, error } = await supabase.auth.signUp({
           email,
           password,
-          options: { emailRedirectTo: window.location.origin },
+          options: {
+            emailRedirectTo: window.location.origin,
+            data: {
+              display_name: name,
+              full_name: name,
+              date_of_birth: birthDate,
+            },
+          },
         });
         if (error) throw error;
+        if (data.user?.id) {
+          try {
+            await supabase
+              .from("profiles")
+              .update({
+                display_name: name,
+                date_of_birth: birthDate,
+              } as never)
+              .eq("id", data.user.id);
+          } catch {
+            /* metadata still on auth.users if column pending */
+          }
+        }
         if (!data.session) {
-          toast.success("Account created! Check your email to verify your account before signing in.");
+          toast.success(
+            "Account created! Check your email to verify your account before signing in.",
+          );
           setMode("signin");
           setPassword("");
           setConfirmPassword("");
+          setDisplayName("");
+          setBirthDate("");
           return;
         }
         toast.success("Account created!");
@@ -163,16 +221,20 @@ function AuthPage() {
   return (
     <div className="min-h-screen bg-background">
       <Header />
-      <div className="mx-auto flex max-w-md flex-col px-4 py-16">
-        <h1 className="text-2xl font-bold">
-          {mode === "otp" ? "Sign in with a code" : mode === "signin" ? "Welcome back" : "Create your account"}
+      <div className="mx-auto flex max-w-md flex-col px-4 py-12 sm:py-16">
+        <h1 className="text-2xl font-bold tracking-tight">
+          {mode === "otp"
+            ? "Sign in with a code"
+            : mode === "signin"
+              ? "Welcome back"
+              : "Create your Motio2edit account"}
         </h1>
-        <p className="mt-1 text-sm text-muted-foreground">
+        <p className="mt-1.5 text-sm text-muted-foreground">
           {mode === "otp"
             ? "We'll email you a one-time code."
             : mode === "signin"
-              ? "Sign in to continue."
-              : "Start with free credits. You'll verify your email after signing up."}
+              ? "Sign in to open Studio, History, and your credits."
+              : "Free to start · name and birth date help us keep content age-appropriate."}
         </p>
 
         {mode === "otp" ? (
@@ -180,12 +242,26 @@ function AuthPage() {
             <form onSubmit={handleVerifyOtp} className="mt-8 space-y-4">
               <div>
                 <Label htmlFor="otp">Enter the 6-digit code</Label>
-                <Input id="otp" inputMode="numeric" value={otpCode} onChange={(e) => setOtpCode(e.target.value)} required className="mt-1.5 tracking-widest" />
+                <Input
+                  id="otp"
+                  inputMode="numeric"
+                  value={otpCode}
+                  onChange={(e) => setOtpCode(e.target.value)}
+                  required
+                  className="mt-1.5 tracking-widest"
+                />
               </div>
               <Button type="submit" className="w-full" disabled={loading}>
                 {loading ? "Verifying…" : "Verify & sign in"}
               </Button>
-              <button type="button" onClick={() => { setOtpSent(false); setOtpCode(""); }} className="w-full text-center text-sm text-muted-foreground hover:text-foreground">
+              <button
+                type="button"
+                onClick={() => {
+                  setOtpSent(false);
+                  setOtpCode("");
+                }}
+                className="w-full text-center text-sm text-muted-foreground hover:text-foreground"
+              >
                 Use a different email
               </button>
             </form>
@@ -193,7 +269,14 @@ function AuthPage() {
             <form onSubmit={handleSendOtp} className="mt-8 space-y-4">
               <div>
                 <Label htmlFor="otp-email">Email</Label>
-                <Input id="otp-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required className="mt-1.5" />
+                <Input
+                  id="otp-email"
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  required
+                  className="mt-1.5"
+                />
               </div>
               <Button type="submit" className="w-full" disabled={loading}>
                 {loading ? "Sending…" : "Email me a code"}
@@ -202,9 +285,51 @@ function AuthPage() {
           )
         ) : (
           <form onSubmit={handleSubmit} className="mt-8 space-y-4">
+            {mode === "signup" && (
+              <>
+                <div>
+                  <Label htmlFor="display-name">Full name</Label>
+                  <Input
+                    id="display-name"
+                    type="text"
+                    value={displayName}
+                    onChange={(e) => setDisplayName(e.target.value)}
+                    required
+                    minLength={2}
+                    maxLength={80}
+                    autoComplete="name"
+                    placeholder="Your name"
+                    className="mt-1.5"
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="birth-date">Date of birth</Label>
+                  <Input
+                    id="birth-date"
+                    type="date"
+                    value={birthDate}
+                    onChange={(e) => setBirthDate(e.target.value)}
+                    required
+                    max={new Date().toISOString().slice(0, 10)}
+                    className="mt-1.5"
+                  />
+                  <p className="mt-1 text-[11px] text-muted-foreground">
+                    Required for age-appropriate content. You must be 13 or older.
+                  </p>
+                </div>
+              </>
+            )}
             <div>
               <Label htmlFor="email">Email</Label>
-              <Input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required className="mt-1.5" />
+              <Input
+                id="email"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                required
+                autoComplete="email"
+                className="mt-1.5"
+              />
             </div>
             <div>
               <Label htmlFor="password">Password</Label>
@@ -250,7 +375,7 @@ function AuthPage() {
               </div>
             )}
             <Button type="submit" className="w-full" disabled={loading}>
-              {loading ? "Please wait…" : mode === "signin" ? "Sign in" : "Sign up"}
+              {loading ? "Please wait…" : mode === "signin" ? "Sign in" : "Create account"}
             </Button>
           </form>
         )}
@@ -266,10 +391,22 @@ function AuthPage() {
             className="btn-animate flex w-full items-center justify-center gap-3 rounded-md border border-[#dadce0] bg-white px-4 py-2.5 text-sm font-medium text-[#3c4043] shadow-sm transition hover:shadow-md dark:border-[#3c4043] dark:bg-white"
           >
             <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
-              <path fill="#4285F4" d="M16.51 8H8.98v3h4.3c-.18 1-.74 1.48-1.6 2.04v2.01h2.6a7.8 7.8 0 0 0 2.38-5.88c0-.57-.05-.66-.15-1.18z"/>
-              <path fill="#34A853" d="M8.98 17c2.16 0 3.97-.72 5.3-1.94l-2.6-2a4.8 4.8 0 0 1-7.18-2.54H1.83v2.07A8 8 0 0 0 8.98 17z"/>
-              <path fill="#FBBC05" d="M4.5 10.52a4.8 4.8 0 0 1 0-3.04V5.41H1.83a8 8 0 0 0 0 7.18l2.67-2.07z"/>
-              <path fill="#EA4335" d="M8.98 4.18c1.17 0 2.23.4 3.06 1.2l2.3-2.3A8 8 0 0 0 1.83 5.4L4.5 7.49a4.77 4.77 0 0 1 4.48-3.31z"/>
+              <path
+                fill="#4285F4"
+                d="M16.51 8H8.98v3h4.3c-.18 1-.74 1.48-1.6 2.04v2.01h2.6a7.8 7.8 0 0 0 2.38-5.88c0-.57-.05-.66-.15-1.18z"
+              />
+              <path
+                fill="#34A853"
+                d="M8.98 17c2.16 0 3.97-.72 5.3-1.94l-2.6-2a4.8 4.8 0 0 1-7.18-2.54H1.83v2.07A8 8 0 0 0 8.98 17z"
+              />
+              <path
+                fill="#FBBC05"
+                d="M4.5 10.52a4.8 4.8 0 0 1 0-3.04V5.41H1.83a8 8 0 0 0 0 7.18l2.67-2.07z"
+              />
+              <path
+                fill="#EA4335"
+                d="M8.98 4.18c1.17 0 2.23.4 3.06 1.2l2.3-2.3A8 8 0 0 0 1.83 5.4L4.5 7.49a4.77 4.77 0 0 1 4.48-3.31z"
+              />
             </svg>
             <span>Continue with Google</span>
           </button>
@@ -277,7 +414,11 @@ function AuthPage() {
           <Button
             variant="ghost"
             className="w-full"
-            onClick={() => { setMode(mode === "otp" ? "signin" : "otp"); setOtpSent(false); setOtpCode(""); }}
+            onClick={() => {
+              setMode(mode === "otp" ? "signin" : "otp");
+              setOtpSent(false);
+              setOtpCode("");
+            }}
           >
             {mode === "otp" ? "Use email & password" : "Email me a one-time code"}
           </Button>
@@ -285,7 +426,13 @@ function AuthPage() {
 
         {mode !== "otp" && (
           <div className="mt-6 flex items-center justify-between text-sm">
-            <button onClick={() => { setMode(mode === "signin" ? "signup" : "signin"); setConfirmPassword(""); }} className="text-primary hover:underline">
+            <button
+              onClick={() => {
+                setMode(mode === "signin" ? "signup" : "signin");
+                setConfirmPassword("");
+              }}
+              className="text-primary hover:underline"
+            >
               {mode === "signin" ? "Create account" : "Have an account? Sign in"}
             </button>
             {mode === "signin" && (
