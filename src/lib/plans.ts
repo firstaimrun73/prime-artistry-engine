@@ -157,8 +157,8 @@ export const PLANS: Plan[] = [
     priority: false,
     bestQuality: false,
     modelTier: "standard",
-    price: { USD: 12.99, EUR: 11.99, INR: 1099 },
-    priceAnnualUSD: 129.9,
+    price: { USD: 9.99, EUR: 9.19, INR: 849 },
+    priceAnnualUSD: 99.9,
     publicOffer: true,
     positioning: "Standard mode · solid Prompt Adherence for everyday edits.",
     features: [
@@ -326,7 +326,7 @@ export const DISPLAY_CURRENCIES: DisplayCurrency[] = ["USD", "EUR", "INR"];
 
 export const DISPLAY_PRICES: Record<PlanId, Record<DisplayCurrency, number>> = {
   free: { USD: 0, EUR: 0, INR: 0 },
-  starter: { USD: 12.99, EUR: 11.99, INR: 1099 },
+  starter: { USD: 9.99, EUR: 9.19, INR: 849 },
   pro: { USD: 24.99, EUR: 22.99, INR: 2099 },
   ultra: { USD: 89.99, EUR: 82.99, INR: 7499 },
   lite: { USD: 4.99, EUR: 4.59, INR: 449 },
@@ -336,7 +336,7 @@ export const DISPLAY_PRICES: Record<PlanId, Record<DisplayCurrency, number>> = {
 };
 
 export const DISPLAY_ANNUAL_PRICES_USD: Record<PurchasablePlanId, number> = {
-  starter: 129.9,
+  starter: 99.9,
   pro: 249.9,
   ultra: 899.9,
 };
