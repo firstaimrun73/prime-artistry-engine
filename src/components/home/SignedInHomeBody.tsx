@@ -1,4 +1,4 @@
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import {
   Music,
@@ -86,13 +86,19 @@ const AI_TOOLS = [
   { to: "/studio/music" as const, label: "Music", icon: Music },
 ] as const;
 
+function authRedirectSearch(path: string) {
+  return { redirect: path, mode: "signin" as const };
+}
+
 export function SignedInHomeBody() {
-  const { profile } = useAuth();
+  const { profile, user } = useAuth();
+  const navigate = useNavigate();
   const isAdmin = isAdminEmail(profile?.email);
+  const signedIn = !!user;
 
   const planId = (profile?.plan ?? "free") as PlanId;
-  const videoOk = canAccessVideo({ plan: planId, email: profile?.email, isAdmin });
-  const musicOk = canAccessMusic({ plan: planId, email: profile?.email, isAdmin });
+  const videoOk = signedIn && canAccessVideo({ plan: planId, email: profile?.email, isAdmin });
+  const musicOk = signedIn && canAccessMusic({ plan: planId, email: profile?.email, isAdmin });
 
   const [sloganIdx, setSloganIdx] = useState(0);
   useEffect(() => {
@@ -104,59 +110,88 @@ export function SignedInHomeBody() {
 
   const slogan = HOME_SLOGANS[sloganIdx];
 
+  const goProtected = (path: string) => {
+    if (!signedIn) {
+      navigate({ to: "/auth", search: authRedirectSearch(path) });
+      return;
+    }
+    navigate({ to: path as never });
+  };
+
   return (
     <main className="mx-auto w-full max-w-6xl px-4 pt-4 pb-24 sm:pt-6 md:max-w-7xl md:pb-12">
-      <MalutoHomeHint />
+      {/* Maluto hint only when signed in (avoids private/account nudges for guests) */}
+      {signedIn ? <MalutoHomeHint /> : null}
 
       <section className="mb-5" aria-label="AI tools">
         <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-none [scrollbar-width:none] md:flex-wrap md:gap-3 md:overflow-visible [&::-webkit-scrollbar]:hidden">
           {AI_TOOLS.map((q) => {
             const Icon = q.icon;
-            const locked =
-              (q.label === "Video" && !videoOk) || (q.label === "Music" && !musicOk);
+            const planLocked =
+              signedIn &&
+              ((q.label === "Video" && !videoOk) || (q.label === "Music" && !musicOk));
+            const needsAuth = !signedIn;
+            const showLock = needsAuth || planLocked;
+
             return (
-              <Link
+              <button
                 key={q.label}
-                to={
-                  (locked ? "/pricing" : q.to) as
-                    | "/pricing"
-                    | "/studio/cropmix"
-                    | "/editor"
-                    | "/studio/video"
-                    | "/studio/music"
-                    | "/studio/image/circle-remove"
-                    | "/studio/image/remove-bg"
-                    | "/studio/image/filters"
-                }
-                {...(!locked && q.label === "Circle"
-                  ? { search: { mode: "remove" as const, from: "home" as const } }
-                  : !locked && q.label === "Remove BG"
-                    ? { search: { from: "home" as const } }
-                    : {})}
+                type="button"
+                onClick={() => {
+                  if (needsAuth) {
+                    navigate({ to: "/auth", search: authRedirectSearch(q.to) });
+                    return;
+                  }
+                  if (planLocked) {
+                    navigate({ to: "/pricing" });
+                    return;
+                  }
+                  if (q.label === "Circle") {
+                    navigate({
+                      to: "/studio/image/circle-remove",
+                      search: { mode: "remove" as const, from: "home" as const },
+                    });
+                    return;
+                  }
+                  if (q.label === "Remove BG") {
+                    navigate({
+                      to: "/studio/image/remove-bg",
+                      search: { from: "home" as const },
+                    });
+                    return;
+                  }
+                  navigate({ to: q.to as never });
+                }}
                 className="flex h-auto w-[72px] min-w-[72px] max-w-[72px] shrink-0 flex-col items-center gap-2 rounded-2xl border border-border bg-card px-1.5 py-3 text-center transition-colors hover:border-primary/40 hover:bg-muted/40 md:w-[88px] md:min-w-[88px] md:max-w-[88px]"
               >
                 <span className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
                   <Icon className="h-5 w-5" />
-                  {locked && (
+                  {showLock && (
                     <Lock className="absolute -right-1 -top-1 h-3.5 w-3.5 text-muted-foreground" />
                   )}
                 </span>
                 <span className="w-full truncate text-[11px] font-semibold leading-tight">
                   {q.label}
                 </span>
-              </Link>
+              </button>
             );
           })}
         </div>
+        {!signedIn && (
+          <p className="mt-2 text-center text-[11px] text-muted-foreground sm:text-left">
+            Sign in to open tools · browsing demos and galleries is free
+          </p>
+        )}
       </section>
 
-      {/* Adsterra responsive banner under studio tools */}
+      {/* Ads only render for free signed-in users inside the ad components */}
       <ResponsiveBanner placement="home-tools" className="mb-2" />
 
       <section className="mt-1" aria-label="Promo">
-        <Link
-          to={slogan.to}
-          className="group relative block overflow-hidden rounded-2xl border border-white/10 shadow-lg shadow-orange-500/10"
+        <button
+          type="button"
+          onClick={() => goProtected(slogan.to)}
+          className="group relative block w-full overflow-hidden rounded-2xl border border-white/10 text-left shadow-lg shadow-orange-500/10"
         >
           <div
             className="absolute inset-0 bg-[linear-gradient(135deg,#ff6b35_0%,#f7931e_25%,#c44569_50%,#6c5ce7_75%,#00cec9_100%)] opacity-90"
@@ -187,11 +222,11 @@ export function SignedInHomeBody() {
               </div>
             </div>
             <span className="flex shrink-0 items-center gap-1 rounded-full bg-white/95 px-3 py-1.5 text-xs font-bold text-orange-600 shadow-sm transition group-hover:bg-white md:text-sm">
-              {slogan.cta}
+              {signedIn ? slogan.cta : "Sign in to start"}
               <ArrowRight className="h-3.5 w-3.5" aria-hidden />
             </span>
           </div>
-        </Link>
+        </button>
       </section>
 
       <AutoEditHomeCard />
@@ -220,14 +255,23 @@ export function SignedInHomeBody() {
         </p>
         <div className="flex flex-wrap gap-2">
           {HOME_CREATE_TAGS.map((tag) => (
-            <Link
+            <button
               key={tag.label}
-              to="/editor"
-              search={{ prompt: tag.prompt } as never}
+              type="button"
+              onClick={() => {
+                if (!signedIn) {
+                  navigate({
+                    to: "/auth",
+                    search: authRedirectSearch("/editor"),
+                  });
+                  return;
+                }
+                navigate({ to: "/editor", search: { prompt: tag.prompt } as never });
+              }}
               className={`shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-semibold shadow-sm backdrop-blur transition hover:opacity-90 ${tag.className}`}
             >
               {tag.label}
-            </Link>
+            </button>
           ))}
         </div>
       </section>
@@ -241,11 +285,11 @@ export function SignedInHomeBody() {
 
       <ObserveBuildProtect />
 
-      <HomePromptBar />
+      {signedIn ? <HomePromptBar /> : null}
 
       <ResponsiveBanner placement="home-lower" className="mt-6" />
 
-      <MalutoGuideTour />
+      {signedIn ? <MalutoGuideTour /> : null}
     </main>
   );
 }
