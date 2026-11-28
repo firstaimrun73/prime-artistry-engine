@@ -7,7 +7,8 @@ import { ADS_CONFIG } from "@/config/ads";
 /**
  * Cleanup disallowed ad artifacts.
  * - Always strips AdSense, Multitag, Vignette, In-Page Push, popups.
- * - Allows Adsterra (bauval) banners only when data-motio-allowed="1" and user is free signed-in.
+ * - Allows Adsterra (bauval) banners only for free signed-in users.
+ *   Scripts must be marked data-motio-allowed="1"; generated iframes are kept while eligible.
  */
 function removeDisallowedAdScripts(stripAllowedBanners: boolean) {
   if (typeof document === "undefined") return;
@@ -26,7 +27,7 @@ function removeDisallowedAdScripts(stripAllowedBanners: boolean) {
     )
     .forEach((el) => el.remove());
 
-  // Multitag + vignette + in-page push — always remove (policy: direct-link + banner only)
+  // Multitag + vignette + in-page push — always remove
   document
     .querySelectorAll(
       [
@@ -47,7 +48,9 @@ function removeDisallowedAdScripts(stripAllowedBanners: boolean) {
     )
     .forEach((el) => el.remove());
 
-  // Adsterra banners: keep only data-motio-allowed="1" when free signed-in
+  // Adsterra: when user is NOT eligible, remove everything.
+  // When eligible, keep scripts with data-motio-allowed="1" and keep bauval iframes
+  // (provider injects iframes without our attribute — do not strip them while eligible).
   document
     .querySelectorAll(
       ['script[src*="bauval.org"]', 'iframe[src*="bauval.org"]', "[data-adsterra-banner]"].join(
@@ -55,10 +58,15 @@ function removeDisallowedAdScripts(stripAllowedBanners: boolean) {
       ),
     )
     .forEach((el) => {
-      const allowed = el.getAttribute("data-motio-allowed") === "1";
-      if (!allowed || stripAllowedBanners) {
+      if (stripAllowedBanners) {
+        el.remove();
+        return;
+      }
+      const tag = el.tagName.toLowerCase();
+      if (tag === "script" && el.getAttribute("data-motio-allowed") !== "1") {
         el.remove();
       }
+      // iframe / container: keep while eligible
     });
 
   document.querySelectorAll('meta[name="monetag"]').forEach((el) => el.remove());
