@@ -20,6 +20,8 @@ export type Profile = {
   currency: string;
   avatar_url: string | null;
   avatar_signed_url?: string | null;
+  /** YYYY-MM-DD for age-related content. */
+  date_of_birth?: string | null;
 };
 
 type AuthContextValue = {
@@ -46,7 +48,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       const { data } = await supabase
         .from("profiles")
-        .select("id, email, display_name, plan, credits, currency, avatar_url")
+        .select("id, email, display_name, plan, credits, currency, avatar_url, date_of_birth")
         .eq("id", uid)
         .maybeSingle();
       if (data) {
