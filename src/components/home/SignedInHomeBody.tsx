@@ -14,7 +14,7 @@ import {
 import { useAuth } from "@/lib/auth";
 import { isAdminEmail } from "@/lib/admin-config";
 import type { PlanId } from "@/lib/plans";
-import { canAccessMusic, canAccessVideo } from "@/lib/policy";
+import { canAccessMusic, canAccessVideo, isPaidPlan } from "@/lib/policy";
 import { CircleSampleGallery } from "@/components/circle-edit/CircleSampleGallery";
 import { RemoveBgHomeCard } from "@/components/remove-bg/RemoveBgHomeCard";
 import { VisualDiscoveryGallery } from "@/components/home/VisualDiscoveryGallery";
@@ -97,6 +97,7 @@ export function SignedInHomeBody() {
   const signedIn = !!user;
 
   const planId = (profile?.plan ?? "free") as PlanId;
+  const paid = signedIn && (isAdmin || isPaidPlan(planId));
   const videoOk = signedIn && canAccessVideo({ plan: planId, email: profile?.email, isAdmin });
   const musicOk = signedIn && canAccessMusic({ plan: planId, email: profile?.email, isAdmin });
 
@@ -176,7 +177,7 @@ export function SignedInHomeBody() {
         </div>
       </section>
 
-      <ResponsiveBanner placement="home-tools" className="mb-2" />
+      {!paid ? <ResponsiveBanner placement="home-tools" className="mb-2" /> : null}
 
       <section className="mt-1" aria-label="Promo">
         <button
@@ -222,65 +223,87 @@ export function SignedInHomeBody() {
 
       <AutoEditHomeCard />
 
-      <section className="mt-6" aria-label="Try something new">
-        <ImageStudioWeeklyCarousel />
-      </section>
+      {!paid ? (
+        <section className="mt-6" aria-label="Try something new">
+          <ImageStudioWeeklyCarousel />
+        </section>
+      ) : null}
 
-      <div className="mt-8 md:mt-10">
-        <div className="mb-3 flex items-end justify-between gap-2">
-          <div>
-            <p className="text-[11px] font-bold uppercase tracking-wide text-primary">Trending</p>
-            <h2 className="text-base font-extrabold tracking-tight sm:text-lg md:text-xl">
-              See what Motio2edit can do
-            </h2>
+      {!paid ? (
+        <div className="mt-8 md:mt-10">
+          <div className="mb-3 flex items-end justify-between gap-2">
+            <div>
+              <p className="text-[11px] font-bold uppercase tracking-wide text-primary">Trending</p>
+              <h2 className="text-base font-extrabold tracking-tight sm:text-lg md:text-xl">
+                See what Motio2edit can do
+              </h2>
+            </div>
           </div>
+          <VisualDiscoveryGallery />
         </div>
-        <VisualDiscoveryGallery />
-      </div>
-
-      <DirectLinkAd placement="home-upper" variant="compact" />
-
-      <section className="mt-5" aria-label="Creative tags">
-        <p className="mb-2 text-xs font-medium text-muted-foreground">
-          Use tags to create your photo in seconds
-        </p>
-        <div className="flex flex-wrap gap-2">
-          {HOME_CREATE_TAGS.map((tag) => (
-            <button
-              key={tag.label}
-              type="button"
-              onClick={() => {
-                if (!signedIn) {
-                  navigate({
-                    to: "/auth",
-                    search: authRedirectSearch("/editor"),
-                  });
-                  return;
-                }
-                navigate({ to: "/editor", search: { prompt: tag.prompt } as never });
-              }}
-              className={`shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-semibold shadow-sm backdrop-blur transition hover:opacity-90 ${tag.className}`}
-            >
-              {tag.label}
-            </button>
-          ))}
+      ) : (
+        <div className="mt-8 rounded-2xl border border-border bg-card/60 px-4 py-5 md:mt-10">
+          <p className="text-sm font-semibold text-foreground">Your workspace is ready</p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Open Studio to create — Image, Video, Music, and Maluto AI are in the tools above.
+          </p>
+          <button
+            type="button"
+            onClick={() => navigate({ to: "/studio" })}
+            className="mt-3 inline-flex rounded-full bg-primary px-4 py-2 text-xs font-bold text-primary-foreground hover:bg-primary/90"
+          >
+            Open Studio
+          </button>
         </div>
-      </section>
+      )}
 
-      <div className="mt-10 space-y-8 md:mt-12">
-        <CircleSampleGallery />
-        <RemoveBgHomeCard />
-      </div>
+      {!paid ? <DirectLinkAd placement="home-upper" variant="compact" /> : null}
 
-      <InContentAd placement="home-mid" />
+      {!paid ? (
+        <section className="mt-5" aria-label="Creative tags">
+          <p className="mb-2 text-xs font-medium text-muted-foreground">
+            Use tags to create your photo in seconds
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {HOME_CREATE_TAGS.map((tag) => (
+              <button
+                key={tag.label}
+                type="button"
+                onClick={() => {
+                  if (!signedIn) {
+                    navigate({
+                      to: "/auth",
+                      search: authRedirectSearch("/editor"),
+                    });
+                    return;
+                  }
+                  navigate({ to: "/editor", search: { prompt: tag.prompt } as never });
+                }}
+                className={`shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-semibold shadow-sm backdrop-blur transition hover:opacity-90 ${tag.className}`}
+              >
+                {tag.label}
+              </button>
+            ))}
+          </div>
+        </section>
+      ) : null}
 
-      <ObserveBuildProtect />
+      {!paid ? (
+        <div className="mt-10 space-y-8 md:mt-12">
+          <CircleSampleGallery />
+          <RemoveBgHomeCard />
+        </div>
+      ) : null}
+
+      {!paid ? <InContentAd placement="home-mid" /> : null}
+
+      {!paid ? <ObserveBuildProtect /> : null}
 
       {signedIn ? <HomePromptBar /> : null}
 
-      <ResponsiveBanner placement="home-lower" className="mt-6" />
+      {!paid ? <ResponsiveBanner placement="home-lower" className="mt-6" /> : null}
 
-      {signedIn ? <MalutoGuideTour /> : null}
+      {signedIn && !paid ? <MalutoGuideTour /> : null}
     </main>
   );
 }
