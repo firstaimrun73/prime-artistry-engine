@@ -6,10 +6,11 @@ import { ADS_CONFIG } from "@/config/ads";
 
 /**
  * Cleanup disallowed ad artifacts.
- * - Always strips AdSense and Monetag Multitag (quge5) — Multitag is banned.
- * - Allows vignette / IPP / Adsterra (bauval) only when marked data-motio-allowed="1" and user is eligible free.
+ * - Always strips AdSense, Multitag, Vignette, In-Page Push, popups.
+ * - Allows Adsterra (bauval) banners only for free signed-in users.
+ *   Scripts must be marked data-motio-allowed="1"; generated iframes are kept while eligible.
  */
-function removeDisallowedAdScripts(stripAllowedMotio: boolean) {
+function removeDisallowedAdScripts(stripAllowedBanners: boolean) {
   if (typeof document === "undefined") return;
 
   document
@@ -26,7 +27,7 @@ function removeDisallowedAdScripts(stripAllowedMotio: boolean) {
     )
     .forEach((el) => el.remove());
 
-  // Multitag permanently banned — always remove regardless of eligibility
+  // Multitag + vignette + in-page push — always remove
   document
     .querySelectorAll(
       [
@@ -35,28 +36,37 @@ function removeDisallowedAdScripts(stripAllowedMotio: boolean) {
         "#motio-multitag-sponsor",
         'script[data-zone="314190"]',
         'script[data-zone="305489"]',
+        'script[src*="n6wxm.com"]',
+        'script[src*="nap5k.com"]',
+        'script[src*="monetag"]',
+        "#motio-monetag-vignette",
+        "#motio-monetag-ipp",
+        'script[src*="vignette"]',
+        'script[src*="popunder"]',
+        'script[src*="pop-under"]',
       ].join(", "),
     )
     .forEach((el) => el.remove());
 
-  // Vignette + IPP + Adsterra: keep only data-motio-allowed="1" when eligible
+  // Adsterra: when user is NOT eligible, remove everything.
+  // When eligible, keep scripts with data-motio-allowed="1" and keep bauval iframes
+  // (provider injects iframes without our attribute — do not strip them while eligible).
   document
     .querySelectorAll(
-      [
-        'script[src*="n6wxm.com"]',
-        'script[src*="nap5k.com"]',
-        'script[src*="monetag"]',
-        'script[src*="bauval.org"]',
-        'iframe[src*="bauval.org"]',
-        "#motio-monetag-vignette",
-        "#motio-monetag-ipp",
-      ].join(", "),
+      ['script[src*="bauval.org"]', 'iframe[src*="bauval.org"]', "[data-adsterra-banner]"].join(
+        ", ",
+      ),
     )
     .forEach((el) => {
-      const allowed = el.getAttribute("data-motio-allowed") === "1";
-      if (!allowed || stripAllowedMotio) {
+      if (stripAllowedBanners) {
+        el.remove();
+        return;
+      }
+      const tag = el.tagName.toLowerCase();
+      if (tag === "script" && el.getAttribute("data-motio-allowed") !== "1") {
         el.remove();
       }
+      // iframe / container: keep while eligible
     });
 
   document.querySelectorAll('meta[name="monetag"]').forEach((el) => el.remove());

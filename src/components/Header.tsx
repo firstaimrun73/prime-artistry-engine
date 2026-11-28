@@ -5,9 +5,8 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { CrownBadge } from "@/components/CrownBadge";
 import { BrandMark } from "@/components/BrandMark";
 import { GoogleLanguageSelect } from "@/components/TranslateWidget";
-import { ChristmasGiftIcon } from "@/components/christmas/ChristmasGiftIcon";
 import { isAdminEmail } from "@/lib/admin-config";
-import { isPaidPlan, shouldShowAds } from "@/lib/policy";
+import { isPaidPlan } from "@/lib/policy";
 import { resolveAvatarSrc } from "@/lib/avatar-presets";
 import type { PlanId } from "@/lib/plans";
 import { Coins, ShieldCheck } from "lucide-react";
@@ -26,17 +25,12 @@ const PUBLIC_LINKS: NavItem[] = [
 ];
 
 export function Header() {
-  const { user, profile, loading } = useAuth();
+  const { user, profile } = useAuth();
   const navigate = useNavigate();
   const admin = isAdminEmail(profile?.email);
   const paid = admin || isPaidPlan(profile?.plan);
 
-  // Christmas / Direct Link gift — free non-admin only; wait for profile to avoid flash
-  const showGift =
-    !loading &&
-    !!user &&
-    !!profile &&
-    shouldShowAds({ plan: profile.plan, email: profile.email, isAdmin: admin });
+  // Free-credit Christmas gift icon intentionally not shown — homepage uses Starter Christmas offer only
 
   const authLinks: NavItem[] = [
     { to: "/studio", label: "Studio" },
@@ -88,13 +82,6 @@ export function Header() {
         </nav>
 
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-3">
-          {showGift ? (
-            <>
-              <ChristmasGiftIcon variant="icon" className="sm:hidden" />
-              <ChristmasGiftIcon variant="pill" className="hidden sm:inline-flex" />
-            </>
-          ) : null}
-
           {user ? <GoogleLanguageSelect /> : null}
 
           {user ? (
