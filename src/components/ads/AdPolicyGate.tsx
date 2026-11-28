@@ -6,10 +6,10 @@ import { ADS_CONFIG } from "@/config/ads";
 
 /**
  * Cleanup disallowed ad artifacts.
- * - Always strips AdSense and Monetag Multitag (quge5) — Multitag is banned.
- * - Allows vignette / IPP / Adsterra (bauval) only when marked data-motio-allowed="1" and user is eligible free.
+ * - Always strips AdSense, Multitag, Vignette, In-Page Push, popups.
+ * - Allows Adsterra (bauval) banners only when data-motio-allowed="1" and user is free signed-in.
  */
-function removeDisallowedAdScripts(stripAllowedMotio: boolean) {
+function removeDisallowedAdScripts(stripAllowedBanners: boolean) {
   if (typeof document === "undefined") return;
 
   document
@@ -26,7 +26,7 @@ function removeDisallowedAdScripts(stripAllowedMotio: boolean) {
     )
     .forEach((el) => el.remove());
 
-  // Multitag permanently banned — always remove regardless of eligibility
+  // Multitag + vignette + in-page push — always remove (policy: direct-link + banner only)
   document
     .querySelectorAll(
       [
@@ -35,26 +35,28 @@ function removeDisallowedAdScripts(stripAllowedMotio: boolean) {
         "#motio-multitag-sponsor",
         'script[data-zone="314190"]',
         'script[data-zone="305489"]',
+        'script[src*="n6wxm.com"]',
+        'script[src*="nap5k.com"]',
+        'script[src*="monetag"]',
+        "#motio-monetag-vignette",
+        "#motio-monetag-ipp",
+        'script[src*="vignette"]',
+        'script[src*="popunder"]',
+        'script[src*="pop-under"]',
       ].join(", "),
     )
     .forEach((el) => el.remove());
 
-  // Vignette + IPP + Adsterra: keep only data-motio-allowed="1" when eligible
+  // Adsterra banners: keep only data-motio-allowed="1" when free signed-in
   document
     .querySelectorAll(
-      [
-        'script[src*="n6wxm.com"]',
-        'script[src*="nap5k.com"]',
-        'script[src*="monetag"]',
-        'script[src*="bauval.org"]',
-        'iframe[src*="bauval.org"]',
-        "#motio-monetag-vignette",
-        "#motio-monetag-ipp",
-      ].join(", "),
+      ['script[src*="bauval.org"]', 'iframe[src*="bauval.org"]', "[data-adsterra-banner]"].join(
+        ", ",
+      ),
     )
     .forEach((el) => {
       const allowed = el.getAttribute("data-motio-allowed") === "1";
-      if (!allowed || stripAllowedMotio) {
+      if (!allowed || stripAllowedBanners) {
         el.remove();
       }
     });
