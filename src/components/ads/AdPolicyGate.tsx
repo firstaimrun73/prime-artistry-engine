@@ -7,8 +7,7 @@ import { ADS_CONFIG } from "@/config/ads";
 /**
  * Cleanup disallowed ad artifacts.
  * - Always strips AdSense, Multitag, Vignette, In-Page Push, popups.
- * - Allows Adsterra (bauval) banners only for free signed-in users.
- *   Scripts must be marked data-motio-allowed="1"; generated iframes are kept while eligible.
+ * - Allows Adsterra (bauval) banners for guests and free signed-in users.
  */
 function removeDisallowedAdScripts(stripAllowedBanners: boolean) {
   if (typeof document === "undefined") return;
@@ -27,7 +26,6 @@ function removeDisallowedAdScripts(stripAllowedBanners: boolean) {
     )
     .forEach((el) => el.remove());
 
-  // Multitag + vignette + in-page push — always remove
   document
     .querySelectorAll(
       [
@@ -48,9 +46,6 @@ function removeDisallowedAdScripts(stripAllowedBanners: boolean) {
     )
     .forEach((el) => el.remove());
 
-  // Adsterra: when user is NOT eligible, remove everything.
-  // When eligible, keep scripts with data-motio-allowed="1" and keep bauval iframes
-  // (provider injects iframes without our attribute — do not strip them while eligible).
   document
     .querySelectorAll(
       ['script[src*="bauval.org"]', 'iframe[src*="bauval.org"]', "[data-adsterra-banner]"].join(
@@ -66,7 +61,6 @@ function removeDisallowedAdScripts(stripAllowedBanners: boolean) {
       if (tag === "script" && el.getAttribute("data-motio-allowed") !== "1") {
         el.remove();
       }
-      // iframe / container: keep while eligible
     });
 
   document.querySelectorAll('meta[name="monetag"]').forEach((el) => el.remove());
@@ -84,16 +78,17 @@ export function AdPolicyGate() {
 
   useEffect(() => {
     const admin = isAdminEmail(profile?.email);
+    const isGuest = !loading && !user;
     const eligible =
       ADS_CONFIG.enabled &&
       !loading &&
-      !!user &&
-      !!profile &&
-      shouldShowAds({
-        plan: profile.plan,
-        email: profile.email,
-        isAdmin: admin,
-      });
+      (isGuest ||
+        (!!profile &&
+          shouldShowAds({
+            plan: profile.plan,
+            email: profile.email,
+            isAdmin: admin,
+          })));
 
     const stripAllowed = !eligible;
     removeDisallowedAdScripts(stripAllowed);

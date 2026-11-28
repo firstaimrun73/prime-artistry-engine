@@ -42,20 +42,24 @@ export function AdsterraBanner({
   const pathname = useRouterState({ select: (s) => s.location.pathname });
 
   const admin = isAdminEmail(profile?.email);
+  const isGuest = !loading && !user;
   const eligible =
     ADS_CONFIG.enabled &&
     !loading &&
-    !!user &&
-    !!profile &&
-    shouldShowAds({ plan: profile.plan, email: profile.email, isAdmin: admin }) &&
-    isAdRouteAllowed(pathname);
+    isAdRouteAllowed(pathname) &&
+    (isGuest ||
+      (!!profile &&
+        shouldShowAds({
+          plan: profile.plan,
+          email: profile.email,
+          isAdmin: admin,
+        })));
 
   useEffect(() => {
     if (!eligible || !containerRef.current) return;
     const el = containerRef.current;
     if (el.dataset.loaded === "1") return;
 
-    // Clear previous
     el.innerHTML = "";
 
     window.atOptions = {

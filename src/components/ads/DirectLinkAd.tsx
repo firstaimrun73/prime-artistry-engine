@@ -6,7 +6,7 @@ import { isAdminEmail } from "@/lib/admin-config";
 import { shouldShowAds } from "@/lib/policy";
 import { ExternalLink, Sparkles } from "lucide-react";
 
-/** Sponsored Direct Link — free signed-in non-admin only. No credit grant on click. */
+/** Sponsored Direct Link — guests + free signed-in non-admin. No credit grant on click. */
 export function DirectLinkAd({
   placement = "in-content",
   className = "",
@@ -23,13 +23,15 @@ export function DirectLinkAd({
 
   if (!ADS_CONFIG.enabled) return null;
   if (loading) return null;
-  if (!user || !profile) return null;
-
-  const admin = isAdminEmail(profile.email);
-  if (!shouldShowAds({ plan: profile.plan, email: profile.email, isAdmin: admin })) return null;
   if (!isAdRouteAllowed(pathname)) return null;
-  // Prefer settings visibility; if settings still loading/fail-closed, still show for free users when compile-time ON
-  if (!adsOn && profile.plan !== "free") return null;
+
+  const isGuest = !user;
+  const admin = isAdminEmail(profile?.email);
+  const eligible = isGuest
+    ? shouldShowAds({ plan: null, isGuest: true })
+    : !!profile && shouldShowAds({ plan: profile.plan, email: profile.email, isAdmin: admin });
+  if (!eligible) return null;
+  if (!isGuest && !adsOn && profile?.plan !== "free") return null;
 
   const compact = variant === "compact";
 
