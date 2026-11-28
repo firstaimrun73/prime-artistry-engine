@@ -3,6 +3,7 @@
  * Failed R2 media never disappear: show a clean text card with the sample details.
  * One video plays at a time (global pause). Mute/unmute on videos.
  * Wide ratios (16:9 etc.) span full width via col-span-2.
+ * deferVideo: pre-login does not attach video src until the user taps play.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
@@ -73,6 +74,8 @@ type Props = {
   className?: string;
   size?: "default" | "large";
   stripMode?: boolean;
+  /** When true, video src is not attached until the user taps play (pre-login). */
+  deferVideo?: boolean;
 };
 
 export function GalleryMediaCard({
@@ -83,6 +86,7 @@ export function GalleryMediaCard({
   className,
   size = "default",
   stripMode = false,
+  deferVideo = false,
 }: Props) {
   const isVideo = sample.format === "MP4" || sample.url.endsWith(".mp4");
   const large = size === "large" || stripMode;
@@ -93,6 +97,7 @@ export function GalleryMediaCard({
   const videoRef = useRef<HTMLVideoElement>(null);
   const [playing, setPlaying] = useState(false);
   const [muted, setMuted] = useState(true);
+  const [videoArmed, setVideoArmed] = useState(!deferVideo);
 
   const applyNaturalSize = useCallback((w: number, h: number) => {
     if (w > 0 && h > 0) setLiveRatio(w / h);
@@ -119,11 +124,23 @@ export function GalleryMediaCard({
     (e?: React.MouseEvent | React.TouchEvent) => {
       e?.stopPropagation();
       e?.preventDefault();
-      if (!isVideo || !videoRef.current || failed) {
+      if (!isVideo || failed) {
         onOpenViewer?.(sample);
         return;
       }
+      if (!videoArmed) {
+        setVideoArmed(true);
+        requestAnimationFrame(() => {
+          const v = videoRef.current;
+          if (!v) return;
+          window.dispatchEvent(new CustomEvent(PLAY_EVENT, { detail: sample.id }));
+          v.muted = true;
+          void v.play().then(() => setPlaying(true)).catch(() => {});
+        });
+        return;
+      }
       const v = videoRef.current;
+      if (!v) return;
       if (v.paused) {
         window.dispatchEvent(new CustomEvent(PLAY_EVENT, { detail: sample.id }));
         v.muted = muted;
@@ -133,7 +150,7 @@ export function GalleryMediaCard({
         setPlaying(false);
       }
     },
-    [isVideo, onOpenViewer, sample, muted, failed],
+    [isVideo, onOpenViewer, sample, muted, failed, videoArmed],
   );
 
   const onLike = useCallback(
@@ -150,7 +167,6 @@ export function GalleryMediaCard({
   const description = sample.description?.trim() || "";
   const wide = ratio >= 1.35;
 
-  // Failed media: still render a full card filled with title + detailed description (no black empty hole)
   if (failed) {
     return (
       <div
@@ -282,12 +298,12 @@ export function GalleryMediaCard({
           {isVideo ? (
             <video
               ref={videoRef}
-              src={sample.url}
+              src={videoArmed ? sample.url : undefined}
               muted={muted}
               playsInline
               loop
-              preload="metadata"
-              className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+              preload={deferVideo ? "none" : "metadata"}
+              className="pointer-events-none absolute inset-0 h-full w-full object-cover bg-zinc-900"
               onLoadedMetadata={(e) => {
                 const v = e.currentTarget;
                 applyNaturalSize(v.videoWidth, v.videoHeight);
@@ -343,7 +359,6 @@ export function GalleryMediaCard({
         ) : null}
       </article>
 
-      {/* Title + detailed description always visible under the card */}
       <p className="mt-1.5 line-clamp-2 px-0.5 text-[12px] font-semibold leading-snug text-foreground">
         {title}
       </p>
