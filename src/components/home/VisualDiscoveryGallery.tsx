@@ -1,11 +1,9 @@
 /**
  * Discovery feed: mixed aspect grid.
- * - 9:16 / 3:4 / 1:1 share columns
- * - 16:9 and wide items span full width (not squeezed side-by-side)
- * - Dedupe near-duplicate titles across image/video
- * - No reel system (viewer is single-item)
+ * Guests see a short preview + Load more up to a cap, then a Sign in CTA.
  */
 import { useCallback, useMemo, useState } from "react";
+import { Link } from "@tanstack/react-router";
 import {
   getImagineOnlySamples,
   getVideoOnlySamples,
@@ -48,16 +46,13 @@ function dedupe(samples: R2Sample[]): R2Sample[] {
     if (!s.active) continue;
     if (seenUrl.has(s.url)) continue;
     seenUrl.add(s.url);
-    // Avoid stacking same creative as both image and video back-to-back
     const tk = titleKey(s);
     const media = s.format === "MP4" || s.url.endsWith(".mp4") ? "v" : "i";
     if (tk) {
       const pairKey = `${tk}`;
-      // Prefer keeping the first occurrence of a title; skip exact title+format dupes
       const full = `${pairKey}|${media}`;
       if (seenTitleMedia.has(full)) continue;
       seenTitleMedia.add(full);
-      // If we already showed an image with this title, skip video of same title (and vice versa)
       const other = media === "v" ? "i" : "v";
       if (seenTitleMedia.has(`${pairKey}|${other}`)) continue;
     }
@@ -66,7 +61,6 @@ function dedupe(samples: R2Sample[]): R2Sample[] {
   return out.sort((a, b) => a.sortOrder - b.sortOrder);
 }
 
-/** Prefer pairing portrait shorts; place wide items so they get full row. */
 function buildFeed(pool: R2Sample[]): R2Sample[] {
   const isWide = (s: R2Sample) => {
     const ar = normalizeAr(s.aspectRatio);
@@ -95,10 +89,13 @@ function buildFeed(pool: R2Sample[]): R2Sample[] {
 
 export function VisualDiscoveryGallery() {
   const { user } = useAuth();
+  const guestInitial = 8;
+  const guestMax = 16;
+  const signedInPage = 24;
   const [tab, setTab] = useState<TabId>("all");
   const [viewer, setViewer] = useState<R2Sample | null>(null);
   const [likedIds, setLikedIds] = useState<Set<string>>(new Set());
-  const [visibleCount, setVisibleCount] = useState(24);
+  const [visibleCount, setVisibleCount] = useState(user ? signedInPage : guestInitial);
 
   const account2Videos = useMemo(() => getAccount2SignedInVideos(), []);
   const account2Images = useMemo(() => getAccount2SignedInImages(), []);
@@ -117,8 +114,11 @@ export function VisualDiscoveryGallery() {
 
   const pool = tab === "img" ? images : tab === "video" ? videosOnly : all;
   const feed = useMemo(() => buildFeed(pool), [pool]);
-  const shown = feed.slice(0, visibleCount);
-  const hasMore = visibleCount < feed.length;
+  const effectiveCap = user ? feed.length : Math.min(feed.length, guestMax);
+  const shown = feed.slice(0, Math.min(visibleCount, effectiveCap));
+  const hasMore =
+    visibleCount < effectiveCap ||
+    (!user && visibleCount >= guestMax && feed.length > guestMax);
 
   const onToggleLike = useCallback(
     (sample: R2Sample) => {
@@ -143,7 +143,7 @@ export function VisualDiscoveryGallery() {
               type="button"
               onClick={() => {
                 setTab(t.id);
-                setVisibleCount(24);
+                setVisibleCount(user ? signedInPage : guestInitial);
               }}
               className={cn(
                 "shrink-0 rounded-full border px-4 py-2 text-sm font-semibold transition",
@@ -178,14 +178,33 @@ export function VisualDiscoveryGallery() {
           </div>
 
           {hasMore ? (
-            <div className="flex justify-center pt-4">
-              <button
-                type="button"
-                onClick={() => setVisibleCount((c) => c + 16)}
-                className="rounded-full border border-border bg-card px-5 py-2 text-sm font-semibold text-foreground hover:border-primary/40"
-              >
-                Load more
-              </button>
+            <div className="flex flex-col items-center gap-3 pt-4">
+              {user || visibleCount < guestMax ? (
+                <button
+                  type="button"
+                  onClick={() =>
+                    setVisibleCount((c) => (user ? c + 16 : Math.min(c + 8, guestMax)))
+                  }
+                  className="rounded-full border border-border bg-card px-5 py-2 text-sm font-semibold text-foreground hover:border-primary/40"
+                >
+                  Load more
+                </button>
+              ) : null}
+              {!user && visibleCount >= guestMax ? (
+                <div className="mx-auto max-w-sm rounded-2xl border border-border bg-card/80 px-4 py-4 text-center shadow-sm">
+                  <p className="text-sm font-semibold text-foreground">Want to see more creations?</p>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Sign in free to unlock the full gallery and start editing.
+                  </p>
+                  <Link
+                    to="/auth"
+                    search={{ mode: "signin" as const, redirect: undefined }}
+                    className="mt-3 inline-flex rounded-full bg-primary px-4 py-2 text-xs font-bold text-primary-foreground hover:bg-primary/90"
+                  >
+                    Sign in
+                  </Link>
+                </div>
+              ) : null}
             </div>
           ) : null}
         </>
