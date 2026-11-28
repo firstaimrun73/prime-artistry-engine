@@ -83,16 +83,19 @@ export function canAccessMalutoAI(opts: {
 }
 
 /**
- * Ads only for the explicit free plan. Fail closed for paid, admin,
- * missing, null, or any unrecognized plan id.
+ * Ads for guests (pre-login) and free signed-in users.
+ * Fail closed for paid, admin, or any non-free recognized plan.
  */
 export function shouldShowAds(opts: {
   plan: string | null | undefined;
   email?: string | null | undefined;
   isAdmin?: boolean;
+  /** No session — pre-login visitors may see banner / direct-link ads. */
+  isGuest?: boolean;
 }): boolean {
   const admin = opts.isAdmin === true || isAdminEmail(opts.email);
   if (admin) return false;
+  if (opts.isGuest === true) return true;
   if (opts.plan === "free") return true;
   return false;
 }
