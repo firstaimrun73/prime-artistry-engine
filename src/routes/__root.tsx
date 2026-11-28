@@ -21,8 +21,6 @@ import { TranslateWidget } from "../components/TranslateWidget";
 import { BottomTabBar, hideBottomNav } from "../components/BottomTabBar";
 import { GenerationStatusBar } from "../components/GenerationStatusBar";
 import { AdPolicyGate } from "../components/ads/AdPolicyGate";
-import { MonetagVignette } from "../components/ads/MonetagVignette";
-import { MonetagInPagePush } from "../components/ads/MonetagInPagePush";
 import { FreeUserAdsNotice } from "../components/ads/FreeUserAdsNotice";
 import { AdDebugPanel } from "../components/ads/AdDebugPanel";
 import {
@@ -116,9 +114,13 @@ const BOOT_GUARD_SCRIPT = `
     });
     try { localStorage.removeItem('motio2edit-gt-lang'); } catch(e) {}
 
-    /* Multitag (quge5) is banned — strip on boot if any stale injection exists */
+    /* Strip banned intrusive ad scripts on boot */
     try {
-      document.querySelectorAll('script[src*="quge5.com"], #motio-multitag-314190, #motio-multitag-sponsor').forEach(function(el){ el.remove(); });
+      document.querySelectorAll(
+        'script[src*="quge5.com"],#motio-multitag-314190,#motio-multitag-sponsor,' +
+        'script[src*="n6wxm.com"],script[src*="nap5k.com"],#motio-monetag-vignette,#motio-monetag-ipp,' +
+        'script[src*="vignette"],script[src*="popunder"]'
+      ).forEach(function(el){ el.remove(); });
     } catch (e) {}
 
     var href = ${JSON.stringify(appCss)};
@@ -258,8 +260,7 @@ function RootComponent() {
         <AuthProvider>
           <PageViewTracker />
           <AdPolicyGate />
-          <MonetagVignette />
-          <MonetagInPagePush />
+          {/* Monetag Vignette / In-Page Push intentionally not mounted — intrusive ads disabled */}
           <FreeUserAdsNotice />
           <AdDebugPanel />
           <div className={padForTabs ? "pb-16 md:pb-0" : undefined}>
