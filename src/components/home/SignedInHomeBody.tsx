@@ -129,15 +129,13 @@ export function SignedInHomeBody() {
             const planLocked =
               signedIn &&
               ((q.label === "Video" && !videoOk) || (q.label === "Music" && !musicOk));
-            const needsAuth = !signedIn;
-            const showLock = needsAuth || planLocked;
 
             return (
               <button
                 key={q.label}
                 type="button"
                 onClick={() => {
-                  if (needsAuth) {
+                  if (!signedIn) {
                     navigate({ to: "/auth", search: authRedirectSearch(q.to) });
                     return;
                   }
@@ -165,7 +163,7 @@ export function SignedInHomeBody() {
               >
                 <span className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
                   <Icon className="h-5 w-5" />
-                  {showLock && (
+                  {planLocked && (
                     <Lock className="absolute -right-1 -top-1 h-3.5 w-3.5 text-muted-foreground" />
                   )}
                 </span>
@@ -176,11 +174,6 @@ export function SignedInHomeBody() {
             );
           })}
         </div>
-        {!signedIn && (
-          <p className="mt-2 text-center text-[11px] text-muted-foreground sm:text-left">
-            Sign in to open tools · browsing demos and galleries is free
-          </p>
-        )}
       </section>
 
       <ResponsiveBanner placement="home-tools" className="mb-2" />
@@ -220,7 +213,7 @@ export function SignedInHomeBody() {
               </div>
             </div>
             <span className="flex shrink-0 items-center gap-1 rounded-full bg-white/95 px-3 py-1.5 text-xs font-bold text-orange-600 shadow-sm transition group-hover:bg-white md:text-sm">
-              {signedIn ? slogan.cta : "Sign in to start"}
+              {signedIn ? slogan.cta : "Try free"}
               <ArrowRight className="h-3.5 w-3.5" aria-hidden />
             </span>
           </div>
