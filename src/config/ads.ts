@@ -1,19 +1,17 @@
 /**
- * Ad configuration — Direct Link + banner ads only.
+ * Ad configuration.
  *
- * DISABLED permanently:
- * - Monetag Vignette / page-push / popups / pop-unders / Multitag
+ * Allowed for free users / guests (route-gated):
+ * - Direct-link sponsor cards (user-initiated)
+ * - Adsterra banner units
+ * - Optional Monetag vignette / in-page push (free signed-in only, frequency-capped)
  *
- * Allowed:
- * - Direct-link sponsor cards (user-initiated clicks)
- * - Banner units (Adsterra) for free signed-in users only
- *
- * Visibility: signed-out → no ads; paid → no ads; admin → no ads; free signed-in → yes.
+ * Never for paid or admin.
  * Never grant Motio2edit credits from a client click alone.
  */
 export const DIRECT_LINK_URL = "https://omg10.com/4/10768443" as const;
 
-/** Kept for reference / AdPolicyGate stripping — must never load. */
+/** Existing Monetag zone IDs — do not invent new ones. */
 export const MONETAG_VIGNETTE_ZONE = "12136694" as const;
 export const MONETAG_VIGNETTE_SCRIPT_SRC = "https://n6wxm.com/vignette.min.js" as const;
 export const MONETAG_IPP_ZONE = "12004581" as const;
@@ -44,13 +42,14 @@ export const ADSTERRA_BANNERS = {
 export type AdsterraBannerSize = keyof typeof ADSTERRA_BANNERS;
 
 export const ADS_CONFIG = {
-  /** Master for Direct Link + banners. */
   enabled: true,
-  /** Vignette permanently disabled. */
-  vignetteEnabled: false,
-  /** In-page push permanently disabled. */
-  pagePushEnabled: false,
-  /** User-initiated partner CTA cards (no credit grant). */
+  /**
+   * Vignette for free signed-in users only (see MonetagFreeLoader).
+   * Frequency-capped; disabled on auth/checkout/editor routes.
+   */
+  vignetteEnabled: true,
+  /** In-page push for free signed-in users only; frequency-capped. */
+  pagePushEnabled: true,
   optInFreeCreditCta: true,
   excludedRoutes: [
     "/editor",
