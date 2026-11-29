@@ -90,6 +90,12 @@ function authRedirectSearch(path: string) {
   return { redirect: path, mode: "signin" as const };
 }
 
+/**
+ * Shared homepage body for guests and signed-in users.
+ * Same layout and media for everyone. Login only unlocks protected tools;
+ * it never removes galleries, samples, or promotional sections.
+ * Ads remain free-plan only.
+ */
 export function SignedInHomeBody() {
   const { profile, user } = useAuth();
   const navigate = useNavigate();
@@ -206,8 +212,7 @@ export function SignedInHomeBody() {
                 {HOME_SLOGANS.map((_, i) => (
                   <span
                     key={i}
-                    className={`h-1 rounded-full transition-all ${
-                      i === sloganIdx ? "w-4 bg-white" : "w-1.5 bg-white/40"
+                    className={`h-1 rounded-full transition-all ${\n                      i === sloganIdx ? "w-4 bg-white" : "w-1.5 bg-white/40"
                     }`}
                   />
                 ))}
@@ -223,83 +228,61 @@ export function SignedInHomeBody() {
 
       <AutoEditHomeCard />
 
-      {!paid ? (
-        <section className="mt-6" aria-label="Try something new">
-          <ImageStudioWeeklyCarousel />
-        </section>
-      ) : null}
+      <section className="mt-6" aria-label="Try something new">
+        <ImageStudioWeeklyCarousel />
+      </section>
 
-      {!paid ? (
-        <div className="mt-8 md:mt-10">
-          <div className="mb-3 flex items-end justify-between gap-2">
-            <div>
-              <p className="text-[11px] font-bold uppercase tracking-wide text-primary">Trending</p>
-              <h2 className="text-base font-extrabold tracking-tight sm:text-lg md:text-xl">
-                See what Motio2edit can do
-              </h2>
-            </div>
+      <div className="mt-8 md:mt-10">
+        <div className="mb-3 flex items-end justify-between gap-2">
+          <div>
+            <p className="text-[11px] font-bold uppercase tracking-wide text-primary">Trending</p>
+            <h2 className="text-base font-extrabold tracking-tight sm:text-lg md:text-xl">
+              See what Motio2edit can do
+            </h2>
           </div>
-          <VisualDiscoveryGallery />
         </div>
-      ) : (
-        <div className="mt-8 rounded-2xl border border-border bg-card/60 px-4 py-5 md:mt-10">
-          <p className="text-sm font-semibold text-foreground">Your workspace is ready</p>
-          <p className="mt-1 text-xs text-muted-foreground">
-            Open Studio to create — Image, Video, Music, and Maluto AI are in the tools above.
-          </p>
-          <button
-            type="button"
-            onClick={() => navigate({ to: "/studio" })}
-            className="mt-3 inline-flex rounded-full bg-primary px-4 py-2 text-xs font-bold text-primary-foreground hover:bg-primary/90"
-          >
-            Open Studio
-          </button>
-        </div>
-      )}
+        <VisualDiscoveryGallery />
+      </div>
 
       {!paid ? <DirectLinkAd placement="home-upper" variant="compact" /> : null}
 
-      {!paid ? (
-        <section className="mt-5" aria-label="Creative tags">
-          <p className="mb-2 text-xs font-medium text-muted-foreground">
-            Use tags to create your photo in seconds
-          </p>
-          <div className="flex flex-wrap gap-2">
-            {HOME_CREATE_TAGS.map((tag) => (
-              <button
-                key={tag.label}
-                type="button"
-                onClick={() => {
-                  if (!signedIn) {
-                    navigate({
-                      to: "/auth",
-                      search: authRedirectSearch("/editor"),
-                    });
-                    return;
-                  }
-                  navigate({ to: "/editor", search: { prompt: tag.prompt } as never });
-                }}
-                className={`shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-semibold shadow-sm backdrop-blur transition hover:opacity-90 ${tag.className}`}
-              >
-                {tag.label}
-              </button>
-            ))}
-          </div>
-        </section>
-      ) : null}
-
-      {!paid ? (
-        <div className="mt-10 space-y-8 md:mt-12">
-          <CircleSampleGallery />
-          <RemoveBgHomeCard />
+      <section className="mt-5" aria-label="Creative tags">
+        <p className="mb-2 text-xs font-medium text-muted-foreground">
+          Use tags to create your photo in seconds
+        </p>
+        <div className="flex flex-wrap gap-2">
+          {HOME_CREATE_TAGS.map((tag) => (
+            <button
+              key={tag.label}
+              type="button"
+              onClick={() => {
+                if (!signedIn) {
+                  navigate({
+                    to: "/auth",
+                    search: authRedirectSearch("/editor"),
+                  });
+                  return;
+                }
+                navigate({ to: "/editor", search: { prompt: tag.prompt } as never });
+              }}
+              className={`shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-semibold shadow-sm backdrop-blur transition hover:opacity-90 ${tag.className}`}
+            >
+              {tag.label}
+            </button>
+          ))}
         </div>
-      ) : null}
+      </section>
+
+      <div className="mt-10 space-y-8 md:mt-12">
+        <CircleSampleGallery />
+        <RemoveBgHomeCard />
+      </div>
 
       {!paid ? <InContentAd placement="home-mid" /> : null}
 
-      {!paid ? <ObserveBuildProtect /> : null}
+      <ObserveBuildProtect />
 
-      {signedIn ? <HomePromptBar /> : null}
+      <HomePromptBar />
 
       {!paid ? <ResponsiveBanner placement="home-lower" className="mt-6" /> : null}
 
