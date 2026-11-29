@@ -59,25 +59,25 @@ export function FreeUserAdsNotice() {
             <Sparkles className="h-5 w-5" />
           </span>
           <div className="min-w-0">
-            <p className="text-sm font-semibold text-foreground">Free plan · ads enabled</p>
+            <p className="text-sm font-semibold text-foreground">Supported by ads</p>
             <p className="mt-1 text-sm text-muted-foreground">
-              This website displays advertisements on the free plan. Upgrade for an ad-free experience
-              and more credits.
+              Motio2edit is supported by advertisements and sponsors. Your support helps us continue
+              providing free creative tools. Upgrade for an ad-free experience and more credits.
             </p>
             <div className="mt-3 flex flex-wrap items-center gap-3">
               <Link
                 to="/pricing"
+                className="text-sm font-semibold text-orange-600 hover:underline dark:text-orange-400"
                 onClick={dismiss}
-                className="inline-flex items-center rounded-full bg-primary px-3 py-1.5 text-xs font-bold text-primary-foreground shadow-sm hover:bg-primary/90"
               >
-                Upgrade — remove ads
+                View plans
               </Link>
               <button
                 type="button"
                 onClick={dismiss}
-                className="text-xs font-semibold text-muted-foreground hover:text-foreground"
+                className="text-sm text-muted-foreground hover:text-foreground"
               >
-                Got it
+                Continue
               </button>
             </div>
           </div>

@@ -6,10 +6,14 @@ import { ADS_CONFIG } from "@/config/ads";
 
 /**
  * Cleanup disallowed ad artifacts.
- * - Always strips AdSense, Multitag, Vignette, In-Page Push, popups.
- * - Allows Adsterra (bauval) banners for guests and free signed-in users.
+ * - Always strips AdSense, Multitag spam, popunders without allow flag.
+ * - Allows Adsterra (bauval) + Monetag vignette/IPP only when data-motio-allowed="1"
+ *   and the viewer is eligible (guest banners / free signed-in).
  */
-function removeDisallowedAdScripts(stripAllowedBanners: boolean) {
+function removeDisallowedAdScripts(opts: {
+  stripAllowedBanners: boolean;
+  allowMonetag: boolean;
+}) {
   if (typeof document === "undefined") return;
 
   document
@@ -34,12 +38,6 @@ function removeDisallowedAdScripts(stripAllowedBanners: boolean) {
         "#motio-multitag-sponsor",
         'script[data-zone="314190"]',
         'script[data-zone="305489"]',
-        'script[src*="n6wxm.com"]',
-        'script[src*="nap5k.com"]',
-        'script[src*="monetag"]',
-        "#motio-monetag-vignette",
-        "#motio-monetag-ipp",
-        'script[src*="vignette"]',
         'script[src*="popunder"]',
         'script[src*="pop-under"]',
       ].join(", "),
@@ -48,12 +46,29 @@ function removeDisallowedAdScripts(stripAllowedBanners: boolean) {
 
   document
     .querySelectorAll(
+      [
+        'script[src*="n6wxm.com"]',
+        'script[src*="nap5k.com"]',
+        'script[src*="monetag"]',
+        "#motio-monetag-vignette",
+        "#motio-monetag-ipp",
+        'script[src*="vignette"]',
+      ].join(", "),
+    )
+    .forEach((el) => {
+      if (!opts.allowMonetag || el.getAttribute("data-motio-allowed") !== "1") {
+        el.remove();
+      }
+    });
+
+  document
+    .querySelectorAll(
       ['script[src*="bauval.org"]', 'iframe[src*="bauval.org"]', "[data-adsterra-banner]"].join(
         ", ",
       ),
     )
     .forEach((el) => {
-      if (stripAllowedBanners) {
+      if (opts.stripAllowedBanners) {
         el.remove();
         return;
       }
@@ -90,11 +105,22 @@ export function AdPolicyGate() {
             isAdmin: admin,
           })));
 
-    const stripAllowed = !eligible;
-    removeDisallowedAdScripts(stripAllowed);
+    const allowMonetag =
+      eligible &&
+      !!user &&
+      !!profile &&
+      (ADS_CONFIG.vignetteEnabled || ADS_CONFIG.pagePushEnabled);
+
+    removeDisallowedAdScripts({
+      stripAllowedBanners: !eligible,
+      allowMonetag,
+    });
 
     const observer = new MutationObserver(() => {
-      removeDisallowedAdScripts(stripAllowed);
+      removeDisallowedAdScripts({
+        stripAllowedBanners: !eligible,
+        allowMonetag,
+      });
     });
     observer.observe(document.documentElement, {
       childList: true,
