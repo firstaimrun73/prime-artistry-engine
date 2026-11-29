@@ -56,9 +56,9 @@ export function canAccessVideo(opts: {
 }
 
 /**
- * Music: all signed-in users.
- * Free = limited (standard, song/instrumental, short prompts) via music-plan-capabilities.
- * Paid plans unlock modes, longer tracks, Premium, SFX, voiceover, video→music.
+ * Music: paid plans only (same gate as Video).
+ * Free users see lock and are routed to pricing.
+ * Image Studio + Circle 2edit (remove) remain free.
  */
 export function canAccessMusic(opts: {
   plan: string | null | undefined;
@@ -66,7 +66,7 @@ export function canAccessMusic(opts: {
   isAdmin?: boolean;
 }): boolean {
   if (opts.isAdmin === true || isAdminEmail(opts.email)) return true;
-  return true;
+  return isPaidPlan(opts.plan);
 }
 
 /**
