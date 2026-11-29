@@ -1,9 +1,10 @@
 /**
- * Discovery feed: mixed aspect grid.
- * Guests: short still-first preview; Load more opens sign-in (no extra media load).
- * Videos defer src until play on pre-login.
+ * Discovery feed: mixed aspect grid — same media catalog before and after login.
+ * Guests: stills-first preview; Load more opens sign-in.
+ * Signed-in: full feed + progressive Load more (never a stripped homepage).
+ * Videos defer src until play for guests only.
  */
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import {
   getImagineOnlySamples,
@@ -90,12 +91,22 @@ function buildFeed(pool: R2Sample[]): R2Sample[] {
 
 export function VisualDiscoveryGallery() {
   const { user } = useAuth();
-  const guestPreview = 8;
-  const signedInPage = 24;
+  /** Same rich media for everyone; guests are capped until sign-in. */
+  const guestPreview = 12;
+  const signedInPage = 36;
   const [tab, setTab] = useState<TabId>("all");
   const [viewer, setViewer] = useState<R2Sample | null>(null);
   const [likedIds, setLikedIds] = useState<Set<string>>(new Set());
-  const [visibleCount, setVisibleCount] = useState(user ? signedInPage : guestPreview);
+  // Auth loads async — do not lock signed-in users to the guest initial count.
+  const [visibleCount, setVisibleCount] = useState(guestPreview);
+
+  useEffect(() => {
+    if (user) {
+      setVisibleCount((c) => Math.max(c, signedInPage));
+    } else {
+      setVisibleCount(guestPreview);
+    }
+  }, [user]);
 
   const account2Videos = useMemo(() => getAccount2SignedInVideos(), []);
   const account2Images = useMemo(() => getAccount2SignedInImages(), []);
@@ -112,14 +123,15 @@ export function VisualDiscoveryGallery() {
     [account2Videos, account2Images],
   );
 
-  // Guests: prefer stills so the page does not load many video streams.
+  // Same catalog for guests and signed-in. Guests: stills-first + a few videos (lighter).
+  // Signed-in: full discovery feed (all images + videos) — never a stripped "workspace only" view.
   const pool = useMemo(() => {
     if (tab === "img") return images;
-    if (tab === "video") return user ? videosOnly : videosOnly.slice(0, 4);
+    if (tab === "video") return user ? videosOnly : videosOnly.slice(0, 6);
     if (!user) {
-      const stills = images.slice(0, 10);
-      const fewVids = videosOnly.slice(0, 2);
-      return stills.length >= 6 ? stills : dedupe([...stills, ...fewVids]);
+      const stills = images.slice(0, 16);
+      const fewVids = videosOnly.slice(0, 4);
+      return dedupe([...stills, ...fewVids]);
     }
     return all;
   }, [tab, images, videosOnly, all, user]);
