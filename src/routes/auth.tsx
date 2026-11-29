@@ -3,7 +3,6 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 
 import { useAuth } from "@/lib/auth";
-import { Header } from "@/components/Header";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -242,7 +241,7 @@ function AuthPage() {
         className="pointer-events-none absolute -right-16 top-40 h-64 w-64 rounded-full bg-violet-500/15 blur-3xl"
         aria-hidden
       />
-      <Header />
+      {/* No site Header — auth is a focused page without Sign in / Get started chrome */}
       <div className="relative mx-auto flex max-w-md flex-col px-4 py-10 sm:py-14">
         <div className={glassCard}>
           <div className="mb-1 text-center text-sm font-semibold text-muted-foreground">
@@ -311,7 +310,6 @@ function AuthPage() {
             )
           ) : (
             <form onSubmit={handleSubmit} className="mt-7 space-y-4">
-              {/* Order: Email → Password → Confirm → Name → DOB */}
               <div>
                 <Label htmlFor="email">Email</Label>
                 <Input
