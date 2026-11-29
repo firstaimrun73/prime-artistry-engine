@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { DirectLinkAd } from "@/components/ads";
+import { DirectLinkAd, ResponsiveBanner } from "@/components/ads";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/lib/auth";
 import { supabase } from "@/integrations/supabase/client";
@@ -74,7 +74,9 @@ function HistoryPage() {
         <h1 className="text-2xl font-bold">History</h1>
       </div>
 
+      {/* One sponsored click ad + one Adsterra banner for free users */}
       <DirectLinkAd placement="history-top" variant="compact" />
+      <ResponsiveBanner placement="history-banner" className="mb-4" />
 
       {loading ? (
         <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
@@ -154,8 +156,6 @@ function HistoryPage() {
           })}
         </div>
       )}
-
-      <DirectLinkAd placement="history-mid" className="mt-8" />
     </div>
   );
 }
