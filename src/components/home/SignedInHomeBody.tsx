@@ -91,10 +91,9 @@ function authRedirectSearch(path: string) {
 }
 
 /**
- * Shared homepage body for guests and signed-in users.
- * Same layout and media for everyone. Login only unlocks protected tools;
- * it never removes galleries, samples, or promotional sections.
- * Ads remain free-plan only.
+ * Authenticated homepage body (post-login Discover experience).
+ * Full tools strip, promo, galleries, samples, and prompt bar.
+ * Ads remain free-plan only. Guests use the separate marketing homepage.
  */
 export function SignedInHomeBody() {
   const { profile, user } = useAuth();
@@ -212,8 +211,7 @@ export function SignedInHomeBody() {
                 {HOME_SLOGANS.map((_, i) => (
                   <span
                     key={i}
-                    className={`h-1 rounded-full transition-all ${\n                      i === sloganIdx ? "w-4 bg-white" : "w-1.5 bg-white/40"
-                    }`}
+                    className={`h-1 rounded-full transition-all ${i === sloganIdx ? "w-4 bg-white" : "w-1.5 bg-white/40"}`}
                   />
                 ))}
               </div>
