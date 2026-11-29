@@ -6,8 +6,8 @@
  * deferVideo: pre-login does not attach video src until the user taps play.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Link } from "@tanstack/react-router";
-import { Crown, Heart, Info, Play, Pause, Volume2, VolumeX } from "lucide-react";
+import { Crown, Heart, Play, Pause, Volume2, VolumeX } from "lucide-react";
+import { SampleInfoButton } from "@/components/home/SampleInfoButton";
 import type { R2Sample } from "@/lib/r2-catalog";
 import { cn } from "@/lib/utils";
 
@@ -199,15 +199,7 @@ export function GalleryMediaCard({
             >
               <Heart className={cn("h-3.5 w-3.5", liked && "fill-current")} />
             </button>
-            <Link
-              to="/sample/$id"
-              params={{ id: sample.id }}
-              onClick={(e) => e.stopPropagation()}
-              className="grid h-8 w-8 place-items-center rounded-full border border-white/20 bg-black/40 text-white backdrop-blur-md"
-              aria-label="Open details"
-            >
-              <Info className="h-3.5 w-3.5" />
-            </Link>
+            <SampleInfoButton sampleId={sample.id} />
           </div>
 
           {tier ? (
@@ -272,15 +264,7 @@ export function GalleryMediaCard({
           >
             <Heart className={cn("h-3.5 w-3.5", liked && "fill-current")} />
           </button>
-          <Link
-            to="/sample/$id"
-            params={{ id: sample.id }}
-            onClick={(e) => e.stopPropagation()}
-            className="grid h-8 w-8 place-items-center rounded-full border border-white/20 bg-black/40 text-white backdrop-blur-md"
-            aria-label="Open details"
-          >
-            <Info className="h-3.5 w-3.5" />
-          </Link>
+          <SampleInfoButton sampleId={sample.id} />
         </div>
 
         {tier ? (
