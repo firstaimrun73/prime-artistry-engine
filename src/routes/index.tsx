@@ -1,9 +1,21 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { Loader2 } from "lucide-react";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
+import { useQuery } from "@tanstack/react-query";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
+import { Image as ImageIcon, Video, Music, ArrowRight, Check, Loader2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { HomeHero } from "@/components/home/HomeHero";
+import { BeforeAfterShowcase } from "@/components/home/BeforeAfterShowcase";
+import { ArchitectureFlowSection } from "@/components/home/ArchitectureFlowSection";
+import { PreLoginSampleStrip } from "@/components/home/PreLoginSampleStrip";
+import { PrivacyPhilosophySection } from "@/components/home/PrivacyPhilosophySection";
 import { FloatingLanguageButton } from "@/components/FloatingLanguageButton";
 import { useAuth } from "@/lib/auth";
+import { listPublicFeedback } from "@/lib/feedback.functions";
+import { FeedbackCard } from "@/components/FeedbackCard";
+import { TrustSection } from "@/components/TrustSection";
+import { FinalCTA } from "@/components/home/FinalCTA";
 import { SignedInHomeBody } from "@/components/home/SignedInHomeBody";
 import { ChristmasOfferBanner } from "@/components/christmas/ChristmasOfferBanner";
 import { pageHead, SITE_BRAND_DESCRIPTION, SITE_NAME } from "@/lib/seo";
@@ -18,13 +30,8 @@ export const Route = createFileRoute("/")({
   component: HomePage,
 });
 
-/**
- * Single shared homepage for signed-out and signed-in visitors.
- * Private data (credits, history) is never rendered for guests — see SignedInHomeBody.
- * Protected tools still require auth via route guards + auth redirects.
- */
 function HomePage() {
-  const { loading } = useAuth();
+  const { user, loading } = useAuth();
 
   if (loading) {
     return (
@@ -34,6 +41,11 @@ function HomePage() {
     );
   }
 
+  if (user) return <SignedInHome />;
+  return <SignedOutHome />;
+}
+
+function SignedInHome() {
   return (
     <div className="min-h-screen bg-background">
       <Header />
@@ -42,5 +54,154 @@ function HomePage() {
       <Footer />
       <FloatingLanguageButton />
     </div>
+  );
+}
+
+/**
+ * Signed-out homepage — PUBLIC MARKETING ONLY.
+ * Single official demo lives in HomeHero (no duplicate WatchDemoSection).
+ * No FooterAd on the public homepage.
+ */
+function SignedOutHome() {
+  return (
+    <div className="min-h-screen bg-background">
+      <Header />
+      <HomeHero />
+      <PreLoginSampleStrip />
+      <BeforeAfterShowcase />
+      <PrivacyPhilosophySection />
+      <ArchitectureFlowSection />
+      <StudioShowcase />
+      <TrustSection />
+      <HomeTestimonials />
+      <FinalCTA />
+      <Footer />
+      <FloatingLanguageButton />
+    </div>
+  );
+}
+
+function HomeTestimonials() {
+  const listFn = useServerFn(listPublicFeedback);
+  const { data } = useQuery({
+    queryKey: ["public-feedback-home"],
+    queryFn: () => listFn(),
+  });
+  if (!data || data.length === 0) return null;
+  return (
+    <section className="mx-auto w-full max-w-6xl px-4 py-10 sm:py-14">
+      <h2 className="text-center text-2xl font-bold sm:text-3xl">What creators say</h2>
+      <p className="mx-auto mt-2 max-w-xl text-center text-sm text-muted-foreground">
+        Real feedback from Motio2edit users.
+      </p>
+      <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {data.slice(0, 6).map((item) => (
+          <FeedbackCard key={item.id} item={item} />
+        ))}
+      </div>
+    </section>
+  );
+}
+
+type StudioCardSpec = {
+  name: string;
+  href: string;
+  icon: typeof ImageIcon;
+  bullets: string[];
+  freeAllowed?: boolean;
+  accent: string;
+};
+
+const STUDIO_CARDS: StudioCardSpec[] = [
+  {
+    name: "Image Studio",
+    href: "/editor",
+    icon: ImageIcon,
+    freeAllowed: true,
+    accent: "bg-orange-500/20",
+    bullets: [
+      "Remove objects & backgrounds",
+      "Upscale, restore & colorize",
+      "AI headshot & style transfer",
+    ],
+  },
+  {
+    name: "Video Studio",
+    href: "/studio/video",
+    icon: Video,
+    accent: "bg-violet-500/20",
+    bullets: [
+      "Text-to-video & image-to-video",
+      "Cinematic camera moves",
+      "Reels & shorts presets",
+    ],
+  },
+  {
+    name: "Music Studio",
+    href: "/studio/music",
+    icon: Music,
+    accent: "bg-sky-500/20",
+    bullets: [
+      "Prompt-to-music tracks",
+      "Multiple genres & moods",
+      "Export-ready audio",
+    ],
+  },
+];
+
+function StudioShowcase() {
+  const navigate = useNavigate();
+  return (
+    <section className="mx-auto w-full max-w-6xl px-4 py-12 sm:py-16">
+      <div className="mb-8 text-center">
+        <h2 className="text-2xl font-extrabold tracking-tight sm:text-3xl">Three studios, one workspace</h2>
+        <p className="mt-2 text-sm text-muted-foreground sm:text-base">
+          Sign in to open any studio.
+        </p>
+      </div>
+      <div className="grid grid-cols-1 items-stretch gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3">
+        {STUDIO_CARDS.map((c) => {
+          const Icon = c.icon;
+          const onClick = () => {
+            navigate({ to: "/auth", search: { redirect: c.href, mode: "signin" } });
+          };
+          return (
+            <button
+              key={c.name}
+              type="button"
+              onClick={onClick}
+              className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-card p-6 text-left transition-all duration-300 hover:-translate-y-1 hover:scale-[1.02] hover:border-primary/40 hover:shadow-xl"
+            >
+              <div
+                className={`pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full ${c.accent} opacity-30 blur-3xl`}
+              />
+              <div className="relative flex items-center gap-3">
+                <div className="rounded-xl border border-border bg-background/60 p-2.5">
+                  <Icon className="h-5 w-5 text-primary" />
+                </div>
+                <h3 className="text-lg font-bold">{c.name}</h3>
+                {c.freeAllowed && (
+                  <span className="ml-auto rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-semibold text-primary">
+                    Free
+                  </span>
+                )}
+              </div>
+              <ul className="relative mt-4 space-y-2 text-sm text-muted-foreground">
+                {c.bullets.map((b) => (
+                  <li key={b} className="flex items-start gap-2">
+                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                    <span>{b}</span>
+                  </li>
+                ))}
+              </ul>
+              <div className="relative mt-6 inline-flex items-center gap-1.5 text-sm font-semibold text-primary">
+                Sign in to open
+                <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+              </div>
+            </button>
+          );
+        })}
+      </div>
+    </section>
   );
 }
