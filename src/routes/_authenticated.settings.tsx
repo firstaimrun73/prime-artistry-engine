@@ -46,6 +46,9 @@ function SettingsPage() {
   const { theme, setTheme } = useTheme();
   const { t } = useI18n();
   const [name, setName] = useState(profile?.display_name ?? "");
+  const [birthDate, setBirthDate] = useState(
+    (profile as { date_of_birth?: string | null })?.date_of_birth ?? "",
+  );
   const [saving, setSaving] = useState(false);
   const [pw, setPw] = useState("");
   const [currentPw, setCurrentPw] = useState("");
@@ -66,6 +69,11 @@ function SettingsPage() {
   }, []);
 
   useEffect(() => {
+    setName(profile?.display_name ?? "");
+    setBirthDate((profile as { date_of_birth?: string | null })?.date_of_birth ?? "");
+  }, [profile?.display_name, (profile as { date_of_birth?: string | null })?.date_of_birth]);
+
+  useEffect(() => {
     if (!user?.id) return;
     let cancelled = false;
     loadHistoryPrefs(user.id).then((prefs) => {
@@ -82,8 +90,36 @@ function SettingsPage() {
   const canUploadAvatar = tier.canUploadAvatar;
 
   const save = async () => {
+    const trimmed = name.trim();
+    if (trimmed.length < 2) {
+      toast.error("Name must be at least 2 characters.");
+      return;
+    }
+    if (birthDate) {
+      const d = new Date(birthDate + "T00:00:00");
+      if (Number.isNaN(d.getTime())) {
+        toast.error("Please enter a valid date of birth.");
+        return;
+      }
+      const now = new Date();
+      let age = now.getFullYear() - d.getFullYear();
+      const m = now.getMonth() - d.getMonth();
+      if (m < 0 || (m === 0 && now.getDate() < d.getDate())) age -= 1;
+      if (age < 13) {
+        toast.error("You must be at least 13 years old.");
+        return;
+      }
+      if (age > 120) {
+        toast.error("Please enter a valid date of birth.");
+        return;
+      }
+    }
     setSaving(true);
-    const { error } = await supabase.from("profiles").update({ display_name: name }).eq("id", profile.id);
+    const payload: { display_name: string; date_of_birth?: string | null } = {
+      display_name: trimmed,
+    };
+    if (birthDate) payload.date_of_birth = birthDate;
+    const { error } = await supabase.from("profiles").update(payload as never).eq("id", profile.id);
     setSaving(false);
     if (error) toast.error(error.message);
     else {
@@ -247,8 +283,28 @@ function SettingsPage() {
             <Input id="email" value={user?.email ?? ""} disabled className="mt-1.5" />
           </div>
           <div>
-            <Label htmlFor="name">Display name</Label>
-            <Input id="name" value={name} onChange={(e) => setName(e.target.value)} className="mt-1.5" />
+            <Label htmlFor="name">Full name</Label>
+            <Input
+              id="name"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              className="mt-1.5"
+              autoComplete="name"
+            />
+          </div>
+          <div>
+            <Label htmlFor="birth-date">Date of birth</Label>
+            <Input
+              id="birth-date"
+              type="date"
+              value={birthDate || ""}
+              onChange={(e) => setBirthDate(e.target.value)}
+              max={new Date().toISOString().slice(0, 10)}
+              className="mt-1.5"
+            />
+            <p className="mt-1 text-[11px] text-muted-foreground">
+              Used for age-appropriate content. Must be 13 or older.
+            </p>
           </div>
           <Button onClick={save} disabled={saving}>
             {saving ? t("common.loading") : t("settings.save")}
