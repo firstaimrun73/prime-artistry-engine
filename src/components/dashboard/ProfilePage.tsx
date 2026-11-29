@@ -203,11 +203,6 @@ export function ProfilePage() {
             </Button>
           </>
         )}
-        {profile.plan !== "business" && profile.plan !== "ultra" && (
-          <Button asChild variant="ghost" size="sm">
-            <Link to="/pricing">View plans</Link>
-          </Button>
-        )}
       </div>
     </div>
   );
