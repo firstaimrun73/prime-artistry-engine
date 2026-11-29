@@ -22,6 +22,7 @@ import { BottomTabBar, hideBottomNav } from "../components/BottomTabBar";
 import { GenerationStatusBar } from "../components/GenerationStatusBar";
 import { AdPolicyGate } from "../components/ads/AdPolicyGate";
 import { FreeUserAdsNotice } from "../components/ads/FreeUserAdsNotice";
+import { MonetagFreeLoader } from "../components/ads/MonetagFreeLoader";
 import { AdDebugPanel } from "../components/ads/AdDebugPanel";
 import {
   SITE_NAME,
@@ -114,12 +115,11 @@ const BOOT_GUARD_SCRIPT = `
     });
     try { localStorage.removeItem('motio2edit-gt-lang'); } catch(e) {}
 
-    /* Strip banned intrusive ad scripts on boot */
+    /* Strip banned Multitag / popunder only — do not strip allowed Monetag vignette/IPP */
     try {
       document.querySelectorAll(
         'script[src*="quge5.com"],#motio-multitag-314190,#motio-multitag-sponsor,' +
-        'script[src*="n6wxm.com"],script[src*="nap5k.com"],#motio-monetag-vignette,#motio-monetag-ipp,' +
-        'script[src*="vignette"],script[src*="popunder"]'
+        'script[src*="popunder"],script[src*="pop-under"]'
       ).forEach(function(el){ el.remove(); });
     } catch (e) {}
 
@@ -260,7 +260,8 @@ function RootComponent() {
         <AuthProvider>
           <PageViewTracker />
           <AdPolicyGate />
-          {/* Monetag Vignette / In-Page Push intentionally not mounted — intrusive ads disabled */}
+          {/* Vignette + in-page push for free signed-in users only (frequency-capped, route-gated) */}
+          <MonetagFreeLoader />
           <FreeUserAdsNotice />
           <AdDebugPanel />
           <div className={padForTabs ? "pb-16 md:pb-0" : undefined}>
