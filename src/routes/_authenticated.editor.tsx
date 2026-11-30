@@ -7,6 +7,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { ImageEditor } from "@/components/editor/image/ImageEditor";
+import { ChristmasFaceRewardNotice } from "@/components/christmas/ChristmasFaceRewardNotice";
 import { VideoEditor } from "@/components/editor/video/VideoEditor";
 import type { EditorBootstrap, EditorWorkspace } from "@/components/editor/editor-bootstrap";
 
@@ -95,5 +96,10 @@ function EditorEntry() {
   if (bootstrap.workspace === "video") {
     return <VideoEditor bootstrap={bootstrap} />;
   }
-  return <ImageEditor bootstrap={bootstrap} />;
+  return (
+    <>
+      <ChristmasFaceRewardNotice />
+      <ImageEditor bootstrap={bootstrap} />
+    </>
+  );
 }

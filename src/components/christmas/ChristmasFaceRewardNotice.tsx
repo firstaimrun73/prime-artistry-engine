@@ -1,6 +1,6 @@
 /**
  * Compact Christmas face-reward notice for Image Studio only.
- * Dismissible; never covers Generate / upload controls.
+ * Dismissible; fixed top strip so it never covers Generate / upload controls.
  * Does not claim automatic face detection or guaranteed prizes.
  */
 import { useEffect, useState } from "react";
@@ -36,12 +36,11 @@ export function ChristmasFaceRewardNotice() {
 
   return (
     <div
-      className="pointer-events-auto relative z-20 mx-auto w-full max-w-6xl shrink-0 px-3 pt-2 sm:px-4 lg:px-6"
+      className="pointer-events-none fixed inset-x-0 top-0 z-[45] px-3 pt-[max(0.5rem,env(safe-area-inset-top))] sm:px-4"
       role="region"
       aria-label="Christmas reward alert"
     >
-      <div className="relative overflow-hidden rounded-2xl border border-red-500/35 bg-gradient-to-r from-[#1a0a0a]/95 via-[#2a1210]/95 to-[#1a1408]/95 shadow-lg shadow-orange-500/10 backdrop-blur-md">
-        {/* Soft festive accents — decorative only */}
+      <div className="pointer-events-auto relative mx-auto max-w-3xl overflow-hidden rounded-2xl border border-red-500/35 bg-gradient-to-r from-[#1a0a0a]/95 via-[#2a1210]/95 to-[#1a1408]/95 shadow-lg shadow-orange-500/15 backdrop-blur-md">
         <div
           className="pointer-events-none absolute -left-6 -top-8 h-24 w-24 rounded-full bg-red-600/20 blur-2xl"
           aria-hidden
@@ -50,17 +49,13 @@ export function ChristmasFaceRewardNotice() {
           className="pointer-events-none absolute -right-4 top-0 h-16 w-16 rounded-full bg-[#FF5A1F]/25 blur-xl"
           aria-hidden
         />
-        <div
-          className="pointer-events-none absolute bottom-0 left-1/3 h-10 w-20 rounded-full bg-amber-400/15 blur-xl"
-          aria-hidden
-        />
 
         <div className="relative flex gap-3 px-3 py-2.5 sm:items-center sm:px-4 sm:py-3">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-red-600/40 to-orange-500/30 text-xl shadow-inner">
             <span aria-hidden>🎅</span>
           </div>
 
-          <div className="min-w-0 flex-1">
+          <div className="min-w-0 flex-1 pr-6 sm:pr-0">
             <p className="text-sm font-bold tracking-tight text-white">
               <span className="mr-1" aria-hidden>
                 🎅
@@ -69,9 +64,9 @@ export function ChristmasFaceRewardNotice() {
             </p>
             <p className="mt-0.5 text-[11px] leading-snug text-white/80 sm:text-xs">
               Did AI change your face in your generated photo? Don&apos;t worry! Join our Christmas
-              celebration and get a chance to win exciting Christmas rewards. Eligibility is based
-              on noticeable face-identity changes and campaign rules — rewards are not guaranteed
-              for every generation.
+              celebration and get a chance to win exciting Christmas rewards. Eligibility depends on
+              noticeable face-identity changes and campaign rules — rewards are not guaranteed for
+              every generation.
             </p>
             <div className="mt-2 flex flex-wrap items-center gap-2">
               <Link
