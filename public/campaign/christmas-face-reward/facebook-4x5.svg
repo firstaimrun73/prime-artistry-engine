@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1350" viewBox="0 0 1080 1350">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1a0508"/>
+      <stop offset="55%" stop-color="#3b0f12"/>
+      <stop offset="100%" stop-color="#1a1008"/>
+    </linearGradient>
+    <linearGradient id="cta" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#FF5A1F"/>
+      <stop offset="100%" stop-color="#c41e3a"/>
+    </linearGradient>
+  </defs>
+  <rect width="1080" height="1350" fill="url(#bg)"/>
+  <circle cx="100" cy="200" r="50" fill="#ffd700" opacity="0.22"/>
+  <circle cx="960" cy="280" r="60" fill="#ff6b35" opacity="0.18"/>
+  <circle cx="200" cy="1200" r="70" fill="#c41e3a" opacity="0.18"/>
+  <g fill="#fff" opacity="0.5">
+    <circle cx="60" cy="90" r="3"/><circle cx="400" cy="50" r="2"/><circle cx="800" cy="110" r="3"/>
+    <circle cx="1000" cy="180" r="2"/><circle cx="50" cy="700" r="3"/>
+  </g>
+  <rect x="100" y="60" width="880" height="70" rx="35" fill="#fff"/>
+  <circle cx="150" cy="95" r="13" fill="none" stroke="#4285F4" stroke-width="3"/>
+  <path d="M160 105 L172 117" stroke="#4285F4" stroke-width="3" stroke-linecap="round"/>
+  <text x="195" y="105" font-family="Arial, Helvetica, sans-serif" font-size="30" font-weight="600">
+    <tspan fill="#202124">Motio</tspan><tspan fill="#FF5A1F">2</tspan><tspan fill="#202124">edit.com</tspan>
+  </text>
+  <text x="540" y="200" text-anchor="middle" font-family="Arial" font-size="44" font-weight="800" fill="#fff">🎅 FACE CHANGED BY AI?</text>
+  <text x="540" y="260" text-anchor="middle" font-family="Arial" font-size="30" font-weight="700" fill="#FFD700">🎁 GET A CHANCE TO WIN</text>
+  <text x="540" y="300" text-anchor="middle" font-family="Arial" font-size="30" font-weight="700" fill="#FFD700">CHRISTMAS REWARDS!</text>
+  <rect x="140" y="340" width="800" height="420" rx="28" fill="#2a1510" stroke="#FF5A1F" stroke-width="3"/>
+  <text x="540" y="520" text-anchor="middle" font-family="Arial" font-size="32" fill="#fff">🎅 Santa + gift box</text>
+  <text x="540" y="570" text-anchor="middle" font-family="Arial" font-size="24" fill="#FFD700">Smartphone with AI portrait</text>
+  <text x="540" y="620" text-anchor="middle" font-family="Arial" font-size="20" fill="#ccc">Replace with final photography</text>
+  <rect x="160" y="800" width="340" height="180" rx="16" fill="#111" stroke="#666" stroke-width="2"/>
+  <text x="330" y="850" text-anchor="middle" font-family="Arial" font-size="18" fill="#aaa">BEFORE</text>
+  <text x="330" y="910" text-anchor="middle" font-family="Arial" font-size="18" fill="#888">Original selfie</text>
+  <rect x="580" y="800" width="340" height="180" rx="16" fill="#111" stroke="#FF5A1F" stroke-width="2"/>
+  <text x="750" y="850" text-anchor="middle" font-family="Arial" font-size="18" fill="#FF5A1F">AFTER</text>
+  <text x="750" y="910" text-anchor="middle" font-family="Arial" font-size="18" fill="#FFD700">AI portrait</text>
+  <text x="540" y="1030" text-anchor="middle" font-family="Arial" font-size="22" fill="#f0e6e0">Create amazing Christmas AI photos with Motio2edit.com.</text>
+  <text x="540" y="1065" text-anchor="middle" font-family="Arial" font-size="20" fill="#d0c0b8">Explore our Christmas celebration and discover exciting rewards!</text>
+  <rect x="290" y="1110" width="500" height="70" rx="35" fill="url(#cta)"/>
+  <text x="540" y="1155" text-anchor="middle" font-family="Arial" font-size="30" font-weight="800" fill="#fff">TRY NOW</text>
+  <text x="540" y="1230" text-anchor="middle" font-family="Arial" font-size="26" font-weight="600">
+    <tspan fill="#fff">Motio</tspan><tspan fill="#FF5A1F">2</tspan><tspan fill="#fff">edit.com</tspan>
+  </text>
+</svg>
