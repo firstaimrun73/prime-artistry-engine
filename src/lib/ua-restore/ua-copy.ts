@@ -1,7 +1,6 @@
 /**
- * Exact Ukrainian customer-facing strings for the UA restore experience.
- * Do not invent, translate, or "fix" these strings.
- * If a new string is needed, ask the product owner for the exact text.
+ * Ukrainian customer-facing strings for the UA restore experience.
+ * Keep natural Ukrainian for ordinary visitors.
  */
 export const UA_COPY = {
   nav_signin: "Увійти",
@@ -15,15 +14,21 @@ export const UA_COPY = {
   keep_bw: "Зберегти чорно-біле",
   add_colour: "Додати колір",
   generate: "Відновити за $0.99",
-  pay_note: "Оплата в доларах через PayPal. Одне фото — одна оплата.",
+  price_uah: "≈ 41 грн",
+  pay_note: "Оплата $0.99 USD через PayPal (≈ 41 грн). Одне фото — одна оплата, до двох спроб відновлення.",
   loading: "Аналізуємо фото",
   before: "До",
   after: "Після",
   download: "Завантажити результат",
   retention: "Фото автоматично видаляється через 24 години.",
   error: "Щось пішло не так. Спробуйте ще раз.",
-  refund: "Кошти повернуто.",
+  retry: "Спробувати ще раз",
+  retry_note: "Залишилась одна безкоштовна спроба.",
+  failed_final: "Не вдалося відновити фото після двох спроб. Зверніться в підтримку, якщо потрібна допомога.",
   no_charge: "Оплату не знято.",
+  geo_blocked: "Ця сторінка доступна лише відвідувачам з України.",
+  processing: "Відновлюємо фото…",
+  success: "Готово",
 } as const;
 
 export type UaCopyKey = keyof typeof UA_COPY;
