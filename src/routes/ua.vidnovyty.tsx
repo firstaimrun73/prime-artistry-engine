@@ -1,0 +1,22 @@
+/**
+ * Ukrainian photo restore experience — dedicated landing.
+ * Guest-first. Does not alter the main Motio2edit homepage.
+ */
+import { createFileRoute } from "@tanstack/react-router";
+import { UaRestoreLanding } from "@/components/ua-restore/UaRestoreLanding";
+import { UA_COPY } from "@/lib/ua-restore/ua-copy";
+import { SITE_NAME } from "@/lib/seo";
+
+export const Route = createFileRoute("/ua/vidnovyty")({
+  ssr: false,
+  head: () => ({
+    meta: [
+      { title: `${UA_COPY.headline} — ${SITE_NAME}` },
+      { name: "description", content: UA_COPY.subtext },
+      { property: "og:title", content: `${UA_COPY.headline} — ${SITE_NAME}` },
+      { property: "og:description", content: UA_COPY.subtext },
+      { name: "robots", content: "index, follow" },
+    ],
+  }),
+  component: UaRestoreLanding,
+});
