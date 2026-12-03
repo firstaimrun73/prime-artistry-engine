@@ -1,9 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
 
 /**
- * Secure cron: backfill expiry → annual grants → pre-expiry reminders → expire one-time plans.
+ * Secure cron: backfill expiry → annual grants → pre-expiry reminders → expire one-time plans
+ * → UA guest restore cleanup (files first, then rows).
  * Auth: Authorization: Bearer $CRON_SECRET  (or x-cron-secret header)
- * Vercel schedule: daily (0 3 * * *) — Hobby plan limit
+ * Vercel schedule: daily (0 3 * * *)
  */
 export const Route = createFileRoute("/api/cron/plan-lifecycle")({
   server: {
@@ -47,6 +48,16 @@ async function handle(request: Request): Promise<Response> {
     const reminders = await sendPendingRenewalReminders(db);
     const expiry = await expireDuePlans(db);
 
+    let uaCleanup: Record<string, number> | null = null;
+    try {
+      const { cleanupExpiredUaSessions } = await import(
+        "@/lib/ua-restore/ua-session-cleanup.server"
+      );
+      uaCleanup = await cleanupExpiredUaSessions(supabaseAdmin as never);
+    } catch (uaErr) {
+      console.error("[cron/plan-lifecycle] ua-restore cleanup", uaErr);
+    }
+
     return new Response(
       JSON.stringify({
         ok: true,
@@ -58,6 +69,7 @@ async function handle(request: Request): Promise<Response> {
         expired: expiry.expired,
         emailsSent: expiry.emailsSent,
         emailFailures: expiry.emailFailures,
+        uaRestoreCleanup: uaCleanup,
         at: new Date().toISOString(),
       }),
       { status: 200, headers: { "Content-Type": "application/json" } },

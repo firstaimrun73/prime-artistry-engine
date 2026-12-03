@@ -14,10 +14,6 @@
     {
       "path": "/api/cron/lifecycle-emails",
       "schedule": "30 22 * * *"
-    },
-    {
-      "path": "/api/cron/ua-restore-cleanup",
-      "schedule": "0 */6 * * *"
     }
   ]
 }
