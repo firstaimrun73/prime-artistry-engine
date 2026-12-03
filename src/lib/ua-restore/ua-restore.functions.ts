@@ -1,8 +1,10 @@
 /**
  * Public server functions for UA guest restore (no auth middleware).
+ * Ukraine-only: server geo headers. One payment → up to 2 generation attempts. No auto-refund.
  */
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { countryFromHeaders } from "@/lib/campaign/geo";
 
 const modeSchema = z.enum(["bw", "colour"]);
 
@@ -13,12 +15,77 @@ function clientIpFromHeaders(h: Headers | null): string | null {
   return null;
 }
 
+async function readRequestHeaders(): Promise<Headers | null> {
+  try {
+    const mod = await import("@tanstack/react-start/server");
+    const getRequest =
+      (mod as { getRequest?: () => Request }).getRequest ??
+      (mod as { getWebRequest?: () => Request }).getWebRequest;
+    if (typeof getRequest === "function") {
+      const req = getRequest();
+      if (req?.headers) return req.headers;
+    }
+  } catch {
+    /* ignore */
+  }
+  return null;
+}
+
+/** True if request is from Ukraine OR has valid server-side test bypass cookie. */
+async function assertUkraineAccess(): Promise<{ ok: true } | { ok: false; error: string }> {
+  const { UA_COPY } = await import("./ua-copy");
+  const headers = await readRequestHeaders();
+  const geo = headers ? countryFromHeaders(headers) : { country: null, source: "unknown" as const };
+
+  if (geo.country === "UA") return { ok: true };
+
+  const cookie = headers?.get("cookie") || "";
+  const secret = process.env.UA_RESTORE_TEST_SECRET;
+  if (secret && cookie.includes(`ua_restore_test=${secret.slice(0, 16)}`)) {
+    return { ok: true };
+  }
+
+  return { ok: false, error: UA_COPY.geo_blocked };
+}
+
 async function admin() {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   return supabaseAdmin as any;
 }
 
-/** Create session + upload bytes (base64) + PayPal order. Returns approve URL. */
+/** Soft check for UI: is this visitor in Ukraine (or test bypass)? */
+export const checkUaAccess = createServerFn({ method: "GET" }).handler(async () => {
+  const headers = await readRequestHeaders();
+  const geo = headers ? countryFromHeaders(headers) : { country: null, source: "unknown" as const };
+  const cookie = headers?.get("cookie") || "";
+  const secret = process.env.UA_RESTORE_TEST_SECRET;
+  const testOk = !!(secret && cookie.includes(`ua_restore_test=${secret.slice(0, 16)}`));
+  return {
+    country: geo.country,
+    allowed: geo.country === "UA" || testOk,
+    source: geo.source,
+  };
+});
+
+/**
+ * Enable test access from outside Ukraine.
+ * Requires secret matching UA_RESTORE_TEST_SECRET (server env only).
+ */
+export const enableUaTestAccess = createServerFn({ method: "POST" })
+  .inputValidator((d: unknown) => z.object({ secret: z.string().min(8).max(128) }).parse(d))
+  .handler(async ({ data }) => {
+    const expected = process.env.UA_RESTORE_TEST_SECRET;
+    if (!expected || data.secret !== expected) {
+      return { ok: false as const };
+    }
+    return {
+      ok: true as const,
+      cookieName: "ua_restore_test",
+      cookieValue: expected.slice(0, 16),
+      maxAge: 60 * 60 * 4,
+    };
+  });
+
 export const startUaRestoreCheckout = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) =>
     z
@@ -32,32 +99,24 @@ export const startUaRestoreCheckout = createServerFn({ method: "POST" })
       .parse(d),
   )
   .handler(async ({ data }) => {
+    const { UA_COPY } = await import("./ua-copy");
+    const access = await assertUkraineAccess();
+    if (!access.ok) return { ok: false as const, error: access.error };
+
     const { createUaSession, markUaSessionUploaded, markUaSessionAwaitingPayment } = await import(
       "./ua-session.server"
     );
     const { uploadUaBlob } = await import("./ua-blob.server");
     const { createUaRestorePaypalOrder } = await import("./ua-paypal.server");
-    const { UA_COPY } = await import("./ua-copy");
     const { UA_RESTORE_MAX_UPLOAD_BYTES } = await import("./ua-session.types");
 
-    // Approximate size from base64
     const approxBytes = Math.floor((data.fileBase64.length * 3) / 4);
     if (approxBytes > UA_RESTORE_MAX_UPLOAD_BYTES) {
       return { ok: false as const, error: UA_COPY.error };
     }
 
-    let ip: string | null = null;
-    try {
-      const mod = await import("@tanstack/react-start/server");
-      const getRequest =
-        (mod as { getRequest?: () => Request }).getRequest ??
-        (mod as { getWebRequest?: () => Request }).getWebRequest;
-      if (typeof getRequest === "function") {
-        ip = clientIpFromHeaders(getRequest().headers);
-      }
-    } catch {
-      /* ignore */
-    }
+    const headers = await readRequestHeaders();
+    const ip = clientIpFromHeaders(headers);
 
     const db = await admin();
     const created = await createUaSession(db, { mode: data.mode, ip });
@@ -102,15 +161,14 @@ export const startUaRestoreCheckout = createServerFn({ method: "POST" })
     };
   });
 
-/** Poll session by raw token. Opportunistic cleanup of expired rows. */
 export const getUaRestoreStatus = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => z.object({ token: z.string().min(16).max(200) }).parse(d))
   .handler(async ({ data }) => {
     const db = await admin();
     const { getUaSessionByRawToken } = await import("./ua-session.server");
     const { cleanupExpiredUaSessions } = await import("./ua-session-cleanup.server");
+    const { UA_RESTORE_MAX_GENERATIONS } = await import("./ua-session.types");
 
-    // Opportunistic purge so 24h retention is not stuck waiting for daily cron only
     void cleanupExpiredUaSessions(db).catch((e) =>
       console.error("[ua-status] opportunistic cleanup", e),
     );
@@ -119,6 +177,7 @@ export const getUaRestoreStatus = createServerFn({ method: "POST" })
     if (!row) return { ok: false as const, found: false };
 
     const expired = new Date(row.expires_at).getTime() < Date.now();
+    const attemptsLeft = Math.max(0, UA_RESTORE_MAX_GENERATIONS - row.generation_count);
     return {
       ok: true as const,
       found: true,
@@ -128,21 +187,27 @@ export const getUaRestoreStatus = createServerFn({ method: "POST" })
       resultPath: row.result_path,
       expired,
       generationCount: row.generation_count,
+      attemptsLeft,
+      canRetry: row.status === "failed" && attemptsLeft > 0,
     };
   });
 
-/** After return from PayPal: capture order if needed, claim generation, run restore. */
+/** After PayPal return OR retry. NO automatic refund on failure. */
 export const completeUaRestoreAfterPayment = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) =>
     z
       .object({
         token: z.string().min(16).max(200),
         paypalOrderId: z.string().min(5).max(64).optional(),
+        retry: z.boolean().optional(),
       })
       .parse(d),
   )
   .handler(async ({ data }) => {
     const { UA_COPY } = await import("./ua-copy");
+    const access = await assertUkraineAccess();
+    if (!access.ok) return { ok: false as const, error: access.error };
+
     const db = await admin();
     const {
       getUaSessionByRawToken,
@@ -150,16 +215,10 @@ export const completeUaRestoreAfterPayment = createServerFn({ method: "POST" })
       tryClaimUaGeneration,
       markUaSessionDone,
       markUaSessionFailed,
-      markUaSessionRefunded,
     } = await import("./ua-session.server");
-    const {
-      captureUaPaypalOrder,
-      isValidUaRestoreCapture,
-      extractPaypalCaptureId,
-      refundUaCapture,
-      parseUaSessionIdFromCustomId,
-    } = await import("./ua-paypal.server");
+    const { captureUaPaypalOrder, isValidUaRestoreCapture } = await import("./ua-paypal.server");
     const { runUaGuestRestore } = await import("./ua-guest-restore.server");
+    const { UA_RESTORE_MAX_GENERATIONS } = await import("./ua-session.types");
 
     const row = await getUaSessionByRawToken(db, data.token);
     if (!row) return { ok: false as const, error: UA_COPY.error };
@@ -172,7 +231,6 @@ export const completeUaRestoreAfterPayment = createServerFn({ method: "POST" })
       return { ok: true as const, status: "processing" as const };
     }
 
-    // Capture / confirm payment if still awaiting
     if (row.status === "awaiting_payment" || row.status === "uploaded") {
       const orderId = data.paypalOrderId || row.paypal_order_id;
       if (!orderId) return { ok: false as const, error: UA_COPY.error };
@@ -203,7 +261,6 @@ export const completeUaRestoreAfterPayment = createServerFn({ method: "POST" })
       if (!paid.session) return { ok: false as const, error: UA_COPY.error };
     }
 
-    // Claim generation slot
     const claim = await tryClaimUaGeneration(db, row.id);
     if (!claim.claimed) {
       const current = claim.session;
@@ -213,15 +270,33 @@ export const completeUaRestoreAfterPayment = createServerFn({ method: "POST" })
       if (current?.status === "processing") {
         return { ok: true as const, status: "processing" as const };
       }
-      if (current?.generation_count && current.generation_count >= 1 && current.status !== "failed") {
-        return { ok: true as const, status: current.status as string };
+      if (claim.exhausted || (current && current.generation_count >= UA_RESTORE_MAX_GENERATIONS)) {
+        return {
+          ok: false as const,
+          error: UA_COPY.failed_final,
+          status: "failed" as const,
+          exhausted: true as const,
+        };
       }
+      if (current?.status === "failed") {
+        return {
+          ok: false as const,
+          error: UA_COPY.error,
+          status: "failed" as const,
+          canRetry: current.generation_count < UA_RESTORE_MAX_GENERATIONS,
+        };
+      }
+      return { ok: false as const, error: UA_COPY.error };
     }
 
-    const session = claim.session ?? row;
+    const session = claim.session!;
     if (!session.upload_path) {
       await markUaSessionFailed(db, session.id);
-      return { ok: false as const, error: UA_COPY.error };
+      return {
+        ok: false as const,
+        error: UA_COPY.error,
+        canRetry: session.generation_count < UA_RESTORE_MAX_GENERATIONS,
+      };
     }
 
     try {
@@ -235,29 +310,20 @@ export const completeUaRestoreAfterPayment = createServerFn({ method: "POST" })
     } catch (err) {
       console.error("[ua-complete] restore failed", err);
       await markUaSessionFailed(db, session.id);
-
-      // Auto-refund
-      const orderId = session.paypal_order_id;
-      if (orderId) {
-        try {
-          const capture = await captureUaPaypalOrder(orderId).catch(() => null);
-          const captureId = capture ? extractPaypalCaptureId(capture) : null;
-          if (captureId) {
-            await refundUaCapture(captureId);
-            await markUaSessionRefunded(db, session.id);
-            return {
-              ok: false as const,
-              error: UA_COPY.error,
-              refunded: true as const,
-              refundMessage: UA_COPY.refund,
-            };
-          }
-          console.error("[ua-complete] MANUAL_REFUND_REQUIRED session", session.id, "order", orderId);
-        } catch (re) {
-          console.error("[ua-complete] MANUAL_REFUND_REQUIRED", session.id, re);
-        }
+      const attemptsLeft = UA_RESTORE_MAX_GENERATIONS - session.generation_count;
+      if (attemptsLeft > 0) {
+        return {
+          ok: false as const,
+          error: UA_COPY.error,
+          canRetry: true as const,
+          attemptsLeft,
+          retryMessage: UA_COPY.retry_note,
+        };
       }
-
-      return { ok: false as const, error: UA_COPY.error };
+      return {
+        ok: false as const,
+        error: UA_COPY.failed_final,
+        exhausted: true as const,
+      };
     }
   });
