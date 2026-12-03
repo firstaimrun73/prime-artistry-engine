@@ -83,30 +83,42 @@ export async function createUaSession(
       token_hash,
       status: "created" satisfies UaRestoreStatus,
       mode: opts.mode,
-      expires_at,
-      ip_hash: ipHash,
       generation_count: 0,
+      ip_hash: ipHash,
+      expires_at,
     })
-    .select("id, expires_at")
+    .select("*")
     .single();
 
-  if (error || !data) {
-    return { ok: false, reason: "db_error", message: error?.message ?? "insert failed" };
+  if (error) {
+    return { ok: false, reason: "db_error", message: error.message };
   }
-
+  const row = asRow(data);
   return {
     ok: true,
-    sessionId: data.id as string,
+    sessionId: row.id,
     rawToken,
-    expiresAt: data.expires_at as string,
+    expiresAt: row.expires_at,
   };
+}
+
+export async function getUaSessionById(
+  admin: Admin,
+  id: string,
+): Promise<UaRestoreSessionRow | null> {
+  const { data, error } = await admin
+    .from("ua_restore_sessions")
+    .select("*")
+    .eq("id", id)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  return data ? asRow(data) : null;
 }
 
 export async function getUaSessionByRawToken(
   admin: Admin,
   rawToken: string,
 ): Promise<UaRestoreSessionRow | null> {
-  if (!rawToken || rawToken.length < 16) return null;
   const token_hash = hashToken(rawToken);
   const { data, error } = await admin
     .from("ua_restore_sessions")
@@ -117,23 +129,14 @@ export async function getUaSessionByRawToken(
   return data ? asRow(data) : null;
 }
 
-export async function getUaSessionById(
-  admin: Admin,
-  id: string,
-): Promise<UaRestoreSessionRow | null> {
-  const { data, error } = await admin.from("ua_restore_sessions").select("*").eq("id", id).maybeSingle();
-  if (error) throw new Error(error.message);
-  return data ? asRow(data) : null;
-}
-
 export async function getUaSessionByPaypalOrderId(
   admin: Admin,
-  paypalOrderId: string,
+  orderId: string,
 ): Promise<UaRestoreSessionRow | null> {
   const { data, error } = await admin
     .from("ua_restore_sessions")
     .select("*")
-    .eq("paypal_order_id", paypalOrderId)
+    .eq("paypal_order_id", orderId)
     .maybeSingle();
   if (error) throw new Error(error.message);
   return data ? asRow(data) : null;
@@ -170,27 +173,26 @@ export async function markUaSessionAwaitingPayment(
       paypal_order_id: paypalOrderId,
     })
     .eq("id", sessionId)
-    .in("status", ["uploaded", "awaiting_payment", "created"])
     .select("*")
     .maybeSingle();
   if (error) throw new Error(error.message);
   return data ? asRow(data) : null;
 }
 
-/**
- * Idempotent paid transition.
- * Only rows in awaiting_payment (or already paid with same order) succeed.
- * Returns { claimed: true } only when this call flipped awaiting_payment → paid.
- */
 export async function tryMarkUaSessionPaid(
   admin: Admin,
   opts: { sessionId?: string; paypalOrderId: string },
 ): Promise<{ claimed: boolean; session: UaRestoreSessionRow | null }> {
   const orderId = opts.paypalOrderId;
 
-  // Already paid for this order?
   const existing = await getUaSessionByPaypalOrderId(admin, orderId);
-  if (existing && (existing.status === "paid" || existing.status === "processing" || existing.status === "done")) {
+  if (
+    existing &&
+    (existing.status === "paid" ||
+      existing.status === "processing" ||
+      existing.status === "done" ||
+      existing.status === "failed")
+  ) {
     return { claimed: false, session: existing };
   }
 
@@ -210,35 +212,57 @@ export async function tryMarkUaSessionPaid(
   if (error) throw new Error(error.message);
   if (data) return { claimed: true, session: asRow(data) };
 
-  // Race: re-read by order id
   const again = await getUaSessionByPaypalOrderId(admin, orderId);
   return { claimed: false, session: again };
 }
 
 /**
- * Claim generation slot: paid → processing and generation_count 0 → 1 in one update.
- * Ensures one payment = one generation even under concurrent webhooks.
+ * Claim one generation attempt atomically.
+ * One payment allows up to UA_RESTORE_MAX_GENERATIONS (2) attempts.
+ * Accepts status paid or failed (retry). Never concurrent: only one processing at a time.
+ * Uses generation_count < MAX and increments by 1 in a single update.
  */
 export async function tryClaimUaGeneration(
   admin: Admin,
   sessionId: string,
-): Promise<{ claimed: boolean; session: UaRestoreSessionRow | null }> {
+): Promise<{ claimed: boolean; session: UaRestoreSessionRow | null; exhausted: boolean }> {
+  const { UA_RESTORE_MAX_GENERATIONS } = await import("./ua-session.types");
+
+  const current = await getUaSessionById(admin, sessionId);
+  if (!current) return { claimed: false, session: null, exhausted: false };
+
+  if (current.generation_count >= UA_RESTORE_MAX_GENERATIONS) {
+    return { claimed: false, session: current, exhausted: true };
+  }
+  if (current.status === "processing") {
+    return { claimed: false, session: current, exhausted: false };
+  }
+  if (current.status === "done" && current.result_path) {
+    return { claimed: false, session: current, exhausted: false };
+  }
+  if (current.status !== "paid" && current.status !== "failed") {
+    return { claimed: false, session: current, exhausted: false };
+  }
+
+  const nextCount = current.generation_count + 1;
   const { data, error } = await admin
     .from("ua_restore_sessions")
     .update({
       status: "processing" satisfies UaRestoreStatus,
-      generation_count: 1,
+      generation_count: nextCount,
     })
     .eq("id", sessionId)
-    .eq("status", "paid")
-    .eq("generation_count", 0)
+    .in("status", ["paid", "failed"])
+    .eq("generation_count", current.generation_count)
+    .lt("generation_count", UA_RESTORE_MAX_GENERATIONS)
     .select("*")
     .maybeSingle();
   if (error) throw new Error(error.message);
-  if (data) return { claimed: true, session: asRow(data) };
+  if (data) return { claimed: true, session: asRow(data), exhausted: false };
 
-  const row = await getUaSessionById(admin, sessionId);
-  return { claimed: false, session: row };
+  const again = await getUaSessionById(admin, sessionId);
+  const exhausted = !!(again && again.generation_count >= UA_RESTORE_MAX_GENERATIONS);
+  return { claimed: false, session: again, exhausted };
 }
 
 export async function markUaSessionDone(
