@@ -51,8 +51,8 @@ export const Route = createFileRoute("/api/public/webhooks/paypal")({
           const customId: string | undefined = resource?.custom_id;
           const orderId: string | undefined = resource?.supplementary_data?.related_ids?.order_id;
 
-          // UA guest restore: custom_id = ua_restore:<session-uuid>
-          if (customId?.startsWith("ua_restore:") || orderId) {
+          // UA guest restore ONLY when custom_id is ua_restore:<uuid>
+          if (customId?.startsWith("ua_restore:")) {
             try {
               const { isValidUaRestoreCapture, parseUaSessionIdFromCustomId } = await import(
                 "@/lib/ua-restore/ua-paypal.server"
@@ -63,13 +63,13 @@ export const Route = createFileRoute("/api/public/webhooks/paypal")({
                 amount: resource?.amount,
                 custom_id: customId,
               });
-              if (amountOk && (sessionId || orderId)) {
+              if (amountOk && sessionId) {
                 await tryMarkUaSessionPaid(db, {
-                  sessionId: sessionId ?? undefined,
+                  sessionId,
                   paypalOrderId: orderId || resource?.id || "unknown",
                 });
-              } else if (customId?.startsWith("ua_restore:")) {
-                console.error("[paypal webhook] UA restore amount mismatch", resource?.amount);
+              } else {
+                console.error("[paypal webhook] UA restore amount mismatch or bad session", resource?.amount);
               }
             } catch (uaErr) {
               console.error("[paypal webhook] UA restore", uaErr);
