@@ -6,6 +6,7 @@ import { FloatingLanguageButton } from "@/components/FloatingLanguageButton";
 import { useAuth } from "@/lib/auth";
 import { SignedInHomeBody } from "@/components/home/SignedInHomeBody";
 import { ChristmasOfferBanner } from "@/components/christmas/ChristmasOfferBanner";
+import { UaSuggestBanner } from "@/components/ua-restore/UaSuggestBanner";
 import { pageHead, SITE_BRAND_DESCRIPTION, SITE_NAME } from "@/lib/seo";
 
 export const Route = createFileRoute("/")({
@@ -24,6 +25,7 @@ export const Route = createFileRoute("/")({
  * it never removes galleries, samples, or promotional sections.
  * Ads remain free-plan only (handled inside SignedInHomeBody).
  * Private data (credits, history) is never rendered for guests.
+ * UA visitors may see a soft suggest banner (never a hard redirect).
  */
 function HomePage() {
   const { loading } = useAuth();
@@ -39,6 +41,7 @@ function HomePage() {
   return (
     <div className="min-h-screen bg-background">
       <Header />
+      <UaSuggestBanner />
       <ChristmasOfferBanner />
       <SignedInHomeBody />
       <Footer />
