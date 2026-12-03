@@ -46,13 +46,38 @@ export const Route = createFileRoute("/api/public/webhooks/paypal")({
 
         const resource = event?.resource || {};
 
-        // ── One-time order capture (top-ups + legacy plan purchases) ──
+        // ── One-time order capture (top-ups + legacy plan purchases + UA restore) ──
         if (eventType === "PAYMENT.CAPTURE.COMPLETED") {
           const customId: string | undefined = resource?.custom_id;
           const orderId: string | undefined = resource?.supplementary_data?.related_ids?.order_id;
 
+          // UA guest restore: custom_id = ua_restore:<session-uuid>
+          if (customId?.startsWith("ua_restore:") || orderId) {
+            try {
+              const { isValidUaRestoreCapture, parseUaSessionIdFromCustomId } = await import(
+                "@/lib/ua-restore/ua-paypal.server"
+              );
+              const { tryMarkUaSessionPaid } = await import("@/lib/ua-restore/ua-session.server");
+              const sessionId = parseUaSessionIdFromCustomId(customId);
+              const amountOk = isValidUaRestoreCapture({
+                amount: resource?.amount,
+                custom_id: customId,
+              });
+              if (amountOk && (sessionId || orderId)) {
+                await tryMarkUaSessionPaid(db, {
+                  sessionId: sessionId ?? undefined,
+                  paypalOrderId: orderId || resource?.id || "unknown",
+                });
+              } else if (customId?.startsWith("ua_restore:")) {
+                console.error("[paypal webhook] UA restore amount mismatch", resource?.amount);
+              }
+            } catch (uaErr) {
+              console.error("[paypal webhook] UA restore", uaErr);
+            }
+          }
+
           let tx: any = null;
-          if (customId) {
+          if (customId && !customId.startsWith("ua_restore:")) {
             const { data } = await db
               .from("payment_transactions")
               .select("*")
@@ -107,7 +132,6 @@ export const Route = createFileRoute("/api/public/webhooks/paypal")({
             const now = new Date();
             const periodEnd = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
 
-            // Find pending transaction by custom_id or gateway_order_id = subId
             let tx: any = null;
             if (customId) {
               const { data } = await db
@@ -133,7 +157,6 @@ export const Route = createFileRoute("/api/public/webhooks/paypal")({
               "lite";
 
             if (userId) {
-              // Upsert subscription record
               const { data: existing } = await db
                 .from("subscriptions")
                 .select("id")
@@ -165,7 +188,6 @@ export const Route = createFileRoute("/api/public/webhooks/paypal")({
                 });
               }
 
-              // First activation: grant credits once if not already completed
               if (
                 (eventType === "BILLING.SUBSCRIPTION.ACTIVATED" || status === "ACTIVE") &&
                 tx &&
@@ -192,7 +214,6 @@ export const Route = createFileRoute("/api/public/webhooks/paypal")({
           }
         }
 
-        // ── Subscription cancelled / suspended / expired ──
         if (
           eventType === "BILLING.SUBSCRIPTION.CANCELLED" ||
           eventType === "BILLING.SUBSCRIPTION.SUSPENDED" ||
@@ -220,7 +241,6 @@ export const Route = createFileRoute("/api/public/webhooks/paypal")({
           }
         }
 
-        // ── Failed renewal ──
         if (eventType === "BILLING.SUBSCRIPTION.PAYMENT.FAILED") {
           const subId: string | undefined = resource?.billing_agreement_id || resource?.id;
           if (subId) {
@@ -234,8 +254,6 @@ export const Route = createFileRoute("/api/public/webhooks/paypal")({
           }
         }
 
-        // ── Recurring sale completed (renewal payment) ──
-        // PAYMENT.SALE.COMPLETED fires for subscription renewals.
         if (eventType === "PAYMENT.SALE.COMPLETED") {
           const billingAgreementId: string | undefined =
             resource?.billing_agreement_id || resource?.billing_subscription_id;
@@ -243,7 +261,6 @@ export const Route = createFileRoute("/api/public/webhooks/paypal")({
           const amount = Number(resource?.amount?.total || resource?.amount?.value || 0);
 
           if (billingAgreementId && saleId) {
-            // Idempotent: do not re-credit the same sale
             const renewalTxId = `paypal_sale_${saleId}`;
             const { data: existingSale } = await db
               .from("payment_transactions")
