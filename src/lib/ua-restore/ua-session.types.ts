@@ -36,6 +36,9 @@ export type UaRestoreSessionRow = {
 /** Max guest sessions per IP hash per rolling hour (enforced in createSession). */
 export const UA_RESTORE_MAX_SESSIONS_PER_IP_PER_HOUR = 5;
 
+/** One successful payment allows this many restoration attempts. */
+export const UA_RESTORE_MAX_GENERATIONS = 2;
+
 /** Unpaid / abandoned TTL from creation. */
 export const UA_RESTORE_ABANDON_TTL_MS = 24 * 60 * 60 * 1000;
 
