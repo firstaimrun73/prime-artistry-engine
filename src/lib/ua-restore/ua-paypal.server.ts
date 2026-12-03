@@ -167,12 +167,16 @@ export async function captureUaPaypalOrder(orderId: string) {
   return capturePaypalOrder(orderId);
 }
 
+/**
+ * Manual operator helper only. Never call from generation-failure paths.
+ * Automatic refunds are disabled for the UA restore product.
+ */
 export async function refundUaCapture(captureId: string, note?: string) {
   return refundPaypalCapture({
     captureId,
     amount: UA_RESTORE_PRICE_USD,
     currency: UA_RESTORE_CURRENCY,
-    note: note || "Motio2edit UA restore failed — auto refund",
+    note: note || "Motio2edit UA restore — manual support refund",
   });
 }
 
