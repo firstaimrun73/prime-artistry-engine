@@ -1,7 +1,8 @@
 /**
  * Soft suggest banner for Ukrainian visitors on the main homepage.
  * Never hard-redirects. Respects opt-out cookie.
- * Country comes from server geo headers only (never client-claimed).
+ * Signals: server geo (UA) OR browser language starting with uk.
+ * Client never claims country for payment eligibility — display only.
  */
 import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
@@ -11,12 +12,22 @@ import { getVisitorCountry } from "@/lib/ua-restore/ua-geo.functions";
 import { hasUaRestoreOptOut, setUaRestoreOptOut } from "@/lib/ua-restore/ua-session-client";
 import { UA_COPY } from "@/lib/ua-restore/ua-copy";
 
+function browserLooksUkrainian(): boolean {
+  if (typeof navigator === "undefined") return false;
+  const langs = [navigator.language, ...(navigator.languages ?? [])].filter(Boolean);
+  return langs.some((l) => l.toLowerCase().startsWith("uk"));
+}
+
 export function UaSuggestBanner() {
   const getCountry = useServerFn(getVisitorCountry);
   const [show, setShow] = useState(false);
 
   useEffect(() => {
     if (hasUaRestoreOptOut()) return;
+    if (browserLooksUkrainian()) {
+      setShow(true);
+      return;
+    }
     let cancelled = false;
     void (async () => {
       try {
