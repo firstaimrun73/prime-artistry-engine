@@ -1,7 +1,8 @@
 /**
- * Soft suggest banner for Ukrainian visitors only (server geo = UA).
+ * Soft suggest banner for Ukrainian visitors (server geo = UA)
+ * or browser language indicating Ukrainian (uk / uk-UA).
  * Never hard-redirects. Respects opt-out cookie.
- * Language alone is NOT enough — avoids showing to diaspora outside Ukraine.
+ * Does not gate /ua/vidnovyty — that page is open to anyone with the link.
  */
 import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
@@ -10,6 +11,16 @@ import { useServerFn } from "@tanstack/react-start";
 import { getVisitorCountry } from "@/lib/ua-restore/ua-geo.functions";
 import { hasUaRestoreOptOut, setUaRestoreOptOut } from "@/lib/ua-restore/ua-session-client";
 import { UA_COPY } from "@/lib/ua-restore/ua-copy";
+
+function browserPrefersUkrainian(): boolean {
+  if (typeof navigator === "undefined") return false;
+  const langs = navigator.languages?.length
+    ? navigator.languages
+    : navigator.language
+      ? [navigator.language]
+      : [];
+  return langs.some((l) => /^uk(-|$)/i.test(l));
+}
 
 export function UaSuggestBanner() {
   const getCountry = useServerFn(getVisitorCountry);
@@ -22,9 +33,9 @@ export function UaSuggestBanner() {
       try {
         const r = await getCountry();
         if (cancelled) return;
-        if (r?.country === "UA") setShow(true);
+        if (r?.country === "UA" || browserPrefersUkrainian()) setShow(true);
       } catch {
-        /* soft fail closed */
+        if (!cancelled && browserPrefersUkrainian()) setShow(true);
       }
     })();
     return () => {
