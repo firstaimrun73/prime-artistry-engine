@@ -26,7 +26,7 @@ export const Route = createFileRoute("/ua/vidnovyty")({
       { name: "description", content: UA_COPY.subtext },
       { property: "og:title", content: `${UA_COPY.headline} — ${SITE_NAME}` },
       { property: "og:description", content: UA_COPY.subtext },
-      { name: "robots", content: "index, follow" },
+      { name: "robots", content: "noindex, nofollow" },
     ],
   }),
   component: UaRestoreLanding,
