@@ -1,6 +1,7 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import { BrandMark, BRAND_NAME } from "@/components/BrandMark";
 import { useAuth } from "@/lib/auth";
+import { UA_COPY } from "@/lib/ua-restore/ua-copy";
 
 const LINKS: { label: string; to: string }[] = [
   { label: "Privacy", to: "/privacy" },
@@ -9,6 +10,8 @@ const LINKS: { label: string; to: string }[] = [
   { label: "Contact", to: "/support" },
   { label: "Support", to: "/support" },
   { label: "Help", to: "/faq" },
+  // Manual entry for Ukrainian restore (soft geo + always available)
+  { label: UA_COPY.headline, to: "/ua/vidnovyty" },
 ];
 
 function shouldShowFooter(pathname: string, signedIn: boolean): boolean {
@@ -62,7 +65,7 @@ export function Footer({
         </Link>
         <nav className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted-foreground">
           {LINKS.map((l) => (
-            <Link key={l.label} to={l.to} className="transition-colors hover:text-foreground">
+            <Link key={l.label} to={l.to as "/"} className="transition-colors hover:text-foreground">
               {l.label}
             </Link>
           ))}
