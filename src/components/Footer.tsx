@@ -1,7 +1,6 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import { BrandMark, BRAND_NAME } from "@/components/BrandMark";
 import { useAuth } from "@/lib/auth";
-import { UA_COPY } from "@/lib/ua-restore/ua-copy";
 
 const LINKS: { label: string; to: string }[] = [
   { label: "Privacy", to: "/privacy" },
@@ -10,8 +9,6 @@ const LINKS: { label: string; to: string }[] = [
   { label: "Contact", to: "/support" },
   { label: "Support", to: "/support" },
   { label: "Help", to: "/faq" },
-  // Manual entry for Ukrainian restore (soft geo + always available)
-  { label: UA_COPY.headline, to: "/ua/vidnovyty" },
 ];
 
 function shouldShowFooter(pathname: string, signedIn: boolean): boolean {
