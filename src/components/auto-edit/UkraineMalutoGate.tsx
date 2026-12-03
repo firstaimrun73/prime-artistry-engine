@@ -1,37 +1,63 @@
 /**
  * Gate for Ukraine Maluto flow.
- * - Non-UA → children (normal AutoEditPage) — never interfered with
- * - UA + remaining > 0 → children + remaining banner
- * - UA + remaining 0 → paywall
- * - VPN/Tor/datacenter blocked by server geo check
+ * Non-UA → children unchanged.
+ * UA + remaining → children + banner.
+ * UA + 0 remaining → paywall with real PayPal order/capture.
+ * VPN/Tor blocked by server geo.
  */
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { UkraineMalutoPaywall } from "./UkraineMalutoPaywall";
-import {
-  grantUkrainePackClient,
-  writeUkraineLimitClient,
-} from "@/lib/ukraine-maluto-client";
+import { writeUkraineLimitClient } from "@/lib/ukraine-maluto-client";
 import type { UkraineMalutoPack } from "@/lib/ukraine-maluto";
 import { UA_MALUTO_STRINGS } from "@/lib/ukraine-maluto";
 import {
   getUkraineMalutoStatus,
-  grantUkraineMalutoPack,
+  createUkraineMalutoPaypalOrder,
+  captureUkraineMalutoPaypalOrder,
 } from "@/lib/auto-edit/ukraine-auto-edit.functions";
 
-type Props = {
-  children: React.ReactNode;
-};
+declare global {
+  interface Window {
+    paypal?: any;
+  }
+}
+
+type Props = { children: React.ReactNode };
+
+function loadPaypalSdk(clientId: string): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (window.paypal) {
+      resolve();
+      return;
+    }
+    const existing = document.querySelector("script[data-ua-paypal]");
+    if (existing) {
+      existing.addEventListener("load", () => resolve());
+      existing.addEventListener("error", () => reject(new Error("PayPal SDK failed")));
+      return;
+    }
+    const s = document.createElement("script");
+    s.src = `https://www.paypal.com/sdk/js?client-id=${encodeURIComponent(clientId)}&currency=USD`;
+    s.async = true;
+    s.dataset.uaPaypal = "1";
+    s.onload = () => resolve();
+    s.onerror = () => reject(new Error("PayPal SDK failed to load"));
+    document.body.appendChild(s);
+  });
+}
 
 export function UkraineMalutoGate({ children }: Props) {
   const getStatus = useServerFn(getUkraineMalutoStatus);
-  const grantPack = useServerFn(grantUkraineMalutoPack);
+  const createOrder = useServerFn(createUkraineMalutoPaypalOrder);
+  const captureOrder = useServerFn(captureUkraineMalutoPaypalOrder);
 
   const [ready, setReady] = useState(false);
   const [isUa, setIsUa] = useState(false);
   const [remaining, setRemaining] = useState(0);
   const [blocked, setBlocked] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -51,7 +77,6 @@ export function UkraineMalutoGate({ children }: Props) {
           });
         }
       } catch {
-        // Fail closed for UA path; non-UA falls through
         setIsUa(false);
       } finally {
         if (!cancelled) setReady(true);
@@ -65,21 +90,80 @@ export function UkraineMalutoGate({ children }: Props) {
   const handleSelectPack = async (pack: UkraineMalutoPack) => {
     if (busy) return;
     setBusy(true);
+    setError(null);
     try {
-      // Real PayPal capture must happen first.
-      // Until Client ID is provided this calls the grant endpoint (dev only).
-      const res = await grantPack({ data: { gens: pack.gens } });
-      const left = Number(res.remaining) || 0;
-      setRemaining(left);
-      grantUkrainePackClient(pack.gens);
-      writeUkraineLimitClient({
-        remaining: left,
-        purchasedAt: Date.now(),
-        expiresAt: Date.now() + 30 * 24 * 60 * 60 * 1000,
-        packGens: pack.gens,
+      const order = await createOrder({ data: { gens: pack.gens } });
+      if (!order.orderId || !order.clientId) {
+        throw new Error("PayPal order could not be created");
+      }
+
+      await loadPaypalSdk(order.clientId);
+
+      // Use Buttons in a temporary container for approval
+      await new Promise<void>((resolve, reject) => {
+        const host = document.createElement("div");
+        host.style.position = "fixed";
+        host.style.inset = "0";
+        host.style.zIndex = "9999";
+        host.style.display = "flex";
+        host.style.alignItems = "center";
+        host.style.justifyContent = "center";
+        host.style.background = "rgba(0,0,0,0.55)";
+        const box = document.createElement("div");
+        box.style.background = "#fff";
+        box.style.padding = "20px";
+        box.style.borderRadius = "16px";
+        box.style.minWidth = "280px";
+        const close = document.createElement("button");
+        close.textContent = "Cancel";
+        close.style.marginTop = "12px";
+        close.onclick = () => {
+          document.body.removeChild(host);
+          reject(new Error("Cancelled"));
+        };
+        const btnHost = document.createElement("div");
+        box.appendChild(btnHost);
+        box.appendChild(close);
+        host.appendChild(box);
+        document.body.appendChild(host);
+
+        window.paypal
+          .Buttons({
+            createOrder: () => order.orderId,
+            onApprove: async () => {
+              try {
+                const res = await captureOrder({
+                  data: { gens: pack.gens, orderId: order.orderId },
+                });
+                const left = Number(res.remaining) || 0;
+                setRemaining(left);
+                writeUkraineLimitClient({
+                  remaining: left,
+                  purchasedAt: Date.now(),
+                  expiresAt: Date.now() + 30 * 24 * 60 * 60 * 1000,
+                  packGens: pack.gens,
+                });
+                document.body.removeChild(host);
+                resolve();
+              } catch (e) {
+                document.body.removeChild(host);
+                reject(e);
+              }
+            },
+            onError: (err: unknown) => {
+              document.body.removeChild(host);
+              reject(err instanceof Error ? err : new Error("PayPal error"));
+            },
+            onCancel: () => {
+              document.body.removeChild(host);
+              reject(new Error("Cancelled"));
+            },
+          })
+          .render(btnHost);
       });
     } catch (err) {
-      alert(err instanceof Error ? err.message : "Payment / grant failed");
+      const msg = err instanceof Error ? err.message : "Payment failed";
+      if (msg !== "Cancelled") setError(msg);
     } finally {
       setBusy(false);
     }
@@ -93,7 +177,6 @@ export function UkraineMalutoGate({ children }: Props) {
     );
   }
 
-  // Non-Ukraine → never interfere with normal Maluto
   if (!isUa) return <>{children}</>;
 
   if (blocked) {
@@ -101,7 +184,7 @@ export function UkraineMalutoGate({ children }: Props) {
       <div className="flex min-h-[100dvh] flex-col items-center justify-center gap-3 bg-background px-4 text-center">
         <p className="text-lg font-semibold">Доступ обмежено</p>
         <p className="max-w-sm text-sm text-muted-foreground">
-          VPN, проксі та Tor не дозволені. Будь ласка, вимкніть VPN і відкрийте з України.
+          VPN, проксі та Tor не дозволені. Вимкніть VPN і відкрийте з України.
         </p>
         <p className="text-xs text-muted-foreground">({blocked})</p>
       </div>
@@ -121,7 +204,13 @@ export function UkraineMalutoGate({ children }: Props) {
 
   return (
     <div className="flex min-h-[100dvh] flex-col items-center justify-center bg-background py-8">
+      {error && (
+        <p className="mb-3 max-w-md px-4 text-center text-sm text-red-600">{error}</p>
+      )}
       <UkraineMalutoPaywall onSelectPack={handleSelectPack} />
+      {busy && (
+        <p className="mt-3 text-sm text-muted-foreground">Обробка оплати…</p>
+      )}
     </div>
   );
 }
