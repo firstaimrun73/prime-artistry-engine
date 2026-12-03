@@ -9,7 +9,7 @@
     },
     {
       "path": "/api/cron/plan-lifecycle",
-      "schedule": "0 */4 * * *"
+      "schedule": "0 3 * * *"
     },
     {
       "path": "/api/cron/lifecycle-emails",
