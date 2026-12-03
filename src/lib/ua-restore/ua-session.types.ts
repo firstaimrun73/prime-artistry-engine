@@ -36,13 +36,23 @@ export type UaRestoreSessionRow = {
 /** Max guest sessions per IP hash per rolling hour (enforced in createSession). */
 export const UA_RESTORE_MAX_SESSIONS_PER_IP_PER_HOUR = 5;
 
-/** One successful payment allows this many restoration attempts. */
+/**
+ * One successful payment allows this many restoration *attempts*.
+ * A successful result permanently ends the session (status=done).
+ * Retry is allowed only when status=failed and generation_count < MAX.
+ */
 export const UA_RESTORE_MAX_GENERATIONS = 2;
 
-/** Unpaid / abandoned TTL from creation. */
+/**
+ * Unpaid / abandoned TTL from creation.
+ * Daily Hobby cron + 24h expires_at ⇒ files removed within ~48h worst case.
+ */
 export const UA_RESTORE_ABANDON_TTL_MS = 24 * 60 * 60 * 1000;
 
-/** After successful generation, result retained this long. */
+/**
+ * After successful generation, result is eligible for cleanup after this.
+ * Combined with the daily cron this supports the "within 48 hours" customer promise.
+ */
 export const UA_RESTORE_DONE_TTL_MS = 24 * 60 * 60 * 1000;
 
 export const UA_RESTORE_MAX_UPLOAD_BYTES = 20 * 1024 * 1024;
