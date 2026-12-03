@@ -19,5 +19,7 @@ export function hideBottomNav(pathname: string): boolean {
   if (pathname === "/about" || pathname.startsWith("/about/")) return true;
   // Sample detail — dedicated media page; no bottom studio tabs
   if (pathname.startsWith("/sample/")) return true;
+  // Ukrainian restore experience — focused guest flow, no app tabs
+  if (pathname.startsWith("/ua/")) return true;
   return false;
 }
