@@ -117,6 +117,34 @@ async function paypalToken(): Promise<string> {
   return json.access_token;
 }
 
+/** Fetch order details (for capture id after webhook already captured). */
+export async function getUaPaypalOrder(orderId: string): Promise<any> {
+  const token = await paypalToken();
+  const res = await fetch(`${paypalBase()}/v2/checkout/orders/${orderId}`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!res.ok) {
+    const text = await res.text();
+    throw new Error(`PayPal get order failed (${res.status}): ${text.slice(0, 160)}`);
+  }
+  return res.json();
+}
+
+/** Resolve a capture id from an order id (works after capture completed). */
+export async function resolveUaCaptureId(orderId: string): Promise<string | null> {
+  try {
+    const order = await getUaPaypalOrder(orderId);
+    const fromOrder = extractPaypalCaptureId(order);
+    if (fromOrder) return fromOrder;
+    // purchase_units payments captures
+    const caps = order?.purchase_units?.[0]?.payments?.captures;
+    if (Array.isArray(caps) && caps[0]?.id) return caps[0].id as string;
+  } catch (e) {
+    console.error("[ua-paypal] resolve capture", e);
+  }
+  return null;
+}
+
 /** Verify capture is exactly 0.99 USD. */
 export function isValidUaRestoreCapture(resource: {
   amount?: { value?: string; currency_code?: string };
