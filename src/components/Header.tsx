@@ -15,9 +15,7 @@ import { Coins, ShieldCheck } from "lucide-react";
 type NavItem = { to: any; label: string };
 
 const PUBLIC_LINKS: NavItem[] = [
-  { to: "/", label: "Discover" },
-  { to: "/features", label: "Features" },
-  { to: "/studio", label: "Studio" },
+  { to: "/studio", label: "Image Studio" },
   { to: "/studio/image/auto-edit", label: "Maluto AI" },
   { to: "/pricing", label: "Pricing" },
   { to: "/faq", label: "FAQ" },
@@ -33,10 +31,9 @@ export function Header() {
   // Free-credit Christmas gift icon intentionally not shown — homepage uses Starter Christmas offer only
 
   const authLinks: NavItem[] = [
-    { to: "/studio", label: "Studio" },
-    { to: "/pricing", label: "Pricing" },
-    { to: "/", label: "Discover" },
+    { to: "/studio", label: "Image Studio" },
     { to: "/studio/image/auto-edit", label: "Maluto AI" },
+    { to: "/pricing", label: "Pricing" },
     ...(paid ? [{ to: "/history" as const, label: "History" }] : []),
   ];
   const centerLinks: NavItem[] = user ? authLinks : PUBLIC_LINKS;
