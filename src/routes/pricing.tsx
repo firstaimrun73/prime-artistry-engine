@@ -1,4 +1,4 @@
-  import { createFileRoute, useNavigate } from "@tanstack/react-router";
+    import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
@@ -20,12 +20,32 @@ import {
   type BillingInterval,
 } from "@/lib/plans";
 import { useI18n } from "@/lib/i18n";
-import { Crown } from "lucide-react";
+import { Check, Crown } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/pricing")({
   component: PricingPage,
 });
+
+/** Pricing-page copy. Edit the wording here. */
+const PLAN_COPY: Record<string, string[]> = {
+  starter: [
+    "Better AI intelligence",
+    "Greater prompt understanding",
+    "Faster generation — up to 60s limit",
+  ],
+  pro: [
+    "Top-tier modes accessible",
+    "Up to High Definition video generation",
+    "Prompt adherence up to 10,000 tokens",
+  ],
+  ultra: [
+    "Everything in Pro",
+    "Ultra-high visuals with maximum detail",
+    "Highest generation limits & priority processing",
+    "Maximum prompt adherence",
+  ],
+};
 
 function formatPlanPrice(amount: number, currency: DisplayCurrency): string {
   if (amount === 0) return "Free";
@@ -73,7 +93,7 @@ function PricingPage() {
   return (
     <div className="min-h-screen bg-background">
       <Header />
-      <div className="mx-auto max-w-5xl px-4 py-6 pb-24 sm:py-12 md:pb-12">
+      <div className="mx-auto max-w-6xl px-4 py-6 pb-24 sm:py-12 md:pb-12">
         <div className="text-center">
           <div className="mx-auto mb-2 flex h-10 w-10 items-center justify-center rounded-2xl bg-primary/10 sm:mb-3 sm:h-11 sm:w-11">
             <Crown className="h-5 w-5 text-primary" />
@@ -158,12 +178,14 @@ function PricingPage() {
               else if (currency === "EUR")
                 priceLabel = formatPlanPrice(Math.round(annualUsd * 0.92 * 100) / 100, "EUR");
               else priceLabel = formatPlanPrice(Math.round(annualUsd * 83.5), "INR");
-              periodLabel = "per year";
+              periodLabel = "/ year";
             } else {
               const raw = DISPLAY_PRICES[plan.id]?.[currency];
               priceLabel = typeof raw === "number" ? formatPlanPrice(raw, currency) : raw ?? "—";
-              periodLabel = "per month";
+              periodLabel = "/ month";
             }
+
+            const bullets = PLAN_COPY[plan.id] ?? [];
 
             return (
               <div
@@ -184,17 +206,23 @@ function PricingPage() {
                   <h2 className="text-lg font-bold">{plan.name}</h2>
                 </div>
 
-                <p className="mt-3 text-3xl font-extrabold tracking-tight">{priceLabel}</p>
-                <p className="text-xs text-muted-foreground">{periodLabel}</p>
+                <p className="mt-3 flex items-baseline gap-1">
+                  <span className="text-4xl font-extrabold tracking-tight">{priceLabel}</span>
+                  <span className="text-sm text-muted-foreground">{periodLabel}</span>
+                </p>
 
-                <div className="mt-4 flex items-baseline justify-between gap-2 rounded-xl border border-primary/25 bg-primary/5 px-3 py-3">
-                  <span className="text-[11px] font-semibold uppercase tracking-wide text-primary">
-                    Credits / month
-                  </span>
-                  <span className="text-xl font-extrabold tabular-nums text-foreground">
-                    {plan.credits.toLocaleString()}
-                  </span>
-                </div>
+                <p className="mt-1 text-sm font-semibold text-primary">
+                  Up to {plan.credits.toLocaleString()} credits
+                </p>
+
+                <ul className="mt-4 flex-1 space-y-2.5 border-t border-border pt-4">
+                  {bullets.map((b) => (
+                    <li key={b} className="flex items-start gap-2.5 text-sm text-foreground/90">
+                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                      <span className="min-w-0">{b}</span>
+                    </li>
+                  ))}
+                </ul>
 
                 {isCurrent ? (
                   <Button className="mt-5 w-full" variant="outline" disabled>
