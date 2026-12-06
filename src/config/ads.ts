@@ -4,7 +4,7 @@
  * Allowed for free users / guests (route-gated):
  * - Direct-link sponsor cards (user-initiated)
  * - Adsterra banner units
- * - Optional Monetag vignette / in-page push (free signed-in only, frequency-capped)
+ * - Optional Monetag vignette / in-page push (DISABLED in simple mode)
  *
  * Never for paid or admin.
  * Never grant Motio2edit credits from a client click alone.
@@ -44,12 +44,12 @@ export type AdsterraBannerSize = keyof typeof ADSTERRA_BANNERS;
 export const ADS_CONFIG = {
   enabled: true,
   /**
-   * Vignette for free signed-in users only (see MonetagFreeLoader).
-   * Frequency-capped; disabled on auth/checkout/editor routes.
+   * Vignette DISABLED for simple mode — stop intrusive overlays.
+   * Scripts will not load.
    */
-  vignetteEnabled: true,
-  /** In-page push for free signed-in users only; frequency-capped. */
-  pagePushEnabled: true,
+  vignetteEnabled: false,
+  /** In-page push DISABLED for simple mode. */
+  pagePushEnabled: false,
   optInFreeCreditCta: true,
   excludedRoutes: [
     "/editor",
