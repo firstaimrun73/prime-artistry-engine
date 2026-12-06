@@ -47,9 +47,9 @@ export const ADS_CONFIG = {
    * Vignette for free signed-in users only (see MonetagFreeLoader).
    * Frequency-capped; disabled on auth/checkout/editor routes.
    */
-  vignetteEnabled: true,
+  vignetteEnabled: false,
   /** In-page push for free signed-in users only; frequency-capped. */
-  pagePushEnabled: true,
+  pagePushEnabled: false,
   optInFreeCreditCta: true,
   excludedRoutes: [
     "/editor",
