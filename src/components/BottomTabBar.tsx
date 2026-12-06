@@ -1,6 +1,6 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
-import { LayoutGrid, User, Crown, Plus, Compass } from "lucide-react";
+import { LayoutGrid, User, Crown, Plus } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -8,7 +8,7 @@ import { bottomNavOrder, type NavTabId } from "@/lib/nav-priority";
 import { hideBottomNav } from "@/components/hideBottomNav";
 export { hideBottomNav };
 
-/** Studio → Pricing → Discover → Maluto → Profile. iOS glassy capsule. */
+/** Studio → Maluto AI → Pricing → Profile. iOS glassy capsule. Discover removed from primary nav. */
 export function BottomTabBar() {
   const { user } = useAuth();
   const { t } = useI18n();
@@ -67,18 +67,13 @@ export function BottomTabBar() {
   const catalog = useMemo(
     () =>
       ({
-        discover: {
-          to: "/" as const,
-          label: "Discover",
-          icon: Compass,
-          active: pathname === "/" || pathname.startsWith("/discover"),
-        },
         studio: {
           to: "/studio" as const,
-          label: "Studio",
+          label: "Image Studio",
           icon: LayoutGrid,
           active:
             pathname === "/studio" ||
+            pathname === "/editor" ||
             (pathname.startsWith("/studio/") && !pathname.startsWith("/studio/image/auto-edit")),
         },
         maluto: {
@@ -100,14 +95,15 @@ export function BottomTabBar() {
           active:
             pathname.startsWith("/profile") ||
             pathname.startsWith("/settings") ||
-            pathname.startsWith("/dashboard"),
+            pathname.startsWith("/dashboard") ||
+            pathname.startsWith("/history"),
         },
       }) satisfies Record<
         NavTabId,
         {
-          to: "/" | "/studio" | "/studio/image/auto-edit" | "/pricing" | "/profile";
+          to: "/studio" | "/studio/image/auto-edit" | "/pricing" | "/profile";
           label: string;
-          icon: typeof Compass;
+          icon: typeof LayoutGrid;
           active: boolean;
         }
       >,
@@ -149,7 +145,7 @@ export function BottomTabBar() {
     >
       <ul
         className={cn(
-          "mx-auto grid h-[3.7rem] max-w-lg grid-cols-5 items-center",
+          "mx-auto grid h-[3.7rem] max-w-lg grid-cols-4 items-center",
           isIOS ? "px-2.5 gap-0.5" : "px-1",
         )}
       >
