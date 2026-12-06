@@ -23,7 +23,7 @@ const PRIMARY_LINKS: NavItem[] = [
 
 const MENU_LINKS: NavItem[] = [
   { to: "/", label: "Home" },
-  { to: "/discover/trending", label: "Discover" },
+  { to: "/discover/cinematic-rain-portrait", label: "Discover" },
   { to: "/studio", label: "Image Studio" },
   { to: "/studio/video", label: "Video Studio" },
   { to: "/studio/image/auto-edit", label: "Maluto AI" },
@@ -172,7 +172,6 @@ export function Header() {
         </div>
       </div>
 
-      {/* Hamburger / secondary menu — Discover lives here */}
       {menuOpen && (
         <>
           <button
