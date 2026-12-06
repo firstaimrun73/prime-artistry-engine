@@ -10,29 +10,23 @@ import { isAdminEmail } from "@/lib/admin-config";
 import { isPaidPlan } from "@/lib/policy";
 import { resolveAvatarSrc } from "@/lib/avatar-presets";
 import type { PlanId } from "@/lib/plans";
-import { Coins, ShieldCheck, Menu, X } from "lucide-react";
+import { Coins, ShieldCheck, Menu, X, Languages } from "lucide-react";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type NavItem = { to: any; label: string };
 
 const PRIMARY_LINKS: NavItem[] = [
-  { to: "/studio", label: "Image Studio" },
+  { to: "/", label: "Circle2edit" },
   { to: "/studio/image/auto-edit", label: "Maluto AI" },
-  { to: "/pricing", label: "Pricing" },
+  { to: "/pricing", label: "Plan" },
 ];
 
 const MENU_LINKS: NavItem[] = [
-  { to: "/", label: "Home" },
-  { to: "/discover/cinematic-rain-portrait", label: "Discover" },
-  { to: "/studio", label: "Image Studio" },
-  { to: "/studio/video", label: "Video Studio" },
+  { to: "/", label: "Circle2edit" },
   { to: "/studio/image/auto-edit", label: "Maluto AI" },
-  { to: "/pricing", label: "Pricing / Upgrade" },
-  { to: "/history", label: "History" },
-  { to: "/profile", label: "Profile" },
+  { to: "/discover/cinematic-rain-portrait", label: "Discover" },
+  { to: "/pricing", label: "Plan" },
   { to: "/settings", label: "Settings" },
-  { to: "/faq", label: "Help / FAQ" },
-  { to: "/support", label: "Support" },
 ];
 
 export function Header() {
@@ -45,7 +39,6 @@ export function Header() {
   const centerLinks: NavItem[] = user
     ? [
         ...PRIMARY_LINKS,
-        ...(paid ? [{ to: "/history" as const, label: "History" }] : []),
       ]
     : PRIMARY_LINKS;
 
@@ -192,6 +185,17 @@ export function Header() {
                   {l.label}
                 </Link>
               ))}
+              <div className="mt-1 border-t border-border pt-2">
+                <div className="flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium text-foreground">
+                  <Languages className="h-4 w-4 text-muted-foreground" />
+                  <span className="flex-1">Language</span>
+                  {user ? (
+                    <GoogleLanguageSelect />
+                  ) : (
+                    <span className="text-xs text-muted-foreground">Sign in to change</span>
+                  )}
+                </div>
+              </div>
               {user && admin && (
                 <Link
                   to="/admin"
