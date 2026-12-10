@@ -9,7 +9,6 @@ import {
   Settings,
   Crown,
   Sparkles,
-  LayoutGrid,
   LayoutDashboard,
 } from "lucide-react";
 import { useAuth } from "@/lib/auth";
@@ -21,7 +20,6 @@ import { useI18n } from "@/lib/i18n";
 
 /**
  * Desktop vertical sidebar for authenticated routes (md+).
- * Primary navigation when signed in — Header no longer repeats these links.
  */
 export function AppSidebar() {
   const { user, profile } = useAuth();
@@ -38,8 +36,7 @@ export function AppSidebar() {
   const items: NavItem[] = [
     { to: "/", label: t("nav.home") || "Home", icon: Home, exact: true },
     { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-    { to: "/studio", label: "AI Studio", icon: LayoutGrid },
-    { to: "/studio/image", label: t("nav.image") || "Image", icon: ImageIcon },
+    { to: "/studio", label: "Image Studio", icon: ImageIcon },
     { to: "/studio/image/auto-edit", label: "Maluto AI", icon: Sparkles },
   ];
   if (showVideo) items.push({ to: "/studio/video", label: t("nav.video") || "Video", icon: Video });
@@ -61,7 +58,7 @@ export function AppSidebar() {
         {items.map(({ to, label, icon: Icon, exact }) => {
           const active = exact
             ? pathname === to
-            : pathname === to || pathname.startsWith(to + "/");
+            : pathname === to || pathname.startsWith(to + "/") || (to === "/studio" && (pathname === "/editor" || pathname.startsWith("/editor/")));
           return (
             <Link
               key={to + label}
