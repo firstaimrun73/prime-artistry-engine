@@ -1,5 +1,3 @@
-import { isFreePlan, isPaidPlan } from "@/lib/policy";
-import { isAdminClaims } from "@/lib/admin-guard.server";
 import type { WatermarkMode, WatermarkPolicy } from "./types";
 import { FINALIZED_PATH_MARKER, FINALIZED_VIDEO_MARKER } from "./types";
 
@@ -15,10 +13,8 @@ export type ResolvePolicyInput = {
 };
 
 /**
- * Watermark entitlement:
- * - Admin: default OFF / clean; may opt in
- * - Free: Motio2edit primary unless sponsorUnlock + keepWatermark false
- * - Paid: respect keepWatermark
+ * Watermark entitlement — Motio2edit visual watermark disabled site-wide.
+ * All plans receive clean exports (mode: none). keepWatermark is ignored.
  */
 export function resolveWatermarkPolicy(input: ResolvePolicyInput): WatermarkPolicy {
   const url = input.sourceUrl ?? "";
@@ -27,74 +23,12 @@ export function resolveWatermarkPolicy(input: ResolvePolicyInput): WatermarkPoli
     url.includes(FINALIZED_PATH_MARKER) ||
     url.includes(FINALIZED_VIDEO_MARKER);
 
-  const admin =
-    input.isAdmin === true ||
-    isAdminClaims({ email: input.email ?? undefined });
-
-  if (admin) {
-    if (input.keepWatermark === true) {
-      return {
-        mode: "primary",
-        primary: true,
-        secondary: false,
-        alreadyFinalized,
-        reason: "admin_opt_in",
-      };
-    }
-    return {
-      mode: "none",
-      primary: false,
-      secondary: false,
-      alreadyFinalized,
-      reason: "admin_default_off",
-    };
-  }
-
-  if (isFreePlan(input.plan)) {
-    // Temporary clean export after explicit Sponsored unlock session
-    if (input.sponsorUnlock === true && input.keepWatermark === false) {
-      return {
-        mode: "none",
-        primary: false,
-        secondary: false,
-        alreadyFinalized,
-        reason: "free_sponsor_unlock",
-      };
-    }
-    return {
-      mode: "primary",
-      primary: true,
-      secondary: false,
-      alreadyFinalized,
-      reason: "free_plan_forced",
-    };
-  }
-
-  if (isPaidPlan(input.plan)) {
-    if (input.keepWatermark === true) {
-      return {
-        mode: "primary",
-        primary: true,
-        secondary: false,
-        alreadyFinalized,
-        reason: "paid_user_opt_in",
-      };
-    }
-    return {
-      mode: "none",
-      primary: false,
-      secondary: false,
-      alreadyFinalized,
-      reason: "paid_user_opt_out",
-    };
-  }
-
   return {
-    mode: "primary",
-    primary: true,
+    mode: "none",
+    primary: false,
     secondary: false,
     alreadyFinalized,
-    reason: "unknown_plan_safe_default",
+    reason: "watermark_disabled_sitewide",
   };
 }
 

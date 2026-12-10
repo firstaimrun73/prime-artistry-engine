@@ -43,16 +43,11 @@ export type AdsterraBannerSize = keyof typeof ADSTERRA_BANNERS;
 
 export const ADS_CONFIG = {
   enabled: true,
-  /**
-   * Vignette for free signed-in users only (see MonetagFreeLoader).
-   * Frequency-capped; disabled on auth/checkout/editor routes.
-   */
   vignetteEnabled: false,
-  /** In-page push for free signed-in users only; frequency-capped. */
   pagePushEnabled: false,
   optInFreeCreditCta: true,
+  /** /editor (Image Studio) allowed so free users see labeled banners there. */
   excludedRoutes: [
-    "/editor",
     "/login",
     "/auth",
     "/checkout",
@@ -82,6 +77,8 @@ export function adPlacementCategory(
     p.startsWith("home") ||
     p.startsWith("workspace") ||
     p.startsWith("studio") ||
+    p.startsWith("editor") ||
+    p.startsWith("image-studio") ||
     p.startsWith("profile") ||
     p.startsWith("dashboard") ||
     p.startsWith("sample") ||
