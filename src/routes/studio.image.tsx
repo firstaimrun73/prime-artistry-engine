@@ -113,8 +113,8 @@ function ImageStudio() {
     <div className="min-h-screen bg-background">
       <Header />
       <main className="mx-auto max-w-3xl px-4 py-12 pb-24 md:pb-12">
-        <Link to="/studio" className="text-xs font-medium text-muted-foreground hover:text-foreground">
-          {t("studio.allStudios")}
+        <Link to="/" className="text-xs font-medium text-muted-foreground hover:text-foreground">
+          ← Discover
         </Link>
 
         <div className="relative mt-6 overflow-hidden rounded-3xl border border-border bg-card p-8 sm:p-10">
