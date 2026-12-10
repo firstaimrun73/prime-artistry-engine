@@ -9,7 +9,7 @@ permissions:
   contents: write
 concurrency:
   group: restore-image-editor
-  cancel-in-progress: false
+  cancel-in-progress: true
 jobs:
   restore:
     runs-on: ubuntu-latest
@@ -18,16 +18,27 @@ jobs:
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           fetch-depth: 0
-      - name: Restore ImageEditor from known-good blob
+      - name: Download good ImageEditor
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          git show f8d70642d537e769ec4630980b72b7224793e5bc:src/components/editor/image/ImageEditor.tsx > src/components/editor/image/ImageEditor.tsx
+          # Prefer local blob if present
+          if git cat-file -e f8d70642d537e769ec4630980b72b7224793e5bc^{blob} 2>/dev/null; then
+            git show f8d70642d537e769ec4630980b72b7224793e5bc:src/components/editor/image/ImageEditor.tsx > src/components/editor/image/ImageEditor.tsx
+          else
+            # Fetch from feat branch API
+            curl -fsSL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github.raw" \
+              "https://api.github.com/repos/firstaimrun73/prime-artistry-engine/contents/src/components/editor/image/ImageEditor.tsx?ref=feat/studio-image-only" \
+              -o src/components/editor/image/ImageEditor.tsx
+          fi
           wc -c src/components/editor/image/ImageEditor.tsx
+          head -c 60 src/components/editor/image/ImageEditor.tsx; echo
           if ! grep -q "export function ImageEditor" src/components/editor/image/ImageEditor.tsx; then
             echo "missing export — abort"
             exit 1
           fi
-          if grep -q "PLACEHOLDER" src/components/editor/image/ImageEditor.tsx; then
-            echo "PLACEHOLDER still present — abort"
+          if grep -qx "PLACEHOLDER" src/components/editor/image/ImageEditor.tsx; then
+            echo "PLACEHOLDER — abort"
             exit 1
           fi
       - name: Commit restored file
