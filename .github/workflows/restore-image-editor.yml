@@ -2,8 +2,8 @@ name: Restore ImageEditor (full)
 on:
   workflow_dispatch:
   push:
+    branches: [main]
     paths:
-      - ".restore/ie_payload/**"
       - ".github/workflows/restore-image-editor.yml"
 permissions:
   contents: write
@@ -18,25 +18,17 @@ jobs:
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           fetch-depth: 0
-      - name: Apply ImageEditor restore
+      - name: Restore ImageEditor from known-good blob
         run: |
-          python3 .restore/ie_payload/apply_ie_restore.py
+          git show f8d70642d537e769ec4630980b72b7224793e5bc:src/components/editor/image/ImageEditor.tsx > src/components/editor/image/ImageEditor.tsx
           wc -c src/components/editor/image/ImageEditor.tsx
-          tail -c 150 src/components/editor/image/ImageEditor.tsx
-          # hard fail if stub
-          if grep -q "ImageEditor stub" src/components/editor/image/ImageEditor.tsx; then
-            echo "STUB DETECTED — abort"
-            exit 1
-          fi
           if ! grep -q "export function ImageEditor" src/components/editor/image/ImageEditor.tsx; then
             echo "missing export — abort"
             exit 1
           fi
-      - name: Typecheck (tsc noEmit)
-        run: |
-          if [ -f package.json ]; then
-            npm ci --ignore-scripts 2>/dev/null || npm install --ignore-scripts 2>/dev/null || true
-            npx tsc --noEmit --pretty false 2>&1 | head -80 || true
+          if grep -q "PLACEHOLDER" src/components/editor/image/ImageEditor.tsx; then
+            echo "PLACEHOLDER still present — abort"
+            exit 1
           fi
       - name: Commit restored file
         run: |
@@ -46,7 +38,7 @@ jobs:
           if git diff --cached --quiet; then
             echo "No changes to commit"
           else
-            git commit -m "fix(image-studio): restore full ImageEditor + Auto intent expansion + admin plan/WM fixes"
+            git commit -m "fix: restore ImageEditor.tsx after accidental PLACEHOLDER"
             git pull --rebase origin main || true
             git push origin HEAD:main
           fi
