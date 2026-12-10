@@ -56,16 +56,19 @@ export function EditorUpload({
       <section className="min-w-0 space-y-2">
         {gallery.length === 0 ? (
           compact ? (
-            <div className="flex w-full justify-center py-2">
+            <div className="flex w-full flex-col items-center gap-2 py-3">
               <button
                 type="button"
                 onClick={() => fileRef.current?.click()}
                 disabled={videoLocked || loading}
-                className="group inline-flex items-center gap-2 rounded-2xl border-2 border-dashed border-[#FF5A1F]/55 bg-[#FF5A1F]/8 px-6 py-3 text-sm font-bold text-[#FF5A1F] shadow-sm transition hover:border-[#FF5A1F] hover:bg-[#FF5A1F]/15 disabled:opacity-50 sm:px-8 sm:py-3.5 sm:text-base"
+                className="group inline-flex items-center gap-2.5 rounded-2xl border border-white/15 bg-white/5 px-7 py-3.5 text-sm font-semibold text-foreground shadow-[0_8px_32px_-12px_rgba(255,106,26,0.35)] backdrop-blur-md transition hover:border-primary/50 hover:bg-primary/10 hover:text-primary disabled:opacity-50 sm:px-9 sm:py-4 sm:text-base"
               >
-                <Upload className="h-5 w-5 animate-[pulse_2.5s_ease-in-out_infinite] transition group-hover:scale-110 group-hover:animate-none" />
-                Upload Image
+                <span className="grid h-9 w-9 place-items-center rounded-xl bg-primary/15 text-primary transition group-hover:bg-primary/25">
+                  <Upload className="h-4.5 w-4.5 h-[18px] w-[18px]" />
+                </span>
+                Upload image
               </button>
+              <p className="text-[11px] text-muted-foreground">Optional · max {maxImageMb} MB</p>
             </div>
           ) : (
             <button
