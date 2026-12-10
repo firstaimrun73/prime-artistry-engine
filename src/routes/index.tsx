@@ -26,7 +26,7 @@ export const Route = createFileRoute("/")({
  * Private data (credits, history) is never rendered for guests.
  */
 function HomePage() {
-  const { loading } = useAuth();
+  const { loading, user } = useAuth();
 
   if (loading) {
     return (
@@ -42,7 +42,8 @@ function HomePage() {
       <ChristmasOfferBanner />
       <SignedInHomeBody />
       <Footer />
-      <FloatingLanguageButton />
+      {/* Pre-login only — signed-in users use Header GoogleLanguageSelect */}
+      {!user ? <FloatingLanguageButton /> : null}
     </div>
   );
 }
