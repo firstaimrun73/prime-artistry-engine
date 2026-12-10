@@ -1,0 +1,30 @@
+name: Apply Image Studio header polish
+on:
+  workflow_dispatch:
+  push:
+    branches: [feat/studio-image-only]
+    paths:
+      - ".github/scripts/apply_image_studio_header.py"
+      - ".github/workflows/apply-image-studio-header.yml"
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feat/studio-image-only
+      - name: Apply header polish
+        run: python3 .github/scripts/apply_image_studio_header.py
+      - name: Commit if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add src/components/editor/image/ImageEditor.tsx
+          if git diff --staged --quiet; then
+            echo "No changes"
+          else
+            git commit -m "ui(image-studio): ChatGPT-style header — no divider, Image Studio title, credits chip"
+            git push origin HEAD:feat/studio-image-only
+          fi
