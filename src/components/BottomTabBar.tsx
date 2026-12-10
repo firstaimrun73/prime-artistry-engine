@@ -8,7 +8,7 @@ import { bottomNavOrder, type NavTabId } from "@/lib/nav-priority";
 import { hideBottomNav } from "@/components/hideBottomNav";
 export { hideBottomNav };
 
-/** Studio → Pricing → Discover → Maluto → Profile. iOS glassy capsule. */
+/** Image Studio → Pricing → Discover → Maluto → Profile. iOS glassy capsule. */
 export function BottomTabBar() {
   const { user } = useAuth();
   const { t } = useI18n();
@@ -34,7 +34,11 @@ export function BottomTabBar() {
   }, [pathname]);
 
   useEffect(() => {
-    const onStudio = pathname === "/studio" || pathname.startsWith("/studio/");
+    const onStudio =
+      pathname === "/studio" ||
+      pathname.startsWith("/studio/") ||
+      pathname === "/editor" ||
+      pathname.startsWith("/editor/");
     if (!onStudio) {
       setHiddenByKeyboard(false);
       return;
@@ -52,7 +56,7 @@ export function BottomTabBar() {
   }, [pathname]);
 
   useEffect(() => {
-    if (pathname !== "/studio") {
+    if (pathname !== "/studio" && pathname !== "/editor") {
       setHiddenByComposer(false);
       return;
     }
@@ -75,10 +79,12 @@ export function BottomTabBar() {
         },
         studio: {
           to: "/studio" as const,
-          label: "Studio",
+          label: "Image Studio",
           icon: LayoutGrid,
           active:
             pathname === "/studio" ||
+            pathname === "/editor" ||
+            pathname.startsWith("/editor/") ||
             (pathname.startsWith("/studio/") && !pathname.startsWith("/studio/image/auto-edit")),
         },
         maluto: {
@@ -178,7 +184,7 @@ export function BottomTabBar() {
                 )}
                 strokeWidth={label === "Maluto AI" ? 2.4 : undefined}
               />
-              <span className={cn(active && "font-semibold")}>{label}</span>
+              <span className={cn("leading-tight", active && "font-semibold", label === "Image Studio" && "text-[9px]")}>{label}</span>
             </Link>
           </li>
         ))}
