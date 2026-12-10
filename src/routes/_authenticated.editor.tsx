@@ -14,6 +14,7 @@ import { ResponsiveBanner } from "@/components/ads";
 import { useAuth } from "@/lib/auth";
 import { isAdminEmail } from "@/lib/admin-config";
 import { isPaidPlan } from "@/lib/policy";
+import { StudioTrySomethingNew } from "@/components/studio/StudioPromptBridge";
 
 export const Route = createFileRoute("/_authenticated/editor")({
   component: EditorEntry,
@@ -181,6 +182,8 @@ function EditorEntry() {
           <ImageEditor bootstrap={{ ...bootstrap, workspace: "image" }} />
         )}
       </div>
+
+      <StudioTrySomethingNew mediaType={workspace === "video" ? "video" : "image"} />
     </div>
   );
 }
