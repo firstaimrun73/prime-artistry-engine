@@ -79,6 +79,8 @@ export function BottomTabBar() {
           icon: LayoutGrid,
           active:
             pathname === "/studio" ||
+            pathname === "/editor" ||
+            pathname.startsWith("/editor/") ||
             (pathname.startsWith("/studio/") && !pathname.startsWith("/studio/image/auto-edit")),
         },
         maluto: {
