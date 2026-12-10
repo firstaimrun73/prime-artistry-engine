@@ -1,6 +1,8 @@
 /**
  * Adsterra iframe banner — verified publisher keys only.
  * Loads atOptions + bauval.org script into a dedicated container.
+ * Always shows a visible “Ad” label + subtle boundary so users
+ * do not mistake the unit for product chrome.
  */
 import { useEffect, useId, useRef } from "react";
 import {
@@ -89,18 +91,26 @@ export function AdsterraBanner({
 
   return (
     <div
-      className={`flex w-full justify-center overflow-hidden ${className}`}
+      className={`relative flex w-full justify-center overflow-hidden ${className}`}
       data-ad-placement={placement}
       data-ad-network="adsterra"
       data-ad-size={size}
       role="complementary"
-      aria-label="Sponsored"
+      aria-label="Advertisement"
     >
-      <div
-        ref={containerRef}
-        className="mx-auto max-w-full"
-        style={{ minHeight: unit.height, minWidth: Math.min(unit.width, 320) }}
-      />
+      {/* Visible boundary + Ad label so users do not confuse the unit with product UI */}
+      <div className="relative mx-auto w-full max-w-full overflow-hidden rounded-lg border border-border/70 bg-muted/20">
+        <div className="pointer-events-none absolute left-1.5 top-1.5 z-10 select-none">
+          <span className="inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-muted-foreground/90 bg-background/90 border border-border/60 shadow-sm">
+            Ad
+          </span>
+        </div>
+        <div
+          ref={containerRef}
+          className="mx-auto max-w-full pt-5"
+          style={{ minHeight: unit.height, minWidth: Math.min(unit.width, 320) }}
+        />
+      </div>
     </div>
   );
 }
