@@ -18,38 +18,23 @@ jobs:
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           fetch-depth: 0
-      - name: Download good ImageEditor
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Restore ImageEditor from main 9302584d
         run: |
-          # Prefer local blob if present
-          if git cat-file -e f8d70642d537e769ec4630980b72b7224793e5bc^{blob} 2>/dev/null; then
-            git show f8d70642d537e769ec4630980b72b7224793e5bc:src/components/editor/image/ImageEditor.tsx > src/components/editor/image/ImageEditor.tsx
-          else
-            # Fetch from feat branch API
-            curl -fsSL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github.raw" \
-              "https://api.github.com/repos/firstaimrun73/prime-artistry-engine/contents/src/components/editor/image/ImageEditor.tsx?ref=feat/studio-image-only" \
-              -o src/components/editor/image/ImageEditor.tsx
-          fi
+          set -e
+          git show 9302584d45fb599e9cdd4148ff48b448b5248be2:src/components/editor/image/ImageEditor.tsx > src/components/editor/image/ImageEditor.tsx
           wc -c src/components/editor/image/ImageEditor.tsx
-          head -c 60 src/components/editor/image/ImageEditor.tsx; echo
-          if ! grep -q "export function ImageEditor" src/components/editor/image/ImageEditor.tsx; then
-            echo "missing export — abort"
-            exit 1
-          fi
-          if grep -qx "PLACEHOLDER" src/components/editor/image/ImageEditor.tsx; then
-            echo "PLACEHOLDER — abort"
-            exit 1
-          fi
+          head -c 80 src/components/editor/image/ImageEditor.tsx; echo
+          grep -q "export function ImageEditor" src/components/editor/image/ImageEditor.tsx
+          ! grep -qx "PLACEHOLDER" src/components/editor/image/ImageEditor.tsx
       - name: Commit restored file
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add src/components/editor/image/ImageEditor.tsx
           if git diff --cached --quiet; then
-            echo "No changes to commit"
+            echo "No changes"
           else
-            git commit -m "fix: restore ImageEditor.tsx after accidental PLACEHOLDER"
+            git commit -m "fix: restore ImageEditor.tsx (remove PLACEHOLDER)"
             git pull --rebase origin main || true
             git push origin HEAD:main
           fi
