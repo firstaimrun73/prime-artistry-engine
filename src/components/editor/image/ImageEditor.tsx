@@ -927,13 +927,11 @@ export function ImageEditor({ bootstrap }: ImageEditorProps) {
 
       {showResultView && !hideFormDuringGen && (
         <div className="mx-auto flex h-full min-h-0 w-full max-w-5xl flex-col overflow-hidden px-3 py-2 sm:px-4 sm:py-3">
-          <div className="mb-2 flex shrink-0 items-center justify-between gap-2 border-b border-border/40 pb-2">
-            <div className="flex min-w-0 items-center gap-2">
+          <div className="mb-3 flex shrink-0 items-center justify-between gap-2">
+            <div className="flex min-w-0 items-center gap-2.5">
               <StudioBackLink className="shrink-0" />
-              <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Motio2edit</span>
-              <h1 className="truncate text-base font-extrabold tracking-tight">
-                <span className="text-foreground">Image</span>{" "}
-                <span className="text-[#FF5A1F]">Studio</span>
+              <h1 className="truncate text-base font-semibold tracking-tight text-foreground">
+                Image Studio
               </h1>
             </div>
             <button
@@ -982,18 +980,14 @@ export function ImageEditor({ bootstrap }: ImageEditorProps) {
 
       {!hideFormDuringGen && !showResultView && (
         <div className="mx-auto flex h-full min-h-0 w-full max-w-6xl flex-col overflow-hidden px-3 pt-2 sm:px-4 sm:pt-3 lg:px-6">
-          {/* ——— HEADER ——— */}
-          <header className="mb-2 flex shrink-0 items-center justify-between gap-2 border-b border-border/40 pb-2">
-            <div className="flex min-w-0 items-center gap-2">
+          {/* ——— HEADER ——— ChatGPT-style: brand + tier · credits · avatar, no divider line */}
+          <header className="mb-3 flex shrink-0 items-center justify-between gap-2">
+            <div className="flex min-w-0 items-center gap-2.5">
               <StudioBackLink className="shrink-0" />
               <div className="min-w-0">
-                <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
-                  Motio2edit
-                </p>
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <h1 className="text-base font-extrabold tracking-tight sm:text-lg">
-                    <span className="text-foreground">Image</span>{" "}
-                    <span className="text-[#FF5A1F]">Studio</span>
+                  <h1 className="text-base font-semibold tracking-tight text-foreground sm:text-lg">
+                    Image Studio
                   </h1>
                   <span className="relative inline-block">
                     <button
@@ -1061,12 +1055,15 @@ export function ImageEditor({ bootstrap }: ImageEditorProps) {
             </div>
             <div className="flex shrink-0 items-center gap-2">
               {!isAdmin && (
-                <div className="flex flex-col items-end rounded-xl border border-border/50 bg-card/60 px-2.5 py-1 backdrop-blur-sm leading-tight">
-                  <span className="text-[9px] font-semibold uppercase tracking-wide text-muted-foreground">Balance</span>
-                  <span className="text-xs font-bold tabular-nums text-foreground sm:text-sm">
-                    {profile?.credits ?? 0} <span className="font-medium text-muted-foreground">credits</span>
-                  </span>
-                </div>
+                <button
+                  type="button"
+                  onClick={() => { window.location.href = "/dashboard"; }}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-border/60 bg-secondary/60 px-2.5 py-1 text-xs font-semibold text-foreground backdrop-blur-sm transition hover:border-primary/40"
+                  aria-label={`${profile?.credits ?? 0} credits`}
+                >
+                  <span className="tabular-nums">{profile?.credits ?? 0}</span>
+                  <span className="font-medium text-muted-foreground">credits</span>
+                </button>
               )}
               <button
                 type="button"
