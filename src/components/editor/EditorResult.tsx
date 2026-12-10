@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Download, RefreshCw, Recycle, Share2, RotateCcw } from "lucide-react";
 import { DIRECT_LINK_URL } from "@/config/ads";
+import { AdsterraResponsiveBanner } from "@/components/ads/AdsterraBanner";
 
 interface EditorResultProps {
   output: string | null;
@@ -62,8 +63,7 @@ export function EditorResult({
               className={`${btnBase} bg-[#FF5A1F] text-white hover:bg-[#FF5A1F]/90 shadow-sm shadow-[#FF5A1F]/25`}
               onClick={handleDownloadClick}
             >
-              <Download className="mr-1.5 h-4 w-4" />{" "}
-              {isFree && !downloadUnlocked ? "Download" : "Download"}
+              <Download className="mr-1.5 h-4 w-4" /> Download
             </Button>
             {hasSourceImage ? (
               <Button
@@ -101,6 +101,11 @@ export function EditorResult({
             <p className="text-center text-[11px] text-muted-foreground">
               First tap opens a partner offer · second tap downloads your image
             </p>
+          )}
+          {isFree && (
+            <div className="pt-1">
+              <AdsterraResponsiveBanner placement="image-studio-result" />
+            </div>
           )}
         </div>
       )}
