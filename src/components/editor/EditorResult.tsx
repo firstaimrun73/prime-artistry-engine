@@ -1,6 +1,7 @@
+import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Download, RefreshCw, Recycle, Share2, RotateCcw } from "lucide-react";
-import { Link } from "@tanstack/react-router";
+import { DIRECT_LINK_URL } from "@/config/ads";
 
 interface EditorResultProps {
   output: string | null;
@@ -31,6 +32,26 @@ export function EditorResult({
   downloaded,
   hasSourceImage = false,
 }: EditorResultProps) {
+  /** Free users: first Download click opens sponsored link; second click downloads. */
+  const [downloadUnlocked, setDownloadUnlocked] = useState(false);
+  const openedAdRef = useRef(false);
+
+  const handleDownloadClick = () => {
+    if (isFree && !downloadUnlocked) {
+      if (!openedAdRef.current) {
+        openedAdRef.current = true;
+        try {
+          window.open(DIRECT_LINK_URL, "_blank", "noopener,noreferrer");
+        } catch {
+          /* ignore */
+        }
+      }
+      setDownloadUnlocked(true);
+      return;
+    }
+    onDownload();
+  };
+
   return (
     <>
       {output && !loading && (
@@ -39,9 +60,10 @@ export function EditorResult({
             <Button
               variant="default"
               className={`${btnBase} bg-[#FF5A1F] text-white hover:bg-[#FF5A1F]/90 shadow-sm shadow-[#FF5A1F]/25`}
-              onClick={onDownload}
+              onClick={handleDownloadClick}
             >
-              <Download className="mr-1.5 h-4 w-4" /> Download
+              <Download className="mr-1.5 h-4 w-4" />{" "}
+              {isFree && !downloadUnlocked ? "Download" : "Download"}
             </Button>
             {hasSourceImage ? (
               <Button
@@ -75,13 +97,9 @@ export function EditorResult({
           >
             <RotateCcw className="mr-1.5 h-4 w-4" /> New Edit
           </Button>
-          {isFree && (
+          {isFree && !downloadUnlocked && (
             <p className="text-center text-[11px] text-muted-foreground">
-              Free images include a small watermark.{" "}
-              <Link to="/pricing" className="underline decoration-[#FF5A1F]/50 underline-offset-2 hover:text-[#FF5A1F]">
-                Upgrade
-              </Link>{" "}
-              to remove it.
+              First tap opens a partner offer · second tap downloads your image
             </p>
           )}
         </div>
