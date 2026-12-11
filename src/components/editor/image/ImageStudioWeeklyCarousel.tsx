@@ -1,6 +1,7 @@
 /**
- * Image Studio weekly Top-10 — large looping carousel BELOW existing Output.
- * Image + mode label only. Click → full-screen lightbox. No download/share/actions.
+ * Image Studio weekly Top-10 — compact looping carousel.
+ * Image + mode label only. Click → full-screen lightbox.
+ * Sized small so the studio does not feel crowded.
  */
 import { useEffect, useRef, useState } from "react";
 import {
@@ -26,9 +27,9 @@ function Card({
     <button
       type="button"
       onClick={() => onOpen(img.url)}
-      className="relative shrink-0 overflow-hidden rounded-2xl border border-border/50 bg-muted/20 shadow-sm transition hover:border-primary/40 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+      className="relative shrink-0 overflow-hidden rounded-xl border border-border/40 bg-muted/15 shadow-sm transition hover:border-primary/40 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
       style={{
-        width: "min(220px, 42vw)",
+        width: "min(132px, 34vw)",
         aspectRatio: ratioToCss(ratio),
       }}
       aria-label={`${img.label} generation`}
@@ -41,7 +42,7 @@ function Card({
         className="h-full w-full object-cover"
         draggable={false}
       />
-      <span className="absolute bottom-2 left-2 z-10 flex items-center gap-1 rounded-full bg-black/55 px-2 py-0.5 text-[11px] font-semibold text-white backdrop-blur-sm">
+      <span className="absolute bottom-1.5 left-1.5 z-10 flex items-center gap-0.5 rounded-full bg-black/55 px-1.5 py-0.5 text-[10px] font-semibold text-white backdrop-blur-sm">
         <span aria-hidden>{modeIcon(img.mode)}</span>
         {img.label}
       </span>
@@ -57,7 +58,7 @@ function LoopTrack({ set, onOpen }: { set: DailySet; onOpen: (url: string) => vo
     if (!el) return;
     let raf = 0;
     let x = 0;
-    const speed = 0.45;
+    const speed = 0.4;
     const reduced =
       typeof window !== "undefined" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -78,7 +79,7 @@ function LoopTrack({ set, onOpen }: { set: DailySet; onOpen: (url: string) => vo
 
   return (
     <div className="overflow-hidden leading-none">
-      <div ref={trackRef} className="flex w-max gap-3 will-change-transform sm:gap-4">
+      <div ref={trackRef} className="flex w-max gap-2 will-change-transform sm:gap-2.5">
         {loop.map((img, i) => (
           <Card
             key={`${set.date}-${i}-${img.url}`}
@@ -100,8 +101,8 @@ export function ImageStudioWeeklyCarousel() {
   if (!active || active.images.length === 0) return null;
 
   return (
-    <section className="mt-5 border-t border-border/40 pt-4 pb-0 sm:mt-6 sm:pt-5">
-      <h2 className="mb-2 text-center text-sm font-semibold tracking-wide text-muted-foreground sm:text-base">
+    <section className="mt-2 border-t border-border/30 pt-2.5 pb-0 sm:mt-3 sm:pt-3">
+      <h2 className="mb-1.5 text-center text-xs font-semibold tracking-wide text-muted-foreground sm:text-sm">
         Try Something New
       </h2>
       <LoopTrack set={active} onOpen={setLightbox} />
