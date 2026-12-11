@@ -2,6 +2,9 @@
  * Unified Studio (/editor) — Image | Video in one place.
  * Hardened: wait for auth profile before mounting editors (prevents blank/crash).
  * Video mode: free users see upgrade CTA instead of a broken editor.
+ *
+ * Ads: no sticky-header banners, no sponsor Direct Link on Studio.
+ * Adsterra banner only below the editor (under Generate area).
  */
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState, type CSSProperties } from "react";
@@ -10,7 +13,6 @@ import { VideoEditor } from "@/components/editor/video/VideoEditor";
 import type { EditorBootstrap, EditorWorkspace } from "@/components/editor/editor-bootstrap";
 import { StudioModeSwitch, type StudioMode } from "@/components/studio/StudioModeSwitch";
 import { AdsterraResponsiveBanner } from "@/components/ads/AdsterraBanner";
-import { DirectLinkAd } from "@/components/ads/DirectLinkAd";
 import { useAuth } from "@/lib/auth";
 import { isAdminEmail } from "@/lib/admin-config";
 import { canAccessVideo, shouldShowAds } from "@/lib/policy";
@@ -132,7 +134,6 @@ function StudioEntry() {
     ["--studio-accent" as string]: isVideo ? "#DC143C" : "#FF5A1F",
   } as CSSProperties;
 
-  // Auth still resolving — avoid mounting editors that return null / crash
   if (loading || !profile) {
     return (
       <div className="flex min-h-[100dvh] flex-col items-center justify-center gap-3 bg-background px-4">
@@ -148,7 +149,8 @@ function StudioEntry() {
       data-studio-mode={mode}
       style={shellStyle}
     >
-      <div className="sticky top-0 z-30 flex flex-col gap-2 border-b border-border/40 bg-background/85 px-3 py-2 backdrop-blur-xl">
+      {/* Compact mode switch only — no ads under the sticky header */}
+      <div className="sticky top-0 z-30 border-b border-border/40 bg-background/85 px-3 py-2 backdrop-blur-xl">
         <div className="mx-auto flex w-full max-w-3xl items-center justify-between gap-2">
           <p className="text-sm font-bold tracking-tight">
             Studio{" "}
@@ -156,12 +158,6 @@ function StudioEntry() {
           </p>
           <StudioModeSwitch mode={mode} onChange={onModeChange} />
         </div>
-        {showAds ? (
-          <div className="mx-auto flex w-full max-w-3xl flex-col gap-2">
-            <AdsterraResponsiveBanner placement="studio-shell-top" />
-            <DirectLinkAd placement="studio-shell-top-fallback" variant="compact" />
-          </div>
-        ) : null}
       </div>
 
       <div className="min-h-0 flex-1">
@@ -195,10 +191,10 @@ function StudioEntry() {
         )}
       </div>
 
+      {/* Banner only below Generate / editor — no sponsor cards on Studio */}
       {showAds ? (
-        <div className="mx-auto flex w-full max-w-3xl flex-col gap-2 px-3 pb-20 pt-2 md:pb-6">
+        <div className="mx-auto w-full max-w-3xl px-3 pb-20 pt-3 md:pb-6">
           <AdsterraResponsiveBanner placement="studio-shell-bottom" />
-          <DirectLinkAd placement="studio-shell-bottom-fallback" variant="compact" />
         </div>
       ) : null}
     </div>
