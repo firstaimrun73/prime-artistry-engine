@@ -54,7 +54,7 @@ const HOME_SLOGANS = [
     title: "Edit your photos with licensed-quality AI",
     sub: "Restore, enhance, and restyle — ready for social and print",
     to: "/editor" as const,
-    cta: "Start editing",
+    cta: "Open Image Studio",
   },
   {
     title: "Bring Your Old Photos Back to Life",
@@ -70,7 +70,7 @@ const HOME_SLOGANS = [
   },
   {
     title: "From idea to download in seconds",
-    sub: "Standard · Premium · Ultra AI modes",
+    sub: "Text→Image from 10 credits · Standard · Premium · Ultra AI",
     to: "/editor" as const,
     cta: "Open Image Studio",
   },
@@ -91,9 +91,8 @@ function authRedirectSearch(path: string) {
 }
 
 /**
- * Authenticated homepage body (post-login Discover experience).
- * Full tools strip, promo, galleries, samples, and prompt bar.
- * Ads remain free-plan only. Guests use the separate marketing homepage.
+ * Homepage body for guests + signed-in users.
+ * Image Studio is the first tool. Ads: free plan only, labeled Adsterra.
  */
 export function SignedInHomeBody() {
   const { profile, user } = useAuth();
@@ -128,7 +127,7 @@ export function SignedInHomeBody() {
     <main className="mx-auto w-full max-w-6xl px-4 pt-4 pb-24 sm:pt-6 md:max-w-7xl md:pb-12">
       {signedIn ? <MalutoHomeHint /> : null}
 
-      <section className="mb-5" aria-label="AI tools">
+      <section className="mb-4" aria-label="AI tools">
         <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-none [scrollbar-width:none] md:flex-wrap md:gap-3 md:overflow-visible [&::-webkit-scrollbar]:hidden">
           {AI_TOOLS.map((q) => {
             const Icon = q.icon;
@@ -226,9 +225,11 @@ export function SignedInHomeBody() {
 
       <AutoEditHomeCard />
 
-      <section className="mt-6" aria-label="Try something new">
+      <section className="mt-5" aria-label="Try something new">
         <ImageStudioWeeklyCarousel />
       </section>
+
+      {!paid ? <ResponsiveBanner placement="home-after-carousel" className="mt-3" /> : null}
 
       <div className="mt-8 md:mt-10">
         <div className="mb-3 flex items-end justify-between gap-2">
