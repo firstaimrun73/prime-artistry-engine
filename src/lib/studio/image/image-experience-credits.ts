@@ -1,12 +1,8 @@
 /**
  * Image Studio surface credits — authoritative for UI + server.
- *
- * Pricing is by experience + input mode, NOT by quality chip.
- * Internal ids: standard | pro | premium
- * User-facing: Standard | Premium | Ultra AI
- *
- * Ultra AI 8K (studio / business plans only): +10 credits.
- * Multi-image charge is per generation job, not per input image.
+ * Text→Image: 10 credits (free 40 → 4 images).
+ * Image→Image edit: 25 credits.
+ * Multi-image / higher tiers cost more.
  */
 
 import type { StudioTier } from "@/lib/studio/studio-tier";
@@ -14,30 +10,28 @@ import type { ImageQuality } from "@/lib/quality-options";
 
 export type ImageInputMode = "text_to_image" | "image_to_image" | "multi_image";
 
-/** Base credits by experience × mode (product rule). */
 export const IMAGE_EXPERIENCE_BASE_CREDITS: Record<
   StudioTier,
   Record<ImageInputMode, number>
 > = {
   standard: {
-    text_to_image: 25,
+    text_to_image: 10,
     image_to_image: 25,
     multi_image: 30,
   },
   pro: {
-    text_to_image: 30,
-    image_to_image: 30,
+    text_to_image: 12,
+    image_to_image: 28,
     multi_image: 35,
   },
   premium: {
-    text_to_image: 30,
+    text_to_image: 15,
     image_to_image: 30,
-    multi_image: 35,
+    multi_image: 40,
   },
 };
 
-/** Plans allowed to use Ultra AI (premium) 8K path with +10 credits. */
-const ULTRA_8K_PLANS = new Set(["studio", "business"]);
+const ULTRA_8K_PLANS = new Set(["studio", "business", "ultra"]);
 
 export const ULTRA_8K_EXTRA_CREDITS = 10;
 
@@ -54,13 +48,10 @@ export function resolveImageInputMode(opts: {
 export type ImageExperienceCreditInput = {
   studioTier?: StudioTier | null;
   hasSourceImage: boolean;
-  /** Extra reference images (not counting primary). */
   referenceCount?: number;
   imageQuality?: ImageQuality | null;
-  /** User plan id (free, lite, plus, pro, studio, business). */
   plan?: string | null;
   isAdmin?: boolean;
-  /** Circle instant path keeps fixed product charge. */
   circleInstant?: boolean;
   circleInstantCredits?: number;
 };
@@ -74,11 +65,6 @@ export type ImageExperienceCreditResult = {
   breakdown: string;
 };
 
-/**
- * Authoritative user credit charge for an Image Studio generation.
- * Quality does not change base credits (except approved Ultra 8K +10).
- * Reference image count does not multiply credits.
- */
 export function computeImageExperienceCredits(
   input: ImageExperienceCreditInput,
 ): ImageExperienceCreditResult {
@@ -132,7 +118,6 @@ export function computeImageExperienceCredits(
   };
 }
 
-/** Client-safe estimate (same formula as server). */
 export function estimateImageStudioCredits(
   input: Omit<ImageExperienceCreditInput, "circleInstant" | "circleInstantCredits">,
 ): number {
