@@ -7,12 +7,12 @@ import { Loader2 } from "lucide-react";
 export const Route = createFileRoute("/studio")({
   head: () => ({
     meta: [
-      { title: "Image Studio — Motio2edit" },
+      { title: "Studio — Motio2edit" },
       {
         name: "description",
-        content: "Open Image Studio in Motio2edit — upload, describe, and generate.",
+        content: "Open Studio in Motio2edit — Image and Video in one place.",
       },
-      { property: "og:title", content: "Image Studio — Motio2edit" },
+      { property: "og:title", content: "Studio — Motio2edit" },
       { name: "robots", content: "noindex, follow" },
     ],
   }),
@@ -20,18 +20,16 @@ export const Route = createFileRoute("/studio")({
 });
 
 /**
- * /studio is no longer a 4-tool launcher.
- * Discover already lists Image, Circle, Video, Music.
- * Bottom-nav Studio opens Image Studio directly (same backend /editor).
+ * /studio opens unified Studio (Image | Video).
  * Child routes under /studio/* still render via Outlet.
  */
 function StudioLayout() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   if (pathname !== "/studio") return <Outlet />;
-  return <StudioOpenImageStudio />;
+  return <StudioOpen />;
 }
 
-function StudioOpenImageStudio() {
+function StudioOpen() {
   const { user, loading } = useAuth();
   const navigate = useNavigate();
 
@@ -58,7 +56,7 @@ function StudioOpenImageStudio() {
       <Header />
       <main className="flex flex-1 flex-col items-center justify-center gap-3 px-4 pb-24">
         <Loader2 className="h-8 w-8 animate-spin text-primary" aria-hidden />
-        <p className="text-sm text-muted-foreground">Opening Image Studio…</p>
+        <p className="text-sm text-muted-foreground">Opening Studio…</p>
       </main>
     </div>
   );
