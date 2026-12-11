@@ -8,7 +8,7 @@ import { bottomNavOrder, type NavTabId } from "@/lib/nav-priority";
 import { hideBottomNav } from "@/components/hideBottomNav";
 export { hideBottomNav };
 
-/** Image Studio → Pricing → Discover → Maluto → Profile. iOS glassy capsule. */
+/** Studio → Pricing → Discover → Maluto → Profile. iOS glassy capsule. */
 export function BottomTabBar() {
   const { user } = useAuth();
   const { t } = useI18n();
@@ -79,7 +79,7 @@ export function BottomTabBar() {
         },
         studio: {
           to: "/studio" as const,
-          label: "Image Studio",
+          label: "Studio",
           icon: LayoutGrid,
           active:
             pathname === "/studio" ||
@@ -184,7 +184,7 @@ export function BottomTabBar() {
                 )}
                 strokeWidth={label === "Maluto AI" ? 2.4 : undefined}
               />
-              <span className={cn("leading-tight", active && "font-semibold", label === "Image Studio" && "text-[9px]")}>{label}</span>
+              <span className={cn("leading-tight", active && "font-semibold")}>{label}</span>
             </Link>
           </li>
         ))}
