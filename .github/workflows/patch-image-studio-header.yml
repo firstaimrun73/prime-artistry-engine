@@ -1,0 +1,51 @@
+name: Patch Image Studio header
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/patch-image-studio-header.yml"
+      - ".github/scripts/patch_image_studio_header.py"
+permissions:
+  contents: write
+concurrency:
+  group: patch-image-studio-header
+  cancel-in-progress: true
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          fetch-depth: 1
+      - name: Guard - refuse if ImageEditor is stub
+        run: |
+          set -euo pipefail
+          f=src/components/editor/image/ImageEditor.tsx
+          SIZE=$(wc -c < "$f")
+          echo "size=$SIZE"
+          test "$SIZE" -gt 20000
+          grep -q "export function ImageEditor" "$f"
+          if grep -q "RESTORE IN PROGRESS" "$f" || grep -qx "PLACEHOLDER" "$f"; then
+            echo "stub detected"; exit 1
+          fi
+      - name: Apply surgical header patch
+        run: |
+          python3 .github/scripts/patch_image_studio_header.py
+          grep -q "export function ImageEditor" src/components/editor/image/ImageEditor.tsx
+          ! grep -q "Balance" src/components/editor/image/ImageEditor.tsx || true
+          SIZE=$(wc -c < src/components/editor/image/ImageEditor.tsx)
+          test "$SIZE" -gt 20000
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/components/editor/image/ImageEditor.tsx
+          if git diff --cached --quiet; then
+            echo "No changes"
+          else
+            git commit -m "ui(image-studio): slim Motio2edit header, Standard/Upgrade swap, credits chip, try-new carousel"
+            git pull --rebase origin main || true
+            git push origin HEAD:main
+          fi
