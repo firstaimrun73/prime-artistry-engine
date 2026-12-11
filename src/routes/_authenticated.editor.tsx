@@ -1,18 +1,21 @@
 /**
  * Unified Studio (/editor) — Image | Video in one place.
- * Same shell; mode switch; Video uses crimson accent.
- * Music Studio removed from product surface.
+ * Hardened: wait for auth profile before mounting editors (prevents blank/crash).
+ * Video mode: free users see upgrade CTA instead of a broken editor.
  */
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState, type CSSProperties } from "react";
 import { ImageEditor } from "@/components/editor/image/ImageEditor";
 import { VideoEditor } from "@/components/editor/video/VideoEditor";
 import type { EditorBootstrap, EditorWorkspace } from "@/components/editor/editor-bootstrap";
 import { StudioModeSwitch, type StudioMode } from "@/components/studio/StudioModeSwitch";
 import { AdsterraResponsiveBanner } from "@/components/ads/AdsterraBanner";
+import { DirectLinkAd } from "@/components/ads/DirectLinkAd";
 import { useAuth } from "@/lib/auth";
 import { isAdminEmail } from "@/lib/admin-config";
-import { shouldShowAds } from "@/lib/policy";
+import { canAccessVideo, shouldShowAds } from "@/lib/policy";
+import { Button } from "@/components/ui/button";
+import { Loader2, Video } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/editor")({
   component: StudioEntry,
@@ -118,10 +121,26 @@ function StudioEntry() {
         isGuest: !user,
       }));
 
+  const videoOk = canAccessVideo({
+    plan: profile?.plan,
+    email: profile?.email,
+    isAdmin: admin,
+  });
+
   const isVideo = mode === "video";
   const shellStyle = {
     ["--studio-accent" as string]: isVideo ? "#DC143C" : "#FF5A1F",
   } as CSSProperties;
+
+  // Auth still resolving — avoid mounting editors that return null / crash
+  if (loading || !profile) {
+    return (
+      <div className="flex min-h-[100dvh] flex-col items-center justify-center gap-3 bg-background px-4">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" aria-hidden />
+        <p className="text-sm text-muted-foreground">Opening Studio…</p>
+      </div>
+    );
+  }
 
   return (
     <div
@@ -138,23 +157,48 @@ function StudioEntry() {
           <StudioModeSwitch mode={mode} onChange={onModeChange} />
         </div>
         {showAds ? (
-          <div className="mx-auto w-full max-w-3xl">
+          <div className="mx-auto flex w-full max-w-3xl flex-col gap-2">
             <AdsterraResponsiveBanner placement="studio-shell-top" />
+            <DirectLinkAd placement="studio-shell-top-fallback" variant="compact" />
           </div>
         ) : null}
       </div>
 
       <div className="min-h-0 flex-1">
         {mode === "video" ? (
-          <VideoEditor bootstrap={{ ...bootstrap, workspace: "video" }} />
+          videoOk ? (
+            <VideoEditor bootstrap={{ ...bootstrap, workspace: "video" }} />
+          ) : (
+            <div className="mx-auto flex max-w-md flex-col items-center gap-4 px-4 py-16 text-center">
+              <div
+                className="flex h-14 w-14 items-center justify-center rounded-2xl text-white shadow-lg"
+                style={{ backgroundColor: "#DC143C" }}
+              >
+                <Video className="h-7 w-7" />
+              </div>
+              <h2 className="text-xl font-bold">Video is on paid plans</h2>
+              <p className="text-sm text-muted-foreground">
+                Switch back to Image anytime, or upgrade to generate video in Studio.
+              </p>
+              <div className="flex flex-wrap items-center justify-center gap-2">
+                <Button type="button" variant="outline" onClick={() => onModeChange("image")}>
+                  Use Image
+                </Button>
+                <Button asChild style={{ backgroundColor: "#DC143C" }}>
+                  <Link to="/pricing">Upgrade</Link>
+                </Button>
+              </div>
+            </div>
+          )
         ) : (
           <ImageEditor bootstrap={{ ...bootstrap, workspace: "image" }} />
         )}
       </div>
 
       {showAds ? (
-        <div className="mx-auto w-full max-w-3xl px-3 pb-20 pt-2 md:pb-6">
+        <div className="mx-auto flex w-full max-w-3xl flex-col gap-2 px-3 pb-20 pt-2 md:pb-6">
           <AdsterraResponsiveBanner placement="studio-shell-bottom" />
+          <DirectLinkAd placement="studio-shell-bottom-fallback" variant="compact" />
         </div>
       ) : null}
     </div>
