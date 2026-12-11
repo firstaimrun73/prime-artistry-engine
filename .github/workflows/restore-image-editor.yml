@@ -18,23 +18,49 @@ jobs:
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           fetch-depth: 0
-      - name: Restore ImageEditor from main 9302584d
+      - name: Restore full ImageEditor.tsx
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          set -e
-          git show 9302584d45fb599e9cdd4148ff48b448b5248be2:src/components/editor/image/ImageEditor.tsx > src/components/editor/image/ImageEditor.tsx
-          wc -c src/components/editor/image/ImageEditor.tsx
-          head -c 80 src/components/editor/image/ImageEditor.tsx; echo
-          grep -q "export function ImageEditor" src/components/editor/image/ImageEditor.tsx
-          ! grep -qx "PLACEHOLDER" src/components/editor/image/ImageEditor.tsx
+          set -euo pipefail
+          OUT=src/components/editor/image/ImageEditor.tsx
+          restored=0
+          # 1) Last known-good commit that touched this file on main
+          if git cat-file -e 501ec08665633d905a82dd8346c18b61f01c8353^{commit} 2>/dev/null; then
+            git show 501ec08665633d905a82dd8346c18b61f01c8353:src/components/editor/image/ImageEditor.tsx > "$OUT"
+            restored=1
+            echo "Restored from 501ec086"
+          fi
+          # 2) Fallback: API raw from feat/studio-image-only
+          if [ "$restored" != "1" ] || ! grep -q "export function ImageEditor" "$OUT" || grep -q "RESTORE IN PROGRESS" "$OUT" || grep -qx "PLACEHOLDER" "$OUT"; then
+            echo "Trying feat/studio-image-only via API..."
+            curl -fsSL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github.raw" \
+              "https://api.github.com/repos/firstaimrun73/prime-artistry-engine/contents/src/components/editor/image/ImageEditor.tsx?ref=feat/studio-image-only" \
+              -o "$OUT"
+            echo "Restored from feat/studio-image-only API"
+          fi
+          wc -c "$OUT"
+          head -c 100 "$OUT"; echo
+          grep -q "export function ImageEditor" "$OUT"
+          if grep -q "RESTORE IN PROGRESS" "$OUT" || grep -qx "PLACEHOLDER" "$OUT"; then
+            echo "Still broken content — abort"
+            exit 1
+          fi
+          # sanity: full editor is large
+          SIZE=$(wc -c < "$OUT")
+          if [ "$SIZE" -lt 20000 ]; then
+            echo "File too small ($SIZE) — abort"
+            exit 1
+          fi
       - name: Commit restored file
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add src/components/editor/image/ImageEditor.tsx
           if git diff --cached --quiet; then
-            echo "No changes"
+            echo "No changes to commit"
           else
-            git commit -m "fix: restore ImageEditor.tsx (remove PLACEHOLDER)"
+            git commit -m "fix: restore full ImageEditor.tsx on main (emergency)"
             git pull --rebase origin main || true
             git push origin HEAD:main
           fi
