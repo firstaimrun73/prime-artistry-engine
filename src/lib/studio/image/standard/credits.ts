@@ -1,13 +1,15 @@
 /**
  * LOCKED Standard Image Studio credits — authoritative for Standard path.
  *
- * Text → Image: SD 20, HD 25 (any aspect ratio = +0)
+ * Text → Image: SD 10, HD 12 (any aspect ratio = +0)
  * Image → Image (single): SD 25, HD 30
  * Multi (total images 2–5): SD 30/35/40/40 → HD +5 = 35/40/45/45
  * Circle to Remove: 25 flat
  * Circle to Add: 25 flat
  *
  * Aspect ratio = 0 additional credits.
+ *
+ * Note: Multi-reference remains upgrade-gated in plan limits.
  */
 
 import {
@@ -17,8 +19,8 @@ import {
 import type { StandardCreditQuote, StandardImageMode, StandardImageQuality } from "./types";
 
 export const STANDARD_CREDITS = {
-  textToImageSd: 20,
-  textToImageHd: 25,
+  textToImageSd: 10,
+  textToImageHd: 12,
   imageToImageSd: 25,
   imageToImageHd: 30,
   /** @deprecated Prefer imageToImageSd — kept for older test imports. */
