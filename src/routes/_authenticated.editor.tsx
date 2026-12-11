@@ -4,7 +4,7 @@
  * Music Studio removed from product surface.
  */
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { ImageEditor } from "@/components/editor/image/ImageEditor";
 import { VideoEditor } from "@/components/editor/video/VideoEditor";
 import type { EditorBootstrap, EditorWorkspace } from "@/components/editor/editor-bootstrap";
@@ -101,7 +101,6 @@ function StudioEntry() {
     setBootstrap((prev) => ({
       ...prev,
       workspace: next,
-      // clear cross-mode reuse noise
       reuseUrl: undefined,
       reuseKind: undefined,
       pendingSmartRemove: undefined,
@@ -111,7 +110,7 @@ function StudioEntry() {
   const admin = isAdminEmail(profile?.email);
   const showAds =
     !loading &&
-    ( !user ||
+    (!user ||
       shouldShowAds({
         plan: profile?.plan,
         email: profile?.email,
@@ -120,25 +119,17 @@ function StudioEntry() {
       }));
 
   const isVideo = mode === "video";
+  const shellStyle = {
+    ["--studio-accent" as string]: isVideo ? "#DC143C" : "#FF5A1F",
+  } as CSSProperties;
 
   return (
     <div
       className="flex min-h-[100dvh] flex-col bg-background"
       data-studio-mode={mode}
-      style={
-        isVideo
-          ? ({
-              // Crimson accent for Video mode (CSS variable for children)
-              ["--studio-accent" as string]: "#DC143C",
-            } as React.CSSProperties)
-          : ({
-              ["--studio-accent" as string]: "#FF5A1F",
-            } as React.CSSProperties)
-      }
+      style={shellStyle}
     >
-      <div
-        className="sticky top-0 z-30 flex flex-col gap-2 border-b border-border/40 bg-background/85 px-3 py-2 backdrop-blur-xl"
-      >
+      <div className="sticky top-0 z-30 flex flex-col gap-2 border-b border-border/40 bg-background/85 px-3 py-2 backdrop-blur-xl">
         <div className="mx-auto flex w-full max-w-3xl items-center justify-between gap-2">
           <p className="text-sm font-bold tracking-tight">
             Studio{" "}
