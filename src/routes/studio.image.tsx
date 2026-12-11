@@ -7,7 +7,9 @@ import { Button } from "@/components/ui/button";
 import { useI18n } from "@/lib/i18n";
 import { isAdminEmail } from "@/lib/admin-config";
 import { isPaidPlan } from "@/lib/policy";
-import { ArrowRight, Image as ImageIcon, Layers } from "lucide-react";
+import { ArrowRight, Image as ImageIcon, Layers, Sparkles } from "lucide-react";
+import { AdsterraResponsiveBanner } from "@/components/ads/AdsterraBanner";
+import { ImageStudioWeeklyCarousel } from "@/components/editor/image/ImageStudioWeeklyCarousel";
 
 export const Route = createFileRoute("/studio/image")({
   head: () => ({
@@ -109,32 +111,58 @@ function ImageStudio() {
     );
   }
 
+  // Pre-login: show Image Studio first visit with banner + samples (not crowded)
   return (
     <div className="min-h-screen bg-background">
       <Header />
-      <main className="mx-auto max-w-3xl px-4 py-12 pb-24 md:pb-12">
+      <main className="mx-auto max-w-3xl px-4 py-8 pb-24 md:pb-12">
         <Link to="/studio" className="text-xs font-medium text-muted-foreground hover:text-foreground">
           {t("studio.allStudios")}
         </Link>
 
-        <div className="relative mt-6 overflow-hidden rounded-3xl border border-border bg-card p-8 sm:p-10">
-          <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-primary/15 via-transparent to-transparent" />
+        {!paid ? (
+          <div className="mt-4">
+            <AdsterraResponsiveBanner placement="studio-image-prelogin" className="mb-3" />
+          </div>
+        ) : null}
+
+        <div className="relative mt-4 overflow-hidden rounded-3xl border border-border/60 bg-card/80 p-6 shadow-sm backdrop-blur-xl sm:p-8">
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-primary/12 via-transparent to-transparent" />
           <div className="relative">
-            <div className="inline-flex rounded-2xl bg-primary p-3 text-primary-foreground shadow-lg">
-              <ImageIcon className="h-7 w-7" />
+            <div className="inline-flex rounded-2xl bg-primary p-2.5 text-primary-foreground shadow-lg">
+              <ImageIcon className="h-6 w-6" />
             </div>
-            <h1 className="mt-5 text-3xl font-extrabold tracking-tight">
+            <h1 className="mt-4 text-2xl font-extrabold tracking-tight sm:text-3xl">
               Image <span className="text-primary">Studio</span>
             </h1>
             <p className="mt-2 max-w-md text-sm text-muted-foreground">
-              Upload a photo, describe the change, and generate. Enhance, restyle, and create — all in the editor.
+              Describe what you want. Optional photo upload. Generate — text-to-image from 10 credits.
             </p>
-            <Button size="lg" className="mt-8" onClick={openEditor}>
+            <div className="mt-4 flex flex-wrap gap-2 text-[11px] font-medium text-muted-foreground">
+              <span className="inline-flex items-center gap-1 rounded-full border border-border/50 bg-background/60 px-2.5 py-1">
+                <Sparkles className="h-3 w-3 text-primary" />
+                Text → Image · 10 credits
+              </span>
+              <span className="inline-flex items-center gap-1 rounded-full border border-border/50 bg-background/60 px-2.5 py-1">
+                Edit · 25 credits
+              </span>
+            </div>
+            <Button size="lg" className="mt-6" onClick={openEditor}>
               {t("studio.openEditor")}
               <ArrowRight className="ml-1.5 h-4 w-4" />
             </Button>
           </div>
         </div>
+
+        <div className="mt-5">
+          <ImageStudioWeeklyCarousel />
+        </div>
+
+        {!paid ? (
+          <div className="mt-6">
+            <AdsterraResponsiveBanner placement="studio-image-prelogin-lower" />
+          </div>
+        ) : null}
 
         {paid && (
           <Link
