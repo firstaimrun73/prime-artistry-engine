@@ -1,7 +1,6 @@
-import { Link, useNavigate } from "@tanstack/react-router";
+import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import {
-  Music,
   Image as ImageIcon,
   Video,
   Lock,
@@ -10,11 +9,12 @@ import {
   Crop,
   Eraser,
   ArrowRight,
+  LayoutGrid,
 } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { isAdminEmail } from "@/lib/admin-config";
 import type { PlanId } from "@/lib/plans";
-import { canAccessMusic, canAccessVideo, isPaidPlan } from "@/lib/policy";
+import { canAccessVideo, isPaidPlan } from "@/lib/policy";
 import { CircleSampleGallery } from "@/components/circle-edit/CircleSampleGallery";
 import { RemoveBgHomeCard } from "@/components/remove-bg/RemoveBgHomeCard";
 import { VisualDiscoveryGallery } from "@/components/home/VisualDiscoveryGallery";
@@ -24,7 +24,6 @@ import { AutoEditHomeCard } from "@/components/home/AutoEditHomeCard";
 import { MalutoGuideTour } from "@/components/home/MalutoGuideTour";
 import { DirectLinkAd, ResponsiveBanner, InContentAd } from "@/components/ads";
 import { MalutoHomeHint } from "@/components/home/MalutoHomeHint";
-import { ImageStudioWeeklyCarousel } from "@/components/editor/image/ImageStudioWeeklyCarousel";
 
 const HOME_CREATE_TAGS: { label: string; prompt: string; className: string }[] = [
   {
@@ -51,10 +50,10 @@ const HOME_CREATE_TAGS: { label: string; prompt: string; className: string }[] =
 
 const HOME_SLOGANS = [
   {
-    title: "Edit your photos with licensed-quality AI",
-    sub: "Restore, enhance, and restyle — ready for social and print",
+    title: "Studio — Image & Video in one place",
+    sub: "Describe, generate, edit. Simple and fast.",
     to: "/editor" as const,
-    cta: "Open Image Studio",
+    cta: "Open Studio",
   },
   {
     title: "Bring Your Old Photos Back to Life",
@@ -63,37 +62,32 @@ const HOME_SLOGANS = [
     cta: "Explore Maluto AI",
   },
   {
-    title: "Circle 2edit · Cropmix · Remove BG · AI+",
-    sub: "Powerful creative tools. Simple workflows.",
+    title: "Circle 2edit · Cropmix · Remove BG",
+    sub: "Powerful tools. Simple workflows.",
     to: "/studio" as const,
-    cta: "Explore AI Tools",
+    cta: "Open Studio",
   },
   {
     title: "From idea to download in seconds",
-    sub: "Text→Image from 10 credits · Standard · Premium · Ultra AI",
+    sub: "Text→Image from 10 credits",
     to: "/editor" as const,
-    cta: "Open Image Studio",
+    cta: "Open Studio",
   },
 ] as const;
 
+/** Minimal tool strip — no Music. Studio covers Image + Video. */
 const AI_TOOLS = [
-  { to: "/editor" as const, label: "Image", icon: ImageIcon },
+  { to: "/editor" as const, label: "Studio", icon: LayoutGrid },
   { to: "/studio/image/circle-remove" as const, label: "Circle", icon: Circle },
   { to: "/studio/image/remove-bg" as const, label: "Remove BG", icon: Eraser },
   { to: "/studio/cropmix" as const, label: "Cropmix", icon: Crop },
   { to: "/studio/image/filters" as const, label: "AI+ Filters", icon: Filter },
-  { to: "/studio/video" as const, label: "Video", icon: Video },
-  { to: "/studio/music" as const, label: "Music", icon: Music },
 ] as const;
 
 function authRedirectSearch(path: string) {
   return { redirect: path, mode: "signin" as const };
 }
 
-/**
- * Homepage body for guests + signed-in users.
- * Image Studio is the first tool. Ads: free plan only, labeled Adsterra.
- */
 export function SignedInHomeBody() {
   const { profile, user } = useAuth();
   const navigate = useNavigate();
@@ -102,8 +96,6 @@ export function SignedInHomeBody() {
 
   const planId = (profile?.plan ?? "free") as PlanId;
   const paid = signedIn && (isAdmin || isPaidPlan(planId));
-  const videoOk = signedIn && canAccessVideo({ plan: planId, email: profile?.email, isAdmin });
-  const musicOk = signedIn && canAccessMusic({ plan: planId, email: profile?.email, isAdmin });
 
   const [sloganIdx, setSloganIdx] = useState(0);
   useEffect(() => {
@@ -131,10 +123,6 @@ export function SignedInHomeBody() {
         <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-none [scrollbar-width:none] md:flex-wrap md:gap-3 md:overflow-visible [&::-webkit-scrollbar]:hidden">
           {AI_TOOLS.map((q) => {
             const Icon = q.icon;
-            const planLocked =
-              signedIn &&
-              ((q.label === "Video" && !videoOk) || (q.label === "Music" && !musicOk));
-
             return (
               <button
                 key={q.label}
@@ -142,10 +130,6 @@ export function SignedInHomeBody() {
                 onClick={() => {
                   if (!signedIn) {
                     navigate({ to: "/auth", search: authRedirectSearch(q.to) });
-                    return;
-                  }
-                  if (planLocked) {
-                    navigate({ to: "/pricing" });
                     return;
                   }
                   if (q.label === "Circle") {
@@ -168,9 +152,6 @@ export function SignedInHomeBody() {
               >
                 <span className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
                   <Icon className="h-5 w-5" />
-                  {planLocked && (
-                    <Lock className="absolute -right-1 -top-1 h-3.5 w-3.5 text-muted-foreground" />
-                  )}
                 </span>
                 <span className="w-full truncate text-[11px] font-semibold leading-tight">
                   {q.label}
@@ -181,6 +162,7 @@ export function SignedInHomeBody() {
         </div>
       </section>
 
+      {/* Adsterra — guests + free users */}
       {!paid ? <ResponsiveBanner placement="home-tools" className="mb-2" /> : null}
 
       <section className="mt-1" aria-label="Promo">
@@ -225,11 +207,7 @@ export function SignedInHomeBody() {
 
       <AutoEditHomeCard />
 
-      <section className="mt-5" aria-label="Try something new">
-        <ImageStudioWeeklyCarousel />
-      </section>
-
-      {!paid ? <ResponsiveBanner placement="home-after-carousel" className="mt-3" /> : null}
+      {!paid ? <ResponsiveBanner placement="home-mid-upper" className="mt-4" /> : null}
 
       <div className="mt-8 md:mt-10">
         <div className="mb-3 flex items-end justify-between gap-2">
