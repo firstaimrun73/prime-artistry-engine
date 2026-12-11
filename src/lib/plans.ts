@@ -53,8 +53,10 @@ export const TRANSACTION_FEE: Record<Currency, number> = {
   INR: 85,
 };
 
+/** Text-to-image baseline 10; edit paths use image_edit 25 in experience credits. */
 export const CREDIT_COST = {
-  image: 25,
+  image: 10,
+  image_edit: 25,
   video: 150,
   music: 100,
   music_lite: 50,
@@ -63,16 +65,18 @@ export const CREDIT_COST = {
 
 export const ESTIMATE_ASSUMPTIONS = {
   imageCredits: CREDIT_COST.image,
-  imageLabel: "standard image",
+  imageLabel: "standard text-to-image",
   videoCredits: CREDIT_COST.video,
   videoLabel: "5s Standard SD video",
   musicCredits: CREDIT_COST.music_lite,
   musicLabel: "instrumental track",
 } as const;
 
-export const STANDARD_IMAGE_CREDIT_COST = 25;
+export const STANDARD_IMAGE_CREDIT_COST = 10;
+export const IMAGE_EDIT_CREDIT_COST = 25;
 export const UNLIMITED_CREDITS = 9_999_999;
 export const FREE_SIGNUP_CREDITS = 40;
+export const CREDIT_EXPIRY_MONTHS = 4;
 
 export const CREDIT_TOPUP = {
   id: "credit-topup-499",
@@ -81,7 +85,7 @@ export const CREDIT_TOPUP = {
   credits: 350,
   type: "one_time" as const,
   description: "350 AI credits",
-  bullets: ["350 AI credits", "Never expire", "Works with any plan"],
+  bullets: ["350 AI credits", `Expire after ${CREDIT_EXPIRY_MONTHS} months`, "Works with any plan"],
 } as const;
 
 export const CREDIT_ADDON_PACKS = [
@@ -133,7 +137,7 @@ export const MUSIC_STUDIO_MODE_LABELS = [
   "Video music",
 ] as const;
 
-/** Unique feature lists per plan — no repeated boilerplate; no per-credit cost text. */
+/** Beginner-friendly public prices. Plan IDs unchanged for billing. */
 export const PLANS: Plan[] = [
   {
     id: "free",
@@ -147,72 +151,69 @@ export const PLANS: Plan[] = [
     priceAnnualUSD: 0,
     publicOffer: false,
     positioning: "Start with Standard AI.",
-    features: [`${FREE_SIGNUP_CREDITS} starter credits`, "Standard image tools"],
+    features: [`${FREE_SIGNUP_CREDITS} starter credits`, "~4 text-to-image generations"],
   },
   {
     id: "starter",
     name: "Starter",
-    credits: 1000,
+    credits: 600,
     video: true,
     priority: false,
     bestQuality: false,
     modelTier: "standard",
-    price: { USD: 9.99, EUR: 9.19, INR: 849 },
-    priceAnnualUSD: 99.9,
+    price: { USD: 4.99, EUR: 4.59, INR: 399 },
+    priceAnnualUSD: 49.9,
     publicOffer: true,
-    positioning: "Standard mode · solid Prompt Adherence for everyday edits.",
+    positioning: "Standard AI · reliable everyday creates.",
     features: [
-      "1,000 credits / month (~40 standard images)",
-      "Prompt Adherence — follows your instructions and subject details",
-      "Up to 5 reference images per generation (base + refs)",
-      "Standard image quality · edit & generate",
-      "Circle 2edit — Remove · Maluto AI (basic restore)",
-      "Video Studio — up to 5s SD · Music — instrumental",
+      "600 credits / month",
+      "Text-to-image from 10 credits",
+      "Image edit 25 credits",
+      "Standard quality · single reference",
+      "Short SD video where available",
       "Watermark-free exports",
     ],
   },
   {
     id: "pro",
     name: "Pro",
-    credits: 2500,
+    credits: 1800,
     video: true,
     priority: true,
     bestQuality: true,
     modelTier: "premium",
-    price: { USD: 24.99, EUR: 22.99, INR: 2099 },
-    priceAnnualUSD: 249.9,
+    price: { USD: 9.99, EUR: 9.19, INR: 849 },
+    priceAnnualUSD: 99.9,
     publicOffer: true,
-    positioning: "Premium mode · stronger Prompt Adherence + multi-reference control.",
+    positioning: "Premium AI · multi-reference and stronger adherence.",
     features: [
-      "2,500 credits / month (~100 standard images)",
-      "Prompt Adherence — tighter instruction following & character consistency",
-      "Up to 10 reference images per generation",
-      "Premium image quality · Maluto AI restoration",
-      "Circle 2edit — Remove & Add",
-      "Video up to 10s HD · Music Song · BGM · Voiceover",
-      "Priority processing · watermark-free exports",
+      "1,800 credits / month",
+      "Advanced prompt adherence",
+      "Multi-reference images",
+      "Premium quality · Maluto restore",
+      "HD video where available",
+      "Priority processing",
     ],
   },
   {
     id: "ultra",
     name: "Ultra AI",
-    credits: 8000,
+    credits: 5000,
     video: true,
     priority: true,
     bestQuality: true,
     modelTier: "ultra",
-    price: { USD: 89.99, EUR: 82.99, INR: 7499 },
-    priceAnnualUSD: 899.9,
+    price: { USD: 19.99, EUR: 18.49, INR: 1699 },
+    priceAnnualUSD: 199.9,
     publicOffer: true,
-    positioning: "Ultra AI mode · maximum Prompt Adherence and model quality.",
+    positioning: "Ultra AI · maximum fidelity.",
     features: [
-      "8,000 credits / month (~320 standard images)",
-      "Prompt Adherence — highest fidelity to prompts & references",
-      "Up to 10 reference images · best detail preservation",
-      "Ultra AI image models & enhance · top Maluto AI restore",
-      "Circle 2edit — full Remove & Add",
-      "Video up to 15s · Premium Music Song · SFX · Video music",
-      "Priority processing · watermark-free exports",
+      "5,000 credits / month",
+      "Maximum prompt adherence",
+      "Advanced multi-reference",
+      "Ultra models · detail preservation",
+      "Longer HD video where available",
+      "Priority processing",
     ],
   },
   {
@@ -279,9 +280,9 @@ export type PurchasablePlanId = "starter" | "pro" | "ultra";
 
 export const PLAN_CREDITS: Record<PlanId, number> = {
   free: FREE_SIGNUP_CREDITS,
-  starter: 1000,
-  pro: 2500,
-  ultra: 8000,
+  starter: 600,
+  pro: 1800,
+  ultra: 5000,
   lite: 350,
   plus: 800,
   studio: 5000,
@@ -326,9 +327,9 @@ export const DISPLAY_CURRENCIES: DisplayCurrency[] = ["USD", "EUR", "INR"];
 
 export const DISPLAY_PRICES: Record<PlanId, Record<DisplayCurrency, number>> = {
   free: { USD: 0, EUR: 0, INR: 0 },
-  starter: { USD: 9.99, EUR: 9.19, INR: 849 },
-  pro: { USD: 24.99, EUR: 22.99, INR: 2099 },
-  ultra: { USD: 89.99, EUR: 82.99, INR: 7499 },
+  starter: { USD: 4.99, EUR: 4.59, INR: 399 },
+  pro: { USD: 9.99, EUR: 9.19, INR: 849 },
+  ultra: { USD: 19.99, EUR: 18.49, INR: 1699 },
   lite: { USD: 4.99, EUR: 4.59, INR: 449 },
   plus: { USD: 9.99, EUR: 9.19, INR: 899 },
   studio: { USD: 55, EUR: 50.99, INR: 4999 },
@@ -336,9 +337,9 @@ export const DISPLAY_PRICES: Record<PlanId, Record<DisplayCurrency, number>> = {
 };
 
 export const DISPLAY_ANNUAL_PRICES_USD: Record<PurchasablePlanId, number> = {
-  starter: 99.9,
-  pro: 249.9,
-  ultra: 899.9,
+  starter: 49.9,
+  pro: 99.9,
+  ultra: 199.9,
 };
 
 export function annualSavingsMonths(): number {
