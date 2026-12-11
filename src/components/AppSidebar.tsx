@@ -2,8 +2,6 @@ import { Link, useRouterState } from "@tanstack/react-router";
 import {
   Home,
   Image as ImageIcon,
-  Video,
-  Music,
   History,
   User,
   Settings,
@@ -14,12 +12,13 @@ import {
 import { useAuth } from "@/lib/auth";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { isAdminEmail } from "@/lib/admin-config";
-import { canAccessVideo, canAccessMusic, isPaidPlan } from "@/lib/policy";
+import { isPaidPlan } from "@/lib/policy";
 import { BrandMark } from "@/components/BrandMark";
 import { useI18n } from "@/lib/i18n";
 
 /**
  * Desktop vertical sidebar for authenticated routes (md+).
+ * Studio = Image + Video (unified). Music removed from surface.
  */
 export function AppSidebar() {
   const { user, profile } = useAuth();
@@ -29,18 +28,13 @@ export function AppSidebar() {
   const plan = profile?.plan;
   const paid = admin || isPaidPlan(plan);
 
-  const showVideo = canAccessVideo({ plan, email: profile?.email, isAdmin: admin });
-  const showMusic = canAccessMusic({ plan, email: profile?.email, isAdmin: admin });
-
   type NavItem = { to: string; label: string; icon: typeof Home; exact?: boolean };
   const items: NavItem[] = [
     { to: "/", label: t("nav.home") || "Home", icon: Home, exact: true },
     { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-    { to: "/studio", label: "Image Studio", icon: ImageIcon },
+    { to: "/studio", label: "Studio", icon: ImageIcon },
     { to: "/studio/image/auto-edit", label: "Maluto AI", icon: Sparkles },
   ];
-  if (showVideo) items.push({ to: "/studio/video", label: t("nav.video") || "Video", icon: Video });
-  if (showMusic) items.push({ to: "/studio/music", label: t("nav.music") || "Music", icon: Music });
   if (paid) {
     items.push({ to: "/history", label: t("nav.history") || "History", icon: History });
   }
@@ -58,7 +52,9 @@ export function AppSidebar() {
         {items.map(({ to, label, icon: Icon, exact }) => {
           const active = exact
             ? pathname === to
-            : pathname === to || pathname.startsWith(to + "/") || (to === "/studio" && (pathname === "/editor" || pathname.startsWith("/editor/")));
+            : pathname === to ||
+              pathname.startsWith(to + "/") ||
+              (to === "/studio" && (pathname === "/editor" || pathname.startsWith("/editor/")));
           return (
             <Link
               key={to + label}
