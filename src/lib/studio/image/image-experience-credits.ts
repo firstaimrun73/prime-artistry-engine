@@ -1,12 +1,9 @@
 /**
  * Image Studio surface credits — authoritative for UI + server.
  *
- * Pricing is by experience + input mode, NOT by quality chip.
- * Internal ids: standard | pro | premium
- * User-facing: Standard | Premium | Ultra AI
- *
- * Ultra AI 8K (studio / business plans only): +10 credits.
- * Multi-image charge is per generation job, not per input image.
+ * Text→Image: 10 credits (free 40 → 4 images).
+ * Image→Image edit: 25 credits.
+ * Multi-image / higher tiers cost more. Multi-reference is plan-gated elsewhere.
  */
 
 import type { StudioTier } from "@/lib/studio/studio-tier";
@@ -20,24 +17,24 @@ export const IMAGE_EXPERIENCE_BASE_CREDITS: Record<
   Record<ImageInputMode, number>
 > = {
   standard: {
-    text_to_image: 25,
+    text_to_image: 10,
     image_to_image: 25,
     multi_image: 30,
   },
   pro: {
-    text_to_image: 30,
-    image_to_image: 30,
+    text_to_image: 12,
+    image_to_image: 28,
     multi_image: 35,
   },
   premium: {
-    text_to_image: 30,
+    text_to_image: 15,
     image_to_image: 30,
-    multi_image: 35,
+    multi_image: 40,
   },
 };
 
 /** Plans allowed to use Ultra AI (premium) 8K path with +10 credits. */
-const ULTRA_8K_PLANS = new Set(["studio", "business"]);
+const ULTRA_8K_PLANS = new Set(["studio", "business", "ultra"]);
 
 export const ULTRA_8K_EXTRA_CREDITS = 10;
 
@@ -76,8 +73,6 @@ export type ImageExperienceCreditResult = {
 
 /**
  * Authoritative user credit charge for an Image Studio generation.
- * Quality does not change base credits (except approved Ultra 8K +10).
- * Reference image count does not multiply credits.
  */
 export function computeImageExperienceCredits(
   input: ImageExperienceCreditInput,
