@@ -95,11 +95,6 @@ export function EditorResult({
           >
             <RotateCcw className="mr-1.5 h-4 w-4" /> New Edit
           </Button>
-          {isFree && !downloadUnlocked && (
-            <p className="text-center text-[11px] text-muted-foreground">
-              First tap opens a partner offer · second tap downloads your image
-            </p>
-          )}
           {isFree && (
             <div className="pt-1">
               <AdsterraResponsiveBanner placement="image-studio-result" />
