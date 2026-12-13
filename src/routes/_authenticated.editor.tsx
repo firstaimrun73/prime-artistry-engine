@@ -5,6 +5,9 @@
  *
  * Ads: no sticky-header banners, no sponsor Direct Link on Studio.
  * Adsterra banner only below the editor (under Generate area).
+ *
+ * Scroll: content area is min-h-0 flex-1 overflow-y-auto so result view
+ * scrolls reliably on mobile (output page fix).
  */
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState, type CSSProperties } from "react";
@@ -145,12 +148,12 @@ function StudioEntry() {
 
   return (
     <div
-      className="flex min-h-[100dvh] flex-col bg-background"
+      className="flex h-[100dvh] max-h-[100dvh] flex-col overflow-hidden bg-background"
       data-studio-mode={mode}
       style={shellStyle}
     >
       {/* Compact mode switch only — no ads under the sticky header */}
-      <div className="sticky top-0 z-30 border-b border-border/40 bg-background/85 px-3 py-2 backdrop-blur-xl">
+      <div className="sticky top-0 z-30 shrink-0 border-b border-border/40 bg-background/85 px-3 py-2 backdrop-blur-xl">
         <div className="mx-auto flex w-full max-w-3xl items-center justify-between gap-2">
           <p className="text-sm font-bold tracking-tight">
             Studio{" "}
@@ -160,7 +163,8 @@ function StudioEntry() {
         </div>
       </div>
 
-      <div className="min-h-0 flex-1">
+      {/* Scrollable main — fixes output / result page not scrolling on mobile */}
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
         {mode === "video" ? (
           videoOk ? (
             <VideoEditor bootstrap={{ ...bootstrap, workspace: "video" }} />
@@ -189,14 +193,16 @@ function StudioEntry() {
         ) : (
           <ImageEditor bootstrap={{ ...bootstrap, workspace: "image" }} />
         )}
-      </div>
 
-      {/* Banner only below Generate / editor — no sponsor cards on Studio */}
-      {showAds ? (
-        <div className="mx-auto w-full max-w-3xl px-3 pb-20 pt-3 md:pb-6">
-          <AdsterraResponsiveBanner placement="studio-shell-bottom" />
-        </div>
-      ) : null}
+        {/* Banner only below Generate / editor — no sponsor cards on Studio */}
+        {showAds ? (
+          <div className="mx-auto w-full max-w-3xl px-3 pb-24 pt-3 md:pb-8">
+            <AdsterraResponsiveBanner placement="studio-shell-bottom" />
+          </div>
+        ) : (
+          <div className="pb-20 md:pb-6" />
+        )}
+      </div>
     </div>
   );
 }
