@@ -145,16 +145,16 @@ function StudioEntry() {
 
   return (
     <div
-      className="flex min-h-[100dvh] flex-col bg-background"
+      className="flex min-h-[100dvh] flex-col bg-[#0E0C0A] text-[#F5F1EC]"
       data-studio-mode={mode}
       style={shellStyle}
     >
-      {/* Compact mode switch only — no ads under the sticky header */}
-      <div className="sticky top-0 z-30 border-b border-border/40 bg-background/85 px-3 py-2 backdrop-blur-xl">
+      {/* Glassy sticky header — Image | Video toggle */}
+      <div className="sticky top-0 z-30 border-b border-white/10 bg-black/50 px-3 py-2.5 backdrop-blur-2xl">
         <div className="mx-auto flex w-full max-w-3xl items-center justify-between gap-2">
-          <p className="text-sm font-bold tracking-tight">
+          <p className="text-sm font-bold tracking-tight text-white">
             Studio{" "}
-            <span className="font-medium text-muted-foreground">· {isVideo ? "Video" : "Image"}</span>
+            <span className="font-medium text-white/50">· {isVideo ? "Video" : "Image"}</span>
           </p>
           <StudioModeSwitch mode={mode} onChange={onModeChange} />
         </div>
@@ -172,8 +172,8 @@ function StudioEntry() {
               >
                 <Video className="h-7 w-7" />
               </div>
-              <h2 className="text-xl font-bold">Video is on paid plans</h2>
-              <p className="text-sm text-muted-foreground">
+              <h2 className="text-xl font-bold text-white">Video is on paid plans</h2>
+              <p className="text-sm text-white/60">
                 Switch back to Image anytime, or upgrade to generate video in Studio.
               </p>
               <div className="flex flex-wrap items-center justify-center gap-2">
@@ -191,9 +191,19 @@ function StudioEntry() {
         )}
       </div>
 
-      {/* Banner only below Generate / editor — no sponsor cards on Studio */}
+      {/* Permanent disclaimer — AI can make mistakes */}
+      <div className="mx-auto w-full max-w-3xl px-3 pt-2">
+        <p className="text-center text-[11px] leading-snug text-white/40">
+          Motion2Ai can do mistakes. Please double-check responses.
+        </p>
+      </div>
+
+      {/* Adsterra banner only below Generate / editor */}
       {showAds ? (
         <div className="mx-auto w-full max-w-3xl px-3 pb-20 pt-3 md:pb-6">
+          <div className="mb-1 text-[10px] font-medium uppercase tracking-wider text-white/30">
+            Ads
+          </div>
           <AdsterraResponsiveBanner placement="studio-shell-bottom" />
         </div>
       ) : null}
