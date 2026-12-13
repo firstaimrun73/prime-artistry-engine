@@ -1,26 +1,20 @@
-// Authoritative plan / role / ad / watermark policy.
-//
-// UI may read these helpers for presentation, but generation, credits,
-// and download decisions must still be re-validated on the server from
-// the authenticated Supabase profile (see generate.functions.ts).
-// Never treat client-only React state or localStorage as authorization.
+/**
+ * Entitlement / plan gates for Motio2edit.
+ * Server must re-check the same rules — client gates are UX only.
+ */
 
-import type { PlanId } from "./plans";
-import { getPlan } from "./plans";
-import { isAdminEmail } from "./admin-config";
+import { isAdminEmail } from "@/lib/admin-config";
 
 export type WatermarkMode = "none" | "primary" | "primary+secondary";
 
-/** Plans that are considered paid (no free-tier restrictions). */
-export const PAID_PLANS: readonly PlanId[] = [
+const PAID_PLANS = [
   "starter",
-  "pro",
-  "ultra",
-  // Legacy paid plans — existing subscribers must keep paid status
   "lite",
   "plus",
-  "studio",
+  "pro",
   "business",
+  "ultra",
+  "creator",
 ] as const;
 
 export function isPaidPlan(plan: string | null | undefined): boolean {
@@ -43,20 +37,21 @@ export function canAccessChat(opts: {
 }
 
 /**
- * Video: all paid plans including Starter and legacy Lite. Free never.
- * Aligns product matrix; keep plans.ts video flags in sync.
+ * Video UI: visible to everyone (guest preview + free) so users can explore and buy credits.
+ * Actual generation still requires credits / plan checks on the server.
  */
 export function canAccessVideo(opts: {
   plan: string | null | undefined;
   email?: string | null | undefined;
   isAdmin?: boolean;
 }): boolean {
-  if (opts.isAdmin === true || isAdminEmail(opts.email)) return true;
-  return isPaidPlan(opts.plan);
+  // Show Video Studio UI to all signed-in users (free included).
+  // Server-side generation remains credit/plan gated.
+  return true;
 }
 
 /**
- * Music: paid plans only (same gate as Video).
+ * Music: paid plans only (same gate as Video historically).
  * Free users see lock and are routed to pricing.
  * Image Studio + Circle 2edit (remove) remain free.
  */
@@ -109,9 +104,7 @@ export function getWatermarkMode(opts: {
 }): WatermarkMode {
   const admin = opts.isAdmin === true || isAdminEmail(opts.email);
   if (admin) return "none";
-  if (isFreePlan(opts.plan)) {
-    return "primary+secondary";
-  }
+  // Watermarkless photo edits for all users (product decision).
   if (opts.keepWatermark) return "primary";
   return "none";
 }
@@ -129,8 +122,7 @@ export function shouldApplySecondaryWatermark(opts: {
   plan: string | null | undefined;
   email?: string | null | undefined;
   isAdmin?: boolean;
+  keepWatermark?: boolean;
 }): boolean {
-  const admin = opts.isAdmin === true || isAdminEmail(opts.email);
-  if (admin) return false;
-  return isFreePlan(opts.plan);
+  return getWatermarkMode(opts) === "primary+secondary";
 }
