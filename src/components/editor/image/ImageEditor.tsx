@@ -7,7 +7,6 @@ import { EditorDisclaimer } from "@/components/EditorDisclaimer";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useAuth } from "@/lib/auth";
-import { getPlan } from "@/lib/plans";
 import { generateMedia } from "@/lib/generate.functions";
 import { getSmartSuggestions, type AspectRatio } from "@/lib/prompt-suggestions";
 import { type ImageQuality } from "@/lib/quality-options";
@@ -68,7 +67,6 @@ export function ImageEditor({ bootstrap }: ImageEditorProps) {
   const [keepWatermark, setKeepWatermark] = useState(false);
   const [refImages, setRefImages] = useState<string[]>([]);
 
-  // Video-only props required by shared Options panel (no-ops for image)
   const [videoDuration] = useState<VideoDuration>(5);
   const [videoAspect] = useState<VideoAspectRatio>("16:9");
   const [videoResolution] = useState<VideoResolution>("1080p");
@@ -134,12 +132,13 @@ export function ImageEditor({ bootstrap }: ImageEditorProps) {
 
   if (!profile) return null;
 
-  const plan = getPlan(profile.plan);
   const hasImage = !!inputPreview || !!inputFile;
-  const cost = quoteStandardCredits({
-    hasImage,
-    quality: imageQuality === "hd" || imageQuality === "sd" ? imageQuality : "hd",
-  } as never) ?? (hasImage ? 25 : 10);
+  const qualityForQuote = imageQuality === "hd" ? "hd" : "sd";
+  const costQuote = quoteStandardCredits({
+    mode: hasImage ? "image_to_image" : "text_to_image",
+    imageQuality: qualityForQuote,
+  });
+  const cost = costQuote.credits;
   const noCredits = !isAdmin && profile.credits < cost;
   const loading = state === "loading" || state === "analyzing";
   const suggestions = getSmartSuggestions(prompt);
@@ -214,7 +213,7 @@ export function ImageEditor({ bootstrap }: ImageEditorProps) {
           type: "image",
           imageUrl: mediaUrl ?? null,
           aspectRatio,
-          imageQuality,
+          imageQuality: qualityForQuote,
           strength,
           studioTier: "standard",
           keepWatermark: isFree ? true : keepWatermark,
@@ -387,7 +386,7 @@ export function ImageEditor({ bootstrap }: ImageEditorProps) {
           setVideoAspect={setVideoAspect as never}
           videoResolution={videoResolution}
           setVideoResolution={setVideoResolution as never}
-          cost={typeof cost === "number" ? cost : hasImage ? 25 : 10}
+          cost={cost}
           isAdmin={isAdmin}
           credits={profile.credits}
           keepWatermark={keepWatermark}
