@@ -75,7 +75,8 @@ function AuthPage() {
   const [otpCode, setOtpCode] = useState("");
   const [loading, setLoading] = useState(false);
 
-  const dest = redirect || "/dashboard";
+  // Default first page after login: Studio (pre + post login entry)
+  const dest = redirect || "/studio";
 
   useEffect(() => {
     if (modeFromSearch) setMode(modeFromSearch);
@@ -472,10 +473,10 @@ function AuthPage() {
         </div>
 
         <Link
-          to="/"
+          to="/studio"
           className="mt-6 text-center text-xs text-muted-foreground hover:text-foreground"
         >
-          ← Back home
+          ← Back to Studio
         </Link>
       </div>
     </div>
