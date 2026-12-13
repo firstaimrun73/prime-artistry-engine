@@ -1,11 +1,11 @@
 /**
- * Global bottom-nav priority for all countries:
- * Studio → Pricing → Discover → Maluto → Profile
- * "Discover" is the home feed (/) with a compass icon — never labeled Home.
+ * Simplified bottom-nav for clean Studio-first experience:
+ * Studio · Pricing · Profile · Support
+ * History and Discover removed from primary nav (soft-disabled).
  */
 
-export type NavTabId = "discover" | "studio" | "maluto" | "pricing" | "profile";
+export type NavTabId = "studio" | "pricing" | "profile" | "support";
 
 export function bottomNavOrder(): NavTabId[] {
-  return ["studio", "pricing", "discover", "maluto", "profile"];
+  return ["studio", "pricing", "profile", "support"];
 }
