@@ -1,13 +1,9 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import {
-  Home,
   Image as ImageIcon,
-  History,
   User,
   Settings,
   Crown,
-  Sparkles,
-  LayoutDashboard,
 } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { ThemeToggle } from "@/components/ThemeToggle";
@@ -28,17 +24,13 @@ export function AppSidebar() {
   const plan = profile?.plan;
   const paid = admin || isPaidPlan(plan);
 
-  type NavItem = { to: string; label: string; icon: typeof Home; exact?: boolean };
+  type NavItem = { to: string; label: string; icon: typeof ImageIcon; exact?: boolean };
   const items: NavItem[] = [
-    { to: "/", label: t("nav.home") || "Home", icon: Home, exact: true },
-    { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
     { to: "/studio", label: "Studio", icon: ImageIcon },
-    { to: "/studio/image/auto-edit", label: "Maluto AI", icon: Sparkles },
+    { to: "/pricing", label: "Pricing", icon: Crown },
+    { to: "/profile", label: "Profile", icon: User },
+    { to: "/support", label: "Support", icon: Settings },
   ];
-  if (paid) {
-    items.push({ to: "/history", label: t("nav.history") || "History", icon: History });
-  }
-  items.push({ to: "/pricing", label: "Pricing", icon: Crown });
 
   return (
     <aside
