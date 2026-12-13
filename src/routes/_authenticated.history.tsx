@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { DirectLinkAd, ResponsiveBanner } from "@/components/ads";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/lib/auth";
@@ -16,6 +16,10 @@ import {
 } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/history")({
+  beforeLoad: () => {
+    // Soft-disabled: History page temporarily redirected to Studio
+    throw redirect({ to: "/studio" });
+  },
   component: HistoryPage,
 });
 
@@ -74,7 +78,6 @@ function HistoryPage() {
         <h1 className="text-2xl font-bold">History</h1>
       </div>
 
-      {/* One sponsored click ad + one Adsterra banner for free users */}
       <DirectLinkAd placement="history-top" variant="compact" />
       <ResponsiveBanner placement="history-banner" className="mb-4" />
 
