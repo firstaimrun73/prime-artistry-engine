@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { useI18n } from "@/lib/i18n";
 import { isAdminEmail } from "@/lib/admin-config";
 import { isPaidPlan } from "@/lib/policy";
-import { ArrowRight, Image as ImageIcon, Layers, Sparkles } from "lucide-react";
+import { ArrowRight, Crown, Image as ImageIcon, Layers, Sparkles } from "lucide-react";
 import { AdsterraResponsiveBanner } from "@/components/ads/AdsterraBanner";
 import { ImageStudioWeeklyCarousel } from "@/components/editor/image/ImageStudioWeeklyCarousel";
 
@@ -111,13 +111,13 @@ function ImageStudio() {
     );
   }
 
-  // Pre-login: show Image Studio first visit with banner + samples (not crowded)
+  // Pre-login: simple, comfortable first view + clear sell
   return (
     <div className="min-h-screen bg-background">
       <Header />
       <main className="mx-auto max-w-3xl px-4 py-8 pb-24 md:pb-12">
         <Link to="/studio" className="text-xs font-medium text-muted-foreground hover:text-foreground">
-          {t("studio.allStudios")}
+          {t("studio.allStudios") || "All studios"}
         </Link>
 
         {!paid ? (
@@ -136,7 +136,7 @@ function ImageStudio() {
               Image <span className="text-primary">Studio</span>
             </h1>
             <p className="mt-2 max-w-md text-sm text-muted-foreground">
-              Describe what you want. Optional photo upload. Generate — text-to-image from 10 credits.
+              Describe what you want. Optional photo. Generate — text-to-image from 10 credits.
             </p>
             <div className="mt-4 flex flex-wrap gap-2 text-[11px] font-medium text-muted-foreground">
               <span className="inline-flex items-center gap-1 rounded-full border border-border/50 bg-background/60 px-2.5 py-1">
@@ -147,11 +147,29 @@ function ImageStudio() {
                 Edit · 25 credits
               </span>
             </div>
-            <Button size="lg" className="mt-6" onClick={openEditor}>
-              {t("studio.openEditor")}
-              <ArrowRight className="ml-1.5 h-4 w-4" />
-            </Button>
+            <div className="mt-6 flex flex-wrap gap-2">
+              <Button size="lg" onClick={openEditor}>
+                {t("studio.openEditor") || "Open editor"}
+                <ArrowRight className="ml-1.5 h-4 w-4" />
+              </Button>
+              <Button size="lg" variant="outline" asChild>
+                <Link to="/pricing">
+                  <Crown className="mr-1.5 h-4 w-4" />
+                  Plans
+                </Link>
+              </Button>
+            </div>
           </div>
+        </div>
+
+        <div className="mt-5 rounded-2xl border border-primary/20 bg-primary/5 p-4">
+          <p className="text-sm font-semibold">Want more power?</p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Paid plans unlock video, higher limits, and downloads without watermark pressure.
+          </p>
+          <Button asChild size="sm" className="mt-3">
+            <Link to="/pricing">Compare plans</Link>
+          </Button>
         </div>
 
         <div className="mt-5">
