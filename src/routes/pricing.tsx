@@ -1,4 +1,4 @@
-    import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
@@ -27,23 +27,22 @@ export const Route = createFileRoute("/pricing")({
   component: PricingPage,
 });
 
-/** Pricing-page copy. Edit the wording here. */
+/** Short technical AI highlights only — no generation estimates or long marketing lists. */
 const PLAN_COPY: Record<string, string[]> = {
   starter: [
-    "Better AI intelligence",
-    "Greater prompt understanding",
-    "Faster generation — up to 60s limit",
+    "Standard intelligence",
+    "Prompt adherence for everyday edits",
+    "Up to 5 reference images",
   ],
   pro: [
-    "Top-tier modes accessible",
-    "Up to High Definition video generation",
-    "Prompt adherence up to 10,000 tokens",
+    "Premium intelligence",
+    "Stronger prompt adherence",
+    "Multi-reference control",
   ],
   ultra: [
-    "Everything in Pro",
-    "Ultra-high visuals with maximum detail",
-    "Highest generation limits & priority processing",
-    "Maximum prompt adherence",
+    "Ultra intelligence",
+    "Maximum prompt & reference fidelity",
+    "Highest detail preservation",
   ],
 };
 
@@ -212,7 +211,7 @@ function PricingPage() {
                 </p>
 
                 <p className="mt-1 text-sm font-semibold text-primary">
-                  Up to {plan.credits.toLocaleString()} credits
+                  {plan.credits.toLocaleString()} credits / month
                 </p>
 
                 <ul className="mt-4 flex-1 space-y-2.5 border-t border-border pt-4">
