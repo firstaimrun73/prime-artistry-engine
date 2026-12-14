@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Eye, EyeOff } from "lucide-react";
 import { toast } from "sonner";
+import { pageHead } from "@/lib/seo";
 
 function parseAuthMode(raw: unknown): "signin" | "signup" | "otp" | undefined {
   if (raw === "signin" || raw === "login") return "signin";
@@ -44,6 +45,13 @@ export const Route = createFileRoute("/auth")({
     redirect: typeof s.redirect === "string" ? s.redirect : undefined,
     mode: parseAuthMode(s.mode),
   }),
+  head: () =>
+    pageHead({
+      title: "Sign in — Motio2edit",
+      description: "Sign in to Motio2edit Studio, History, and credits.",
+      path: "/auth",
+      noindex: true,
+    }),
   component: AuthPage,
 });
 
@@ -75,7 +83,6 @@ function AuthPage() {
   const [otpCode, setOtpCode] = useState("");
   const [loading, setLoading] = useState(false);
 
-  // Default first page after login: Studio (pre + post login entry)
   const dest = redirect || "/studio";
 
   useEffect(() => {
@@ -242,7 +249,6 @@ function AuthPage() {
         className="pointer-events-none absolute -right-16 top-40 h-64 w-64 rounded-full bg-violet-500/15 blur-3xl"
         aria-hidden
       />
-      {/* No site Header — auth is a focused page without Sign in / Get started chrome */}
       <div className="relative mx-auto flex max-w-md flex-col px-4 py-10 sm:py-14">
         <div className={glassCard}>
           <div className="mb-1 text-center text-sm font-semibold text-muted-foreground">
