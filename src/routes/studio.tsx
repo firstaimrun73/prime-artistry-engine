@@ -2,25 +2,21 @@
  * /studio — public Studio entry.
  * Guests see the full unified AI Studio (same design as signed-in).
  * Generate / paid actions still require sign-in.
- * Logged-in users go to /editor which mounts the same workspace.
  */
 import { createFileRoute, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { useAuth } from "@/lib/auth";
 import { AiStudioWorkspace } from "@/components/studio/AiStudioWorkspace";
 import { Loader2 } from "lucide-react";
+import { pageHead, SITE_BRAND_DESCRIPTION } from "@/lib/seo";
 
 export const Route = createFileRoute("/studio")({
-  head: () => ({
-    meta: [
-      { title: "AI Studio — Motio2edit" },
-      {
-        name: "description",
-        content: "AI Image & Video Studio — upload, describe, generate. Motio2edit.",
-      },
-      { property: "og:title", content: "AI Studio — Motio2edit" },
-    ],
-  }),
+  head: () =>
+    pageHead({
+      title: "AI Studio — Motio2edit",
+      description: SITE_BRAND_DESCRIPTION,
+      path: "/studio",
+    }),
   component: StudioLayout,
 });
 
