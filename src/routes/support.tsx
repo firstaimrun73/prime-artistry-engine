@@ -13,16 +13,16 @@ import {
   HelpCircle,
   ShieldCheck,
 } from "lucide-react";
+import { pageHead } from "@/lib/seo";
 
 export const Route = createFileRoute("/support")({
-  head: () => ({
-    meta: [
-      { title: "Support Center — MOTIO2EDIT" },
-      { name: "description", content: "Get help with MOTIO2EDIT: help center, knowledge base, troubleshooting guides, system status, support tickets, and contact options." },
-      { property: "og:title", content: "Support Center — MOTIO2EDIT" },
-      { property: "og:description", content: "Help center, knowledge base, troubleshooting, and ticket support." },
-    ],
-  }),
+  head: () =>
+    pageHead({
+      title: "Support Center — Motio2edit",
+      description:
+        "Get help with Motio2edit: help center, knowledge base, troubleshooting guides, system status, support tickets, and contact options.",
+      path: "/support",
+    }),
   component: Support,
 });
 
