@@ -28,10 +28,10 @@ import {
   SITE_NAME,
   SITE_URL,
   SITE_BRAND_DESCRIPTION,
+  HOMEPAGE_TITLE,
   DEFAULT_OG_IMAGE,
   organizationJsonLd,
   websiteJsonLd,
-  softwareApplicationJsonLd,
 } from "../lib/seo";
 
 function NotFoundComponent() {
@@ -115,7 +115,6 @@ const BOOT_GUARD_SCRIPT = `
     });
     try { localStorage.removeItem('motio2edit-gt-lang'); } catch(e) {}
 
-    /* Strip banned Multitag / popunder only — do not strip allowed Monetag vignette/IPP */
     try {
       document.querySelectorAll(
         'script[src*="quge5.com"],#motio-multitag-314190,#motio-multitag-sponsor,' +
@@ -157,11 +156,8 @@ const BOOT_GUARD_SCRIPT = `
 })();
 `;
 
-const STRUCTURED_DATA_SCRIPT = JSON.stringify([
-  organizationJsonLd(),
-  websiteJsonLd(),
-  softwareApplicationJsonLd(),
-]);
+/** Homepage structured data: WebSite + Organization only. */
+const STRUCTURED_DATA_SCRIPT = JSON.stringify([organizationJsonLd(), websiteJsonLd()]);
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   head: () => ({
@@ -172,23 +168,23 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         content:
           "width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover",
       },
-      { title: `${SITE_NAME} — AI Photo & Video Editor` },
+      { title: HOMEPAGE_TITLE },
       { name: "description", content: SITE_BRAND_DESCRIPTION },
       { name: "author", content: SITE_NAME },
       { name: "robots", content: "index, follow, max-image-preview:large" },
-      { property: "og:title", content: `${SITE_NAME} — AI Photo & Video Editor` },
+      { property: "og:title", content: HOMEPAGE_TITLE },
       { property: "og:description", content: SITE_BRAND_DESCRIPTION },
       { property: "og:type", content: "website" },
-      { property: "og:url", content: SITE_URL },
+      { property: "og:url", content: `${SITE_URL}/` },
       { property: "og:site_name", content: SITE_NAME },
       { property: "og:image", content: DEFAULT_OG_IMAGE },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:title", content: `${SITE_NAME} — AI Photo & Video Editor` },
+      { name: "twitter:title", content: HOMEPAGE_TITLE },
       { name: "twitter:description", content: SITE_BRAND_DESCRIPTION },
       { name: "twitter:image", content: DEFAULT_OG_IMAGE },
     ],
     links: [
-      { rel: "canonical", href: SITE_URL },
+      { rel: "canonical", href: `${SITE_URL}/` },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       { rel: "preload", href: appCss, as: "style" },
@@ -260,7 +256,6 @@ function RootComponent() {
         <AuthProvider>
           <PageViewTracker />
           <AdPolicyGate />
-          {/* Vignette + in-page push for free signed-in users only (frequency-capped, route-gated) */}
           <MonetagFreeLoader />
           <FreeUserAdsNotice />
           <AdDebugPanel />
