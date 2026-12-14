@@ -1,16 +1,15 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
+import { pageHead } from "@/lib/seo";
 
 export const Route = createFileRoute("/terms")({
-  head: () => ({
-    meta: [
-      { title: "Terms of Service — MOTIO2EDIT" },
-      { name: "description", content: "The terms and conditions for using MOTIO2EDIT's AI image and video editing platform." },
-      { property: "og:title", content: "Terms of Service — MOTIO2EDIT" },
-      { property: "og:description", content: "Terms and conditions for using MOTIO2EDIT." },
-    ],
-  }),
+  head: () =>
+    pageHead({
+      title: "Terms of Service — Motio2edit",
+      description: "The terms and conditions for using Motio2edit's AI image and video editing platform.",
+      path: "/terms",
+    }),
   component: Terms,
 });
 
