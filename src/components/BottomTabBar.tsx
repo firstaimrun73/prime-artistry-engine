@@ -1,6 +1,6 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
-import { LayoutGrid, User, Crown, Plus, Compass } from "lucide-react";
+import { LayoutGrid, User, Crown } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -8,7 +8,7 @@ import { bottomNavOrder, type NavTabId } from "@/lib/nav-priority";
 import { hideBottomNav } from "@/components/hideBottomNav";
 export { hideBottomNav };
 
-/** Studio → Pricing → Discover → Maluto → Profile. iOS glassy capsule. */
+/** Primary tabs: Studio · Pricing · Profile. iOS glassy capsule. */
 export function BottomTabBar() {
   const { user } = useAuth();
   const { t } = useI18n();
@@ -71,12 +71,6 @@ export function BottomTabBar() {
   const catalog = useMemo(
     () =>
       ({
-        discover: {
-          to: "/" as const,
-          label: "Discover",
-          icon: Compass,
-          active: pathname === "/" || pathname.startsWith("/discover"),
-        },
         studio: {
           to: "/studio" as const,
           label: "Studio",
@@ -85,13 +79,7 @@ export function BottomTabBar() {
             pathname === "/studio" ||
             pathname === "/editor" ||
             pathname.startsWith("/editor/") ||
-            (pathname.startsWith("/studio/") && !pathname.startsWith("/studio/image/auto-edit")),
-        },
-        maluto: {
-          to: "/studio/image/auto-edit" as const,
-          label: "Maluto AI",
-          icon: Plus,
-          active: pathname.startsWith("/studio/image/auto-edit"),
+            pathname.startsWith("/studio/"),
         },
         pricing: {
           to: "/pricing" as const,
@@ -111,9 +99,9 @@ export function BottomTabBar() {
       }) satisfies Record<
         NavTabId,
         {
-          to: "/" | "/studio" | "/studio/image/auto-edit" | "/pricing" | "/profile";
+          to: "/studio" | "/pricing" | "/profile";
           label: string;
-          icon: typeof Compass;
+          icon: typeof LayoutGrid;
           active: boolean;
         }
       >,
@@ -155,7 +143,7 @@ export function BottomTabBar() {
     >
       <ul
         className={cn(
-          "mx-auto grid h-[3.7rem] max-w-lg grid-cols-5 items-center",
+          "mx-auto grid h-[3.7rem] max-w-lg grid-cols-3 items-center",
           isIOS ? "px-2.5 gap-0.5" : "px-1",
         )}
       >
@@ -179,27 +167,13 @@ export function BottomTabBar() {
                   "h-5 w-5 transition-transform duration-200",
                   active && isIOS && "scale-110 text-primary",
                   active && "text-primary",
-                  active && label === "Maluto AI" && "motion-safe:animate-[malutoPlusPulse_1.6s_ease-in-out_infinite]",
-                  !active && label === "Maluto AI" && "motion-safe:animate-[malutoPlusIdle_2.8s_ease-in-out_infinite]",
                 )}
-                strokeWidth={label === "Maluto AI" ? 2.4 : undefined}
               />
               <span className={cn("leading-tight", active && "font-semibold")}>{label}</span>
             </Link>
           </li>
         ))}
       </ul>
-      <style>{`
-        @keyframes malutoPlusPulse {
-          0%, 100% { transform: scale(1) rotate(0deg); }
-          40% { transform: scale(1.18) rotate(90deg); }
-          70% { transform: scale(1.08) rotate(90deg); }
-        }
-        @keyframes malutoPlusIdle {
-          0%, 100% { transform: scale(1); opacity: 1; }
-          50% { transform: scale(1.08); opacity: 0.92; }
-        }
-      `}</style>
     </nav>
   );
 }

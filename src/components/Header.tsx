@@ -14,30 +14,19 @@ import { Coins, ShieldCheck } from "lucide-react";
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type NavItem = { to: any; label: string };
 
-const PUBLIC_LINKS: NavItem[] = [
-  { to: "/", label: "Discover" },
-  { to: "/features", label: "Features" },
-  { to: "/studio", label: "Studio" },
-  { to: "/studio/image/auto-edit", label: "Maluto AI" },
+/** Primary destinations only: AI Studio, Pricing, Profile. */
+const PRIMARY_LINKS: NavItem[] = [
+  { to: "/studio", label: "AI Studio" },
   { to: "/pricing", label: "Pricing" },
-  { to: "/faq", label: "FAQ" },
-  { to: "/support", label: "Support" },
+  { to: "/profile", label: "Profile" },
 ];
 
 export function Header() {
   const { user, profile } = useAuth();
   const navigate = useNavigate();
   const admin = isAdminEmail(profile?.email);
-  const paid = admin || isPaidPlan(profile?.plan);
 
-  const authLinks: NavItem[] = [
-    { to: "/studio", label: "Studio" },
-    { to: "/pricing", label: "Pricing" },
-    { to: "/", label: "Discover" },
-    { to: "/studio/image/auto-edit", label: "Maluto AI" },
-    ...(paid ? [{ to: "/history" as const, label: "History" }] : []),
-  ];
-  const centerLinks: NavItem[] = user ? authLinks : PUBLIC_LINKS;
+  const centerLinks: NavItem[] = PRIMARY_LINKS;
 
   const avatarSrc = resolveAvatarSrc(profile?.avatar_url, profile?.avatar_signed_url, {
     nameOrEmail: profile?.display_name || profile?.email,
@@ -48,10 +37,10 @@ export function Header() {
     <header className="sticky top-0 z-40 bg-background/80 backdrop-blur supports-[backdrop-filter]:bg-background/70">
       <div className="relative mx-auto flex h-14 max-w-6xl items-center justify-between gap-2 px-3 sm:h-16 sm:gap-4 sm:px-4 lg:max-w-7xl">
         <Link
-          to="/"
+          to="/studio"
           className="notranslate flex min-w-0 shrink items-center gap-1.5 sm:gap-2"
           translate="no"
-          aria-label="Motio2edit home"
+          aria-label="Motio2edit AI Studio"
         >
           <BrandMark />
         </Link>
@@ -62,7 +51,6 @@ export function Header() {
               key={`${l.to}-${l.label}`}
               to={l.to}
               activeProps={{ className: "bg-secondary/80 text-foreground" }}
-              activeOptions={l.to === "/" ? { exact: true } : undefined}
               className="rounded-lg px-2 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground lg:px-2.5 xl:px-3"
             >
               {l.label}
@@ -85,7 +73,7 @@ export function Header() {
             <>
               <button
                 type="button"
-                onClick={() => navigate({ to: "/dashboard" })}
+                onClick={() => navigate({ to: "/profile" })}
                 className="hidden items-center gap-1.5 rounded-full border border-border/70 bg-secondary/50 px-2.5 py-1 text-xs font-semibold text-foreground sm:inline-flex"
                 aria-label={`${profile?.credits ?? 0} credits`}
               >
@@ -94,10 +82,10 @@ export function Header() {
               </button>
               <button
                 type="button"
-                onClick={() => navigate({ to: "/dashboard" })}
+                onClick={() => navigate({ to: "/profile" })}
                 className="relative rounded-full ring-offset-2 ring-offset-background transition hover:ring-2 hover:ring-primary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary cursor-pointer"
-                aria-label="Open dashboard"
-                title="Dashboard"
+                aria-label="Open profile"
+                title="Profile"
               >
                 <Avatar className="h-9 w-9 border border-border transition hover:opacity-90">
                   <AvatarImage src={avatarSrc} alt="" />
@@ -122,14 +110,24 @@ export function Header() {
                 variant="ghost"
                 size="sm"
                 className="h-9 px-2.5 text-sm sm:px-3"
-                onClick={() => navigate({ to: "/auth", search: { mode: "signin", redirect: undefined } })}
+                onClick={() =>
+                  navigate({
+                    to: "/auth",
+                    search: { mode: "signin", redirect: "/profile" },
+                  })
+                }
               >
                 Sign in
               </Button>
               <Button
                 size="sm"
                 className="h-9 px-2.5 text-sm sm:px-3"
-                onClick={() => navigate({ to: "/auth", search: { mode: "signup", redirect: undefined } })}
+                onClick={() =>
+                  navigate({
+                    to: "/auth",
+                    search: { mode: "signup", redirect: "/studio" },
+                  })
+                }
               >
                 Get started
               </Button>
