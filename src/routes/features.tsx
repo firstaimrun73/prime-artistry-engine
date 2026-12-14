@@ -8,16 +8,16 @@ import {
   Type, Image as ImageIcon, Film, Clapperboard, Wind, GitBranch,
   Music, Headphones, Radio, SlidersHorizontal, Zap, Gauge,
 } from "lucide-react";
+import { pageHead } from "@/lib/seo";
 
 export const Route = createFileRoute("/features")({
-  head: () => ({
-    meta: [
-      { title: "Features — MOTIO2EDIT AI Image & Video Editing" },
-      { name: "description", content: "Explore MOTIO2EDIT's AI image and video tools: AI edit, enhance, upscale, background replace, face restore, object removal, text-to-video, image-to-video, video enhancement and more." },
-      { property: "og:title", content: "Features — MOTIO2EDIT" },
-      { property: "og:description", content: "AI-powered image and video editing tools built for peak detail and accuracy." },
-    ],
-  }),
+  head: () =>
+    pageHead({
+      title: "Features — Motio2edit AI Image & Video Editing",
+      description:
+        "Explore Motio2edit's AI image and video tools: AI edit, enhance, upscale, background replace, face restore, object removal, text-to-video, image-to-video, video enhancement and more.",
+      path: "/features",
+    }),
   component: Features,
 });
 
@@ -47,7 +47,6 @@ const MUSIC_FEATURES = [
   { icon: Zap, title: "Instant Generation", desc: "Your custom track is previewable and downloadable in under a minute." },
   { icon: Gauge, title: "BPM & Tempo Control", desc: "Dial in the exact tempo from 60 to 180 BPM so the track fits your edit." },
 ];
-
 
 function Card({ icon: Icon, title, desc }: { icon: typeof Wand2; title: string; desc: string }) {
   return (

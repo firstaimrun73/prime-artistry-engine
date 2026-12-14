@@ -1,16 +1,17 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
+import { pageHead } from "@/lib/seo";
 
 export const Route = createFileRoute("/security/$slug")({
   head: ({ params }) => {
     const page = PAGES[params.slug];
-    return {
-      meta: [
-        { title: page ? `${page.title} — Security — MOTIO2EDIT` : "Security — MOTIO2EDIT" },
-        { name: "description", content: page?.summary ?? "Motio2edit security practices." },
-      ],
-    };
+    return pageHead({
+      title: page ? `${page.title} — Security — Motio2edit` : "Security — Motio2edit",
+      description: page?.summary ?? "Motio2edit security practices.",
+      path: `/security/${params.slug}`,
+      noindex: true,
+    });
   },
   component: SecurityDetail,
 });
@@ -21,7 +22,6 @@ type Detail = {
   sections: { heading: string; body: string }[];
 };
 
-/** Claims stay aligned with product architecture and Privacy — no invented guarantees. */
 const PAGES: Record<string, Detail> = {
   encryption: {
     title: "Data Encryption",

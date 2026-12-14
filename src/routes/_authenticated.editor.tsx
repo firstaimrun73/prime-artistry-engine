@@ -1,13 +1,20 @@
 /**
  * Unified Studio (/editor) — same AI Studio workspace as guest /studio.
- * Chat-style generation stays in Studio. Pricing & Profile routes untouched.
  */
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { AiStudioWorkspace } from "@/components/studio/AiStudioWorkspace";
 import type { StudioMode } from "@/components/studio/StudioModeSwitch";
+import { pageHead } from "@/lib/seo";
 
 export const Route = createFileRoute("/_authenticated/editor")({
+  head: () =>
+    pageHead({
+      title: "AI Studio — Motio2edit",
+      description: "Create and edit images and videos in Motio2edit Studio.",
+      path: "/editor",
+      noindex: true,
+    }),
   component: StudioEntry,
 });
 
@@ -37,10 +44,8 @@ function StudioEntry() {
   useEffect(() => {
     try {
       sessionStorage.removeItem("motio2edit-mode");
-      // Consume preset prompt once so AiStudio can pick it up via session if needed later
       const presetRaw = sessionStorage.getItem("motio2edit-preset");
       if (presetRaw) {
-        // leave for one read by workspace if extended; safe to clear after mount
         sessionStorage.removeItem("motio2edit-preset");
       }
       sessionStorage.removeItem("motio2edit-reuse");

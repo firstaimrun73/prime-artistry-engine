@@ -1,16 +1,16 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Header } from "@/components/Header";
 import { ShieldCheck, Lock, KeyRound, Database, Cpu, FileText } from "lucide-react";
+import { pageHead } from "@/lib/seo";
 
 export const Route = createFileRoute("/trust")({
-  head: () => ({
-    meta: [
-      { title: "Trust & Security — MOTIO2EDIT" },
-      { name: "description", content: "How MOTIO2EDIT protects your account, data, and payments, and the shared responsibilities between our platform and our users." },
-      { property: "og:title", content: "Trust & Security — MOTIO2EDIT" },
-      { property: "og:description", content: "Security, privacy, and data handling practices for MOTIO2EDIT." },
-    ],
-  }),
+  head: () =>
+    pageHead({
+      title: "Trust & Security — Motio2edit",
+      description:
+        "How Motio2edit protects your account, data, and payments, and the shared responsibilities between our platform and our users.",
+      path: "/trust",
+    }),
   component: Trust,
 });
 
@@ -52,7 +52,7 @@ function Trust() {
     <div className="min-h-screen bg-background">
       <Header />
       <div className="mx-auto max-w-4xl px-4 py-16">
-        <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">Trust &amp; Security</h1>
+        <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">Trust & Security</h1>
         <p className="mt-3 max-w-2xl text-muted-foreground">
           This page is maintained by MOTIO2EDIT to answer common security and privacy questions about
           the platform. It describes the controls currently in place and the shared responsibility
@@ -86,7 +86,7 @@ function Trust() {
         <p className="mt-8 text-sm text-muted-foreground">
           Have a security or privacy question? Reach us via the{" "}
           <Link to="/support" className="text-primary hover:underline">Support page</Link>, or read our{" "}
-          <Link to="/privacy" className="text-primary hover:underline">Privacy &amp; Safety</Link> page.
+          <Link to="/privacy" className="text-primary hover:underline">Privacy & Safety</Link> page.
         </p>
       </div>
     </div>

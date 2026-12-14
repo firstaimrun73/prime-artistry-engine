@@ -21,16 +21,16 @@ import { Paperclip } from "lucide-react";
 import { z } from "zod";
 import { useServerFn } from "@tanstack/react-start";
 import { submitTicket } from "@/lib/tickets.functions";
+import { pageHead } from "@/lib/seo";
 
 export const Route = createFileRoute("/tickets")({
-  head: () => ({
-    meta: [
-      { title: "Tickets — MOTIO2EDIT" },
-      { name: "description", content: "Create support tickets, upload attachments, and track the status of your open and closed tickets." },
-      { property: "og:title", content: "Tickets — MOTIO2EDIT" },
-      { property: "og:description", content: "Create and track support tickets." },
-    ],
-  }),
+  head: () =>
+    pageHead({
+      title: "Tickets — Motio2edit",
+      description: "Create support tickets and track status.",
+      path: "/tickets",
+      noindex: true,
+    }),
   component: Tickets,
 });
 
@@ -179,7 +179,6 @@ function Tickets() {
       setSubmitting(false);
     }
   };
-
 
   const openTickets = tickets.filter((t) => !CLOSED_STATUSES.has(t.status));
   const closedTickets = tickets.filter((t) => CLOSED_STATUSES.has(t.status));

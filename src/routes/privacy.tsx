@@ -1,36 +1,19 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
+import { pageHead } from "@/lib/seo";
 
 export const Route = createFileRoute("/privacy")({
-  head: () => ({
-    meta: [
-      { title: "Privacy & Safety — MOTIO2EDIT" },
-      {
-        name: "description",
-        content:
-          "How Motio2edit handles your data, content ownership, AI processing, limited provider sharing, and payments.",
-      },
-      { property: "og:title", content: "Privacy & Safety — MOTIO2EDIT" },
-      {
-        property: "og:description",
-        content: "Account data, AI job processing, and how Motio2edit treats your creative content.",
-      },
-    ],
-  }),
+  head: () =>
+    pageHead({
+      title: "Privacy & Safety — Motio2edit",
+      description:
+        "How Motio2edit handles your data, content ownership, AI processing, limited provider sharing, and payments.",
+      path: "/privacy",
+    }),
   component: Privacy,
 });
 
-/**
- * Policy language distinguishes three different activities:
- * 1) Processing content to complete an AI generation job
- * 2) Storing results for the user’s account history
- * 3) Training AI models
- *
- * Motio2edit does not use customer uploads, prompts, or generations to train its own models.
- * Jobs are sent to infrastructure partners (e.g. fal.ai for media generation; Anthropic API for
- * limited text/analysis helpers) only as needed to deliver the requested service.
- */
 const SECTIONS: { title: string; body: string }[] = [
   {
     title: "Data usage policy",
@@ -75,7 +58,7 @@ function Privacy() {
     <div className="min-h-screen bg-background">
       <Header />
       <div className="mx-auto max-w-3xl px-4 py-16">
-        <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">Privacy &amp; Safety</h1>
+        <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">Privacy & Safety</h1>
         <p className="mt-3 text-muted-foreground">
           How Motio2edit handles your data, creative content, and AI processing. Last reviewed 10
           November 2026.

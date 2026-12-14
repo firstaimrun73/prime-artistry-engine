@@ -3,11 +3,18 @@
 /** Primary production host — apex motio2edit.com 308-redirects here in Vercel. */
 export const SITE_URL = "https://www.motio2edit.com";
 export const SITE_NAME = "Motio2edit";
+
+/** Homepage / default meta description (and og:description). */
 export const SITE_BRAND_DESCRIPTION =
-  "Motio2edit.com is an AI-powered photo and video editing platform offering image enhancement, photo restoration, image upscaling, object removal, creative photo effects, AI editing tools, and video creation features.";
+  "Motio2edit is an AI video and photo editing platform. Turn text or images into videos with sound, restyle videos, and edit and enhance photos online.";
+
+export const HOMEPAGE_TITLE = "Motio2edit: AI Text-to-Video and Photo Editor";
 
 export const DEFAULT_OG_IMAGE =
   "https://storage.googleapis.com/gpt-engineer-file-uploads/1IssfTbY1iUB1etzG4012PVyW3P2/social-images/social-1781815143053-file_0000000030e0720789c4ed52cd0751aa.webp";
+
+/** Existing site logo URL used for Organization structured data. */
+export const SITE_LOGO_URL = DEFAULT_OG_IMAGE;
 
 export type PageSeoInput = {
   title: string;
@@ -18,9 +25,11 @@ export type PageSeoInput = {
   noindex?: boolean;
 };
 
-/** TanStack Router `head()` meta + link fragments for a public page. */
+/** TanStack Router `head()` meta + link fragments for a page. */
 export function pageHead(input: PageSeoInput) {
-  const url = input.path ? `${SITE_URL}${input.path.startsWith("/") ? input.path : `/${input.path}`}` : SITE_URL;
+  const path = input.path ?? "/";
+  const normalized = path === "/" ? "/" : path.startsWith("/") ? path : `/${path}`;
+  const url = `${SITE_URL}${normalized === "/" ? "/" : normalized}`;
   const image = input.image || DEFAULT_OG_IMAGE;
   const robots = input.noindex ? "noindex, nofollow" : "index, follow, max-image-preview:large";
   return {
@@ -48,10 +57,9 @@ export function organizationJsonLd() {
     "@context": "https://schema.org",
     "@type": "Organization",
     name: SITE_NAME,
-    url: SITE_URL,
-    logo: `${SITE_URL}/favicon.ico`,
+    url: `${SITE_URL}/`,
+    logo: SITE_LOGO_URL,
     description: SITE_BRAND_DESCRIPTION,
-    sameAs: [] as string[],
   };
 }
 
@@ -60,14 +68,8 @@ export function websiteJsonLd() {
     "@context": "https://schema.org",
     "@type": "WebSite",
     name: SITE_NAME,
-    url: SITE_URL,
+    url: `${SITE_URL}/`,
     description: SITE_BRAND_DESCRIPTION,
-    publisher: { "@type": "Organization", name: SITE_NAME, url: SITE_URL },
-    potentialAction: {
-      "@type": "SearchAction",
-      target: `${SITE_URL}/faq?q={search_term_string}`,
-      "query-input": "required name=search_term_string",
-    },
   };
 }
 
@@ -78,7 +80,7 @@ export function softwareApplicationJsonLd() {
     name: SITE_NAME,
     applicationCategory: "MultimediaApplication",
     operatingSystem: "Web",
-    url: SITE_URL,
+    url: `${SITE_URL}/`,
     description: SITE_BRAND_DESCRIPTION,
     offers: {
       "@type": "Offer",
@@ -135,7 +137,10 @@ export function articleJsonLd(input: {
   };
 }
 
-/** Public paths for sitemap — no auth, checkout, or account surfaces. */
+/**
+ * Public paths for sitemap only — matches indexable pages.
+ * Do not include auth, dashboard, tickets, security/*, login-gated studio tools.
+ */
 export const SITEMAP_PATHS: { path: string; changefreq: "weekly" | "monthly"; priority: string }[] = [
   { path: "/", changefreq: "weekly", priority: "1.0" },
   { path: "/features", changefreq: "weekly", priority: "0.9" },
@@ -144,10 +149,9 @@ export const SITEMAP_PATHS: { path: string; changefreq: "weekly" | "monthly"; pr
   { path: "/faq", changefreq: "monthly", priority: "0.8" },
   { path: "/support", changefreq: "monthly", priority: "0.6" },
   { path: "/trust", changefreq: "monthly", priority: "0.6" },
-  { path: "/security", changefreq: "monthly", priority: "0.5" },
   { path: "/privacy", changefreq: "monthly", priority: "0.4" },
   { path: "/terms", changefreq: "monthly", priority: "0.4" },
-  { path: "/feedback", changefreq: "monthly", priority: "0.5" },
+  { path: "/music", changefreq: "monthly", priority: "0.6" },
   { path: "/learn", changefreq: "weekly", priority: "0.8" },
   { path: "/learn/ai-photo-restoration", changefreq: "monthly", priority: "0.7" },
   { path: "/learn/improve-old-photos", changefreq: "monthly", priority: "0.7" },
@@ -156,6 +160,4 @@ export const SITEMAP_PATHS: { path: string; changefreq: "weekly" | "monthly"; pr
   { path: "/learn/circle-to-edit", changefreq: "monthly", priority: "0.7" },
   { path: "/learn/ai-vs-traditional-editing", changefreq: "monthly", priority: "0.7" },
   { path: "/learn/ai-video-editing", changefreq: "monthly", priority: "0.7" },
-  { path: "/studio/image/circle-info", changefreq: "monthly", priority: "0.6" },
-  { path: "/studio/image/remove-bg-info", changefreq: "monthly", priority: "0.6" },
 ];

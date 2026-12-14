@@ -1,14 +1,14 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
-import { pageHead, SITE_BRAND_DESCRIPTION, SITE_NAME } from "@/lib/seo";
+import { HOMEPAGE_TITLE, pageHead, SITE_BRAND_DESCRIPTION } from "@/lib/seo";
 
 /**
- * Site entry: search / first visit always lands on Studio.
- * Pre-login and post-login both go through /studio (auth or editor).
+ * Site entry: search / first visit lands on Studio.
+ * Head tags stay on / for crawlers before the redirect.
  */
 export const Route = createFileRoute("/")({
   head: () =>
     pageHead({
-      title: `${SITE_NAME} — AI Photo & Video Editor`,
+      title: HOMEPAGE_TITLE,
       description: SITE_BRAND_DESCRIPTION,
       path: "/",
     }),

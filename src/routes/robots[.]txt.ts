@@ -2,8 +2,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import type {} from "@tanstack/react-start";
 
 /**
- * App-level robots.txt (served when not overridden by CDN/Cloudflare managed robots).
- * Primary host: https://www.motio2edit.com
+ * App-level robots.txt
+ * Canonical host: https://www.motio2edit.com
  */
 const BODY = `# Motio2edit robots.txt
 # Canonical host: https://www.motio2edit.com
@@ -11,6 +11,7 @@ const BODY = `# Motio2edit robots.txt
 User-agent: *
 Allow: /
 Disallow: /api/
+Disallow: /auth
 Disallow: /dashboard
 Disallow: /dashboard/
 Disallow: /editor
@@ -29,22 +30,12 @@ Disallow: /chat
 Disallow: /chat/
 Disallow: /tickets
 Disallow: /tickets/
+Disallow: /security
+Disallow: /security/
 Disallow: /payment-success
 Disallow: /payment-failed
 Disallow: /reset-password
 Disallow: /lovable/
-
-User-agent: Googlebot
-Allow: /
-
-User-agent: Bingbot
-Allow: /
-
-User-agent: OAI-SearchBot
-Allow: /
-
-User-agent: ChatGPT-User
-Allow: /
 
 Sitemap: https://www.motio2edit.com/sitemap.xml
 `;
