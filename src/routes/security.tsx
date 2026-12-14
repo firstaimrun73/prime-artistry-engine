@@ -10,23 +10,17 @@ import {
   Activity,
   ArrowRight,
 } from "lucide-react";
+import { pageHead } from "@/lib/seo";
 
 export const Route = createFileRoute("/security")({
-  head: () => ({
-    meta: [
-      { title: "Security — MOTIO2EDIT" },
-      {
-        name: "description",
-        content:
-          "How MOTIO2EDIT protects your data: encryption, account protection, secure payments, privacy, AI processing, and monitoring.",
-      },
-      { property: "og:title", content: "Security — MOTIO2EDIT" },
-      {
-        property: "og:description",
-        content: "Encryption, secure payments, privacy protection, and continuous monitoring.",
-      },
-    ],
-  }),
+  head: () =>
+    pageHead({
+      title: "Security — Motio2edit",
+      description:
+        "How Motio2edit protects your data: encryption, account protection, secure payments, privacy, AI processing, and monitoring.",
+      path: "/security",
+      noindex: true,
+    }),
   component: Security,
 });
 
@@ -102,7 +96,7 @@ function Security() {
         <p className="mt-10 text-center text-sm text-muted-foreground">
           Looking for more detail on our practices? Visit our{" "}
           <Link to="/trust" className="text-primary hover:underline">
-            Trust &amp; Security
+            Trust & Security
           </Link>{" "}
           page.
         </p>
