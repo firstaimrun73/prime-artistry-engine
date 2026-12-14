@@ -1,7 +1,6 @@
 /**
- * Motio2edit AI Studio — unified workspace for guests and signed-in users.
- * Chat-style generation stays inside Studio (no separate result page).
- * Backend: existing generateMedia + locked image/video registries.
+ * Motio2edit AI Studio — one workspace for guests and signed-in users.
+ * Chat-style generation stays inside Studio. Backend: generateMedia.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
@@ -15,8 +14,6 @@ import {
   Sparkles,
   Upload,
   X,
-  Image as ImageIcon,
-  Video,
   Save,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -37,11 +34,10 @@ import { startGeneration, endGeneration } from "@/lib/generation-status";
 
 type Intelligence = "standard" | "premium";
 type WorkspaceMode = "auto" | "composer";
-type MessageRole = "user" | "ai";
 
 type StudioMessage = {
   id: string;
-  role: MessageRole;
+  role: "user" | "ai";
   prompt?: string;
   mediaPreview?: string | null;
   mediaKind?: "image" | "video" | null;
@@ -57,7 +53,6 @@ const IMAGE_SUGGESTIONS = [
   "Remove the background cleanly",
   "Enhance portrait detail and skin tones",
   "Convert to a clean product shot",
-  "Apply a soft film look",
 ];
 
 const VIDEO_SUGGESTIONS = [
@@ -65,34 +60,18 @@ const VIDEO_SUGGESTIONS = [
   "Cinematic slow pan with soft light",
   "Product spin, studio lighting",
   "Subtle parallax depth from this image",
-  "Smooth transition, documentary feel",
 ];
 
 function uid() {
   return `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
 }
 
-function StageProgress({
-  accent,
-  statusText,
-}: {
-  accent: string;
-  statusText: string;
-}) {
+function StageProgress({ accent, statusText }: { accent: string; statusText: string }) {
   return (
     <div
       className="relative overflow-hidden rounded-2xl border border-white/12 bg-black/50 p-4 shadow-xl backdrop-blur-xl"
       style={{ boxShadow: `0 0 0 1px ${accent}22, 0 12px 40px ${accent}18` }}
     >
-      <div className="pointer-events-none absolute inset-0 opacity-40">
-        <div
-          className="absolute inset-0 animate-pulse"
-          style={{
-            backgroundImage: `radial-gradient(circle at 20% 30%, ${accent}33 0, transparent 40%), radial-gradient(circle at 80% 70%, ${accent}22 0, transparent 45%)`,
-          }}
-        />
-        <div className="absolute inset-0 bg-[linear-gradient(110deg,transparent_40%,rgba(255,255,255,0.06)_50%,transparent_60%)] bg-[length:200%_100%] animate-[shimmer_2.2s_ease_infinite]" />
-      </div>
       <div className="relative flex items-center gap-3">
         <div
           className="flex h-10 w-10 items-center justify-center rounded-xl text-white"
@@ -103,13 +82,10 @@ function StageProgress({
         <div className="min-w-0 flex-1">
           <p className="text-sm font-semibold text-white">{statusText}</p>
           <p className="mt-0.5 text-[11px] text-white/45">
-            Progress is stage-based — provider does not stream a live percentage.
+            Stage-based status — no simulated percentage.
           </p>
           <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/10">
-            <div
-              className="h-full w-2/3 animate-pulse rounded-full"
-              style={{ backgroundColor: accent }}
-            />
+            <div className="h-full w-2/3 animate-pulse rounded-full" style={{ backgroundColor: accent }} />
           </div>
         </div>
       </div>
@@ -122,7 +98,6 @@ export function AiStudioWorkspace({
   forceAuthShell = false,
 }: {
   initialMode?: StudioMode;
-  /** When true (authenticated /editor), skip guest-only chrome differences */
   forceAuthShell?: boolean;
 }) {
   const { user, profile, loading, refreshProfile } = useAuth();
@@ -178,7 +153,6 @@ export function AiStudioWorkspace({
     chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, generating]);
 
-  // Clear temporary conversation when leaving Studio
   useEffect(() => {
     return () => {
       runIdRef.current++;
@@ -228,20 +202,29 @@ export function AiStudioWorkspace({
     if (fileRef.current) fileRef.current.value = "";
   };
 
+  const requestUpload = () => {
+    if (isGuest) {
+      goAuth();
+      return;
+    }
+    fileRef.current?.click();
+  };
+
   const onFile = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file) return;
 
     if (isGuest) {
-      // Allow local preview for exploration; generation still requires auth
+      goAuth();
+      return;
     }
 
     const isImg = file.type.startsWith("image/");
     const isVid = file.type.startsWith("video/");
     if (isVideo) {
       if (!isImg && !isVid) {
-        toast.error("Upload an image (image-to-video) or a video (video-to-video).");
+        toast.error("Upload an image or a video for Video mode.");
         return;
       }
     } else if (!isImg) {
@@ -273,17 +256,18 @@ export function AiStudioWorkspace({
 
   const runGenerate = async () => {
     const text = prompt.trim();
+
+    if (isGuest) {
+      goAuth({ prompt: text });
+      return;
+    }
+
     if (!text && !inputFile && !inputPreview) {
       toast.error("Add a prompt or upload media first.");
       return;
     }
     if (!text) {
       toast.error("Enter a short prompt describing what you want.");
-      return;
-    }
-
-    if (isGuest) {
-      goAuth({ prompt: text });
       return;
     }
 
@@ -324,7 +308,6 @@ export function AiStudioWorkspace({
     };
     setMessages((prev) => [...prev, userMsg, aiMsg]);
     setPrompt("");
-
     startGeneration(isVideo ? "video" : "image", "/studio");
 
     try {
@@ -350,8 +333,6 @@ export function AiStudioWorkspace({
         statusText: isVideo ? "Generating your video…" : "Generating your result…",
       });
 
-      // Image: standard | premium (schema: standard | pro | premium)
-      // Premium maps to "pro" to hit locked Premium models.
       const studioTier =
         intelligence === "premium" ? ("pro" as const) : ("standard" as const);
 
@@ -408,7 +389,8 @@ export function AiStudioWorkspace({
       endGeneration();
     } catch (err) {
       if (runId !== runIdRef.current) return;
-      const msg = err instanceof Error ? err.message : "Generation failed. Credits were not charged.";
+      const msg =
+        err instanceof Error ? err.message : "Generation failed. Credits were not charged.";
       updateAiMessage(aiId, {
         status: "error",
         statusText: "Something went wrong",
@@ -449,13 +431,9 @@ export function AiStudioWorkspace({
   }
 
   return (
-    <div
-      className="flex min-h-[100dvh] flex-col bg-[#0E0C0A] text-[#F5F1EC]"
-      data-studio-mode={mode}
-    >
+    <div className="flex min-h-[100dvh] flex-col bg-[#0E0C0A] text-[#F5F1EC]" data-studio-mode={mode}>
       <Header />
 
-      {/* Sticky mode bar */}
       <div className="sticky top-14 z-30 border-b border-white/10 bg-black/50 px-3 py-2.5 backdrop-blur-2xl sm:top-16">
         <div className="mx-auto flex w-full max-w-3xl items-center justify-between gap-2">
           <div className="min-w-0">
@@ -464,17 +442,17 @@ export function AiStudioWorkspace({
               <span className="font-medium text-white/50">· {isVideo ? "Video" : "Image"}</span>
             </p>
             {signedIn && (
-              <p className="text-[11px] text-white/40 tabular-nums">
+              <p className="text-[11px] tabular-nums text-white/40">
                 {isAdmin ? "∞" : profile?.credits ?? 0} credits
               </p>
             )}
           </div>
+          {/* Single Image | Video control — do not duplicate elsewhere */}
           <StudioModeSwitch mode={mode} onChange={onModeChange} />
         </div>
       </div>
 
       <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-4 px-3 py-4 pb-28 sm:px-4">
-        {/* Conversation */}
         {messages.length > 0 && (
           <div className="space-y-4">
             {messages.map((m) =>
@@ -507,9 +485,18 @@ export function AiStudioWorkspace({
                     {m.status === "completed" && m.resultUrl && (
                       <div className="overflow-hidden rounded-2xl border border-white/12 bg-black/40 shadow-lg">
                         {m.resultKind === "video" ? (
-                          <video src={m.resultUrl} className="max-h-[420px] w-full object-contain" controls playsInline />
+                          <video
+                            src={m.resultUrl}
+                            className="max-h-[420px] w-full object-contain"
+                            controls
+                            playsInline
+                          />
                         ) : (
-                          <img src={m.resultUrl} alt="Generated" className="max-h-[420px] w-full object-contain" />
+                          <img
+                            src={m.resultUrl}
+                            alt="Generated"
+                            className="max-h-[420px] w-full object-contain"
+                          />
                         )}
                         <div className="flex flex-wrap gap-2 border-t border-white/10 p-3">
                           <Button
@@ -538,7 +525,12 @@ export function AiStudioWorkspace({
                           >
                             <Save className="mr-1 h-3.5 w-3.5" /> Continue
                           </Button>
-                          <Button size="sm" variant="ghost" className="h-8" onClick={() => void runGenerate()}>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            className="h-8"
+                            onClick={() => void runGenerate()}
+                          >
                             <Sparkles className="mr-1 h-3.5 w-3.5" /> Generate again
                           </Button>
                         </div>
@@ -552,26 +544,29 @@ export function AiStudioWorkspace({
           </div>
         )}
 
-        {/* Upload canvas */}
-        <div
-          className={cn(
-            "relative flex aspect-[16/10] w-full flex-col items-center justify-center gap-3 overflow-hidden rounded-2xl border border-dashed transition",
-            "border-white/20 bg-white/[0.03]",
-          )}
-        >
+        <div className="relative flex aspect-[16/10] w-full flex-col items-center justify-center gap-3 overflow-hidden rounded-2xl border border-dashed border-white/20 bg-white/[0.03]">
           {inputPreview ? (
             <>
               {inputKind === "video" ? (
-                <video src={inputPreview} className="absolute inset-0 h-full w-full object-contain" controls muted />
+                <video
+                  src={inputPreview}
+                  className="absolute inset-0 h-full w-full object-contain"
+                  controls
+                  muted
+                />
               ) : (
-                <img src={inputPreview} alt="Upload preview" className="absolute inset-0 h-full w-full object-contain" />
+                <img
+                  src={inputPreview}
+                  alt="Upload preview"
+                  className="absolute inset-0 h-full w-full object-contain"
+                />
               )}
               <div className="absolute right-2 top-2 flex gap-1">
                 <Button
                   size="sm"
                   variant="secondary"
                   className="h-8 bg-black/60 text-white hover:bg-black/80"
-                  onClick={() => fileRef.current?.click()}
+                  onClick={requestUpload}
                   disabled={generating}
                 >
                   Replace
@@ -590,7 +585,7 @@ export function AiStudioWorkspace({
           ) : (
             <button
               type="button"
-              onClick={() => fileRef.current?.click()}
+              onClick={requestUpload}
               className="flex flex-col items-center gap-3 px-4 py-8"
               disabled={generating}
             >
@@ -606,9 +601,9 @@ export function AiStudioWorkspace({
                 </p>
                 <p className="mt-1 text-xs text-white/45">
                   {isGuest
-                    ? `Sign in to generate · ${isVideo ? "PNG, JPG, MP4" : "PNG, JPG, WEBP"}`
+                    ? "Sign in to upload and generate"
                     : isVideo
-                      ? "Image-to-video or video-to-video · PNG, JPG, MP4"
+                      ? "PNG, JPG, MP4"
                       : "PNG, JPG, WEBP"}
                 </p>
               </div>
@@ -623,14 +618,17 @@ export function AiStudioWorkspace({
           />
         </div>
 
-        {/* Prompt composer */}
         <div className="rounded-2xl border border-white/12 bg-black/40 p-3 shadow-lg backdrop-blur-xl">
           <div className="flex items-end gap-2">
             <button
               type="button"
               className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/15 bg-white/5 text-white/70 hover:bg-white/10"
               aria-label="Voice input"
-              onClick={() => toast.message("Microphone: use your keyboard for now, or enable browser speech if available.")}
+              onClick={() =>
+                isGuest
+                  ? goAuth()
+                  : toast.message("Type your prompt for now, or enable browser speech later.")
+              }
             >
               <Mic className="h-4 w-4" />
             </button>
@@ -646,7 +644,6 @@ export function AiStudioWorkspace({
             />
           </div>
 
-          {/* Suggested prompts */}
           <div className="mt-2 flex gap-2 overflow-x-auto pb-1">
             {suggestions.map((s) => (
               <button
@@ -663,7 +660,6 @@ export function AiStudioWorkspace({
 
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-2">
-              {/* Standard | Premium */}
               <div className="inline-flex rounded-full border border-white/12 bg-white/5 p-0.5 text-[11px] font-semibold">
                 {(["standard", "premium"] as const).map((t) => (
                   <button
@@ -680,7 +676,6 @@ export function AiStudioWorkspace({
                   </button>
                 ))}
               </div>
-              {/* Auto | Composer */}
               <div className="inline-flex rounded-full border border-white/12 bg-white/5 p-0.5 text-[11px] font-semibold">
                 {(["auto", "composer"] as const).map((w) => (
                   <button
@@ -715,14 +710,10 @@ export function AiStudioWorkspace({
                   ))}
                 </div>
               )}
-              <button
-                type="button"
-                className="inline-flex items-center gap-1 rounded-full border border-white/10 px-2 py-1 text-[10px] text-white/40"
-                title="Credits are calculated on the server from the selected mode."
-              >
+              <span className="inline-flex items-center gap-1 rounded-full border border-white/10 px-2 py-1 text-[10px] text-white/40">
                 <Info className="h-3 w-3" />
                 {!isVideo ? `~${imageCost} cr` : "Server quote"}
-              </button>
+              </span>
             </div>
 
             <div className="flex items-center gap-2">
@@ -754,30 +745,13 @@ export function AiStudioWorkspace({
           </div>
         </div>
 
-        {/* Mode chips */}
-        <div className="flex flex-wrap gap-2">
-          <span
-            className={cn(
-              "inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium",
-              !isVideo ? "border-white/20 bg-white/10 text-white" : "border-white/10 text-white/50",
-            )}
-          >
-            <ImageIcon className="h-3.5 w-3.5" /> Image
-          </span>
-          <span
-            className={cn(
-              "inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium",
-              isVideo ? "border-red-500/40 bg-red-500/15 text-red-200" : "border-white/10 text-white/50",
-            )}
-          >
-            <Video className="h-3.5 w-3.5" /> Video
-          </span>
-          {isVideo && !videoOk && signedIn && !isAdmin && (
-            <Link to="/pricing" className="text-xs font-medium text-[#FF6A1A] underline">
+        {isVideo && !videoOk && signedIn && !isAdmin && (
+          <p className="text-center text-xs">
+            <Link to="/pricing" className="font-medium text-[#FF6A1A] underline">
               Upgrade for video generation
             </Link>
-          )}
-        </div>
+          </p>
+        )}
 
         <p className="text-center text-[11px] leading-snug text-white/40">
           Motion2Ai can do mistakes. Please double-check responses.
@@ -785,42 +759,26 @@ export function AiStudioWorkspace({
 
         {showAds && (
           <div className="pt-1">
-            <div className="mb-1 text-[10px] font-medium uppercase tracking-wider text-white/30">Ads</div>
+            <div className="mb-1 text-[10px] font-medium uppercase tracking-wider text-white/30">
+              Ads
+            </div>
             <AdsterraResponsiveBanner placement="studio-guest-bottom" />
           </div>
         )}
 
-        {/* Compact inspiration strip */}
-        <div className="space-y-2">
-          <p className="text-[11px] font-medium uppercase tracking-wider text-white/35">Try these</p>
-          <div className="flex gap-2 overflow-x-auto pb-1">
-            {suggestions.slice(0, 4).map((s) => (
-              <button
-                key={`insp-${s}`}
-                type="button"
-                onClick={() => setPrompt(s)}
-                className="min-w-[140px] shrink-0 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-left text-[11px] text-white/70 hover:bg-white/[0.08]"
-              >
-                {s}
-              </button>
-            ))}
-          </div>
-        </div>
-
         {isGuest && (
           <p className="text-center text-xs text-white/40">
             Already have an account?{" "}
-            <Link
-              to="/auth"
-              search={{ mode: "signin", redirect: "/editor" }}
+            <button
+              type="button"
               className="font-semibold text-[#FF6A1A] hover:underline"
+              onClick={() => goAuth()}
             >
               Sign in
-            </Link>
+            </button>
           </p>
         )}
 
-        {/* Primary nav reminder — Pricing + Profile remain existing routes */}
         <div className="flex flex-wrap items-center justify-center gap-3 text-xs text-white/40">
           <Link to="/pricing" className="hover:text-white/70">
             Pricing
