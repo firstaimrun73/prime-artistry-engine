@@ -130,7 +130,15 @@ export function ImageEditor({ bootstrap }: ImageEditorProps) {
     };
   }, [state, stages.length]);
 
-  if (!profile) return null;
+  // CRITICAL: never return null — blank page for signed-in users while profile loads
+  if (!profile) {
+    return (
+      <div className="flex min-h-[50vh] flex-col items-center justify-center gap-3 px-4">
+        <div className="h-8 w-8 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+        <p className="text-sm text-muted-foreground">Loading your Studio…</p>
+      </div>
+    );
+  }
 
   const hasImage = !!inputPreview || !!inputFile;
   const qualityForQuote = imageQuality === "hd" ? "hd" : "sd";

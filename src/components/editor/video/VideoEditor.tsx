@@ -87,8 +87,8 @@ export function VideoEditor({ bootstrap }: VideoEditorProps) {
     if (adminNow || !profile) return;
     try {
       if (sessionStorage.getItem(LOW_CREDIT_TOAST_KEY) === "1") return;
-      if (creditsNow <= 0) toast.error("🚨 No credits left. Upgrade now.");
-      else if (creditsNow < 30) toast.warning(`⚠️ Low credits: ${creditsNow} remaining`);
+      if (creditsNow <= 0) toast.error("No credits left. Upgrade now.");
+      else if (creditsNow < 30) toast.warning(`Low credits: ${creditsNow} remaining`);
       else return;
       sessionStorage.setItem(LOW_CREDIT_TOAST_KEY, "1");
     } catch {
@@ -118,7 +118,15 @@ export function VideoEditor({ bootstrap }: VideoEditorProps) {
     };
   }, [state, stages.length]);
 
-  if (!profile) return null;
+  // CRITICAL: never return null — blank page while profile loads
+  if (!profile) {
+    return (
+      <div className="flex min-h-[50vh] flex-col items-center justify-center gap-3 px-4">
+        <div className="h-8 w-8 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+        <p className="text-sm text-muted-foreground">Loading your Studio…</p>
+      </div>
+    );
+  }
 
   const plan = getPlan(profile.plan);
   const isVideoEnhance = inputKind === "video" && !!inputFile;
@@ -151,7 +159,7 @@ export function VideoEditor({ bootstrap }: VideoEditorProps) {
     setInputPreview(URL.createObjectURL(first));
     setInputFile(first);
     setInputKind("video");
-    toast.success("📁 Upload complete!");
+    toast.success("Upload complete");
   };
 
   const runGenerate = async () => {
@@ -173,15 +181,15 @@ export function VideoEditor({ bootstrap }: VideoEditorProps) {
     if (runId !== runIdRef.current) return;
 
     setState("loading");
-    toast("🎬 Generating your video...");
+    toast("Generating your video...");
     startGeneration("video", "/editor");
     const progressTimers = [
       setTimeout(() => {
-        if (runId === runIdRef.current) toast("⏳ Still working — high quality takes a moment...");
+        if (runId === runIdRef.current) toast("Still working — high quality takes a moment...");
       }, 30_000),
       setTimeout(() => {
         if (runId === runIdRef.current)
-          toast("🔁 Taking longer than usual — retrying automatically...");
+          toast("Taking longer than usual — please wait...");
       }, 75_000),
     ];
     try {
@@ -219,21 +227,19 @@ export function VideoEditor({ bootstrap }: VideoEditorProps) {
       setOutput(res.outputUrl);
       setState("success");
       await refreshProfile();
-      toast.success("✅ Video ready!");
+      toast.success("Video ready");
       endGeneration();
     } catch (err) {
       if (runId !== runIdRef.current) return;
       setState("idle");
       endGeneration();
       toast.error(
-        err instanceof Error ? `❌ ${err.message}` : "❌ Failed. Credits not charged.",
+        err instanceof Error ? err.message : "Failed. Credits not charged.",
       );
     } finally {
       progressTimers.forEach(clearTimeout);
     }
   };
-
-  /* Phase 2: Stop / Cancel removed — job runs to completion or fails with refund. */
 
   const handleClear = () => {
     runIdRef.current++;
@@ -254,7 +260,7 @@ export function VideoEditor({ bootstrap }: VideoEditorProps) {
     try {
       await triggerBrowserDownload(output, `motio2edit-${Date.now()}.mp4`);
       setDownloaded(true);
-      toast.success("⬇️ Download started!");
+      toast.success("Download started");
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Download failed.");
     }
@@ -274,7 +280,6 @@ export function VideoEditor({ bootstrap }: VideoEditorProps) {
     }
   };
 
-  // Image-only props required by shared panels — fixed no-ops
   const noopAspect = "1:1" as AspectRatio;
   const noopSetAspect = () => {};
   const noopQuality = "hd" as const;
