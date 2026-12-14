@@ -1,4 +1,4 @@
-    import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
@@ -22,12 +22,18 @@ import {
 import { useI18n } from "@/lib/i18n";
 import { Check, Crown } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { pageHead } from "@/lib/seo";
 
 export const Route = createFileRoute("/pricing")({
+  head: () =>
+    pageHead({
+      title: "Pricing — Motio2edit",
+      description: "Simple Motio2edit plans. Monthly or yearly. Credits for AI photo and video editing.",
+      path: "/pricing",
+    }),
   component: PricingPage,
 });
 
-/** Pricing-page copy. Edit the wording here. */
 const PLAN_COPY: Record<string, string[]> = {
   starter: [
     "Better AI intelligence",
