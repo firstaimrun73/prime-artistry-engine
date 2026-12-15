@@ -1,4 +1,4 @@
-    import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
@@ -27,23 +27,29 @@ export const Route = createFileRoute("/pricing")({
   component: PricingPage,
 });
 
-/** Pricing-page copy. Edit the wording here. */
+/** Customer-facing benefits — no internal credit math. */
 const PLAN_COPY: Record<string, string[]> = {
   starter: [
-    "Better AI intelligence",
-    "Greater prompt understanding",
-    "Faster generation — up to 60s limit",
+    "5 Standard video generations / month",
+    "150+ Standard image generations / month",
+    "Standard models only",
+  ],
+  plus: [
+    "12 Standard video generations / month",
+    "400 Standard image generations / month",
+    "Standard models only",
   ],
   pro: [
-    "Top-tier modes accessible",
-    "Up to High Definition video generation",
-    "Prompt adherence up to 10,000 tokens",
+    "35 Standard video generations / month",
+    "2,000+ Standard image generations / month",
+    "Standard models only — Premium locked",
+    "Priority queue where available",
   ],
-  ultra: [
-    "Everything in Pro",
-    "Ultra-high visuals with maximum detail",
-    "Highest generation limits & priority processing",
-    "Maximum prompt adherence",
+  premium_studio: [
+    "Premium generation mode unlocked",
+    "Premium image & video models where supported",
+    "Advanced reference editing",
+    "Priority processing · all Standard benefits",
   ],
 };
 
@@ -102,7 +108,7 @@ function PricingPage() {
             {t("pricing.title") || "Pricing"}
           </h1>
           <p className="mx-auto mt-1.5 max-w-lg text-sm text-muted-foreground sm:mt-2">
-            Simple plans. Monthly or yearly.
+            Standard plans for volume. Premium Studio unlocks Premium generation.
           </p>
         </div>
 
@@ -163,7 +169,7 @@ function PricingPage() {
           ))}
         </div>
 
-        <div className="mt-6 grid grid-cols-1 gap-3 sm:mt-8 sm:gap-4 md:grid-cols-3 md:items-stretch md:gap-5">
+        <div className="mt-6 grid grid-cols-1 gap-3 sm:mt-8 sm:gap-4 sm:grid-cols-2 lg:grid-cols-4 md:items-stretch">
           {visiblePlans.map((plan) => {
             const isRecommended = plan.id === PRICING_POPULAR_PLAN_ID;
             const isCurrent = profile?.plan === plan.id;
@@ -185,7 +191,7 @@ function PricingPage() {
               periodLabel = "/ month";
             }
 
-            const bullets = PLAN_COPY[plan.id] ?? [];
+            const bullets = PLAN_COPY[plan.id] ?? plan.features;
 
             return (
               <div
@@ -207,12 +213,12 @@ function PricingPage() {
                 </div>
 
                 <p className="mt-3 flex items-baseline gap-1">
-                  <span className="text-4xl font-extrabold tracking-tight">{priceLabel}</span>
+                  <span className="text-3xl font-extrabold tracking-tight sm:text-4xl">{priceLabel}</span>
                   <span className="text-sm text-muted-foreground">{periodLabel}</span>
                 </p>
 
-                <p className="mt-1 text-sm font-semibold text-primary">
-                  Up to {plan.credits.toLocaleString()} credits
+                <p className="mt-1 text-xs font-medium text-muted-foreground">
+                  {plan.modelTier === "standard" ? "Standard access" : "Premium unlocked"}
                 </p>
 
                 <ul className="mt-4 flex-1 space-y-2.5 border-t border-border pt-4">

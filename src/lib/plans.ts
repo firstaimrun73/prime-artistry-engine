@@ -42,7 +42,8 @@ export type PlanId =
   | "studio"
   | "business"
   | "starter"
-  | "ultra";
+  | "ultra"
+  | "premium_studio";
 
 export type ModelTier = "standard" | "premium" | "ultra";
 export type BillingInterval = "month" | "year";
@@ -61,10 +62,18 @@ export const CREDIT_COST = {
   video_enhance: 200,
 } as const;
 
+/** Authoritative Standard path costs used for plan packaging (see image/standard/credits.ts). */
+export const PLAN_PACKAGING = {
+  /** Text→Image SD credits */
+  imageT2iSd: 10,
+  /** Typical 5s Standard video reservation */
+  videoStandard5s: 150,
+} as const;
+
 export const ESTIMATE_ASSUMPTIONS = {
-  imageCredits: CREDIT_COST.image,
-  imageLabel: "standard image",
-  videoCredits: CREDIT_COST.video,
+  imageCredits: PLAN_PACKAGING.imageT2iSd,
+  imageLabel: "standard text-to-image",
+  videoCredits: PLAN_PACKAGING.videoStandard5s,
   videoLabel: "5s Standard SD video",
   musicCredits: CREDIT_COST.music_lite,
   musicLabel: "instrumental track",
@@ -96,7 +105,11 @@ export function creditsLabel(credits: number): string {
 }
 
 export function estimatedStandardImages(credits: number): number {
-  return Math.floor(credits / STANDARD_IMAGE_CREDIT_COST);
+  return Math.floor(credits / PLAN_PACKAGING.imageT2iSd);
+}
+
+export function estimatedStandardVideos(credits: number): number {
+  return Math.floor(credits / PLAN_PACKAGING.videoStandard5s);
 }
 
 export function estimatedGenerations(credits: number) {
@@ -122,6 +135,9 @@ export type Plan = {
   features: string[];
   positioning: string;
   publicOffer: boolean;
+  /** Marketing allocation — enforcement is still credit-based on the server. */
+  monthlyImageGenerations?: number;
+  monthlyVideoGenerations?: number;
 };
 
 export const MUSIC_STUDIO_MODE_LABELS = [
@@ -133,7 +149,16 @@ export const MUSIC_STUDIO_MODE_LABELS = [
   "Video music",
 ] as const;
 
-/** Unique feature lists per plan — no repeated boilerplate; no per-credit cost text. */
+/**
+ * Credit pool formula (server-authoritative, no parallel quota table):
+ *   credits ≈ videoCount * 150 + imageCount * 10  (T2I SD)
+ * Mixed use shares one balance; heavier I2I (25–30 cr) reduces count.
+ *
+ * COGS note (approx provider $):
+ * - H3 Max 480p 5s ≈ $0.15; Turbo ≈ $0.125
+ * - Flux Klein T2I is low single-cent to low tens of cents class
+ * - Pro at 2,000 T2I + 35 video is aggressive on margin — monitor actual COGS
+ */
 export const PLANS: Plan[] = [
   {
     id: "free",
@@ -146,13 +171,34 @@ export const PLANS: Plan[] = [
     price: { USD: 0, EUR: 0, INR: 0 },
     priceAnnualUSD: 0,
     publicOffer: false,
-    positioning: "Start with Standard AI.",
+    positioning: "Try Standard AI Studio.",
     features: [`${FREE_SIGNUP_CREDITS} starter credits`, "Standard image tools"],
   },
   {
     id: "starter",
     name: "Starter",
-    credits: 1000,
+    credits: 5 * PLAN_PACKAGING.videoStandard5s + 150 * PLAN_PACKAGING.imageT2iSd, // 2250
+    video: true,
+    priority: false,
+    bestQuality: false,
+    modelTier: "standard",
+    price: { USD: 4.99, EUR: 4.59, INR: 399 },
+    priceAnnualUSD: 49.9,
+    publicOffer: true,
+    monthlyImageGenerations: 150,
+    monthlyVideoGenerations: 5,
+    positioning: "Standard mode only — everyday image & short video.",
+    features: [
+      "5 Standard video generations / month",
+      "150+ Standard image generations / month",
+      "Standard models only",
+      "Watermark-free exports",
+    ],
+  },
+  {
+    id: "plus",
+    name: "Plus",
+    credits: 12 * PLAN_PACKAGING.videoStandard5s + 400 * PLAN_PACKAGING.imageT2iSd, // 5800
     video: true,
     priority: false,
     bestQuality: false,
@@ -160,61 +206,61 @@ export const PLANS: Plan[] = [
     price: { USD: 9.99, EUR: 9.19, INR: 849 },
     priceAnnualUSD: 99.9,
     publicOffer: true,
-    positioning: "Standard mode · solid Prompt Adherence for everyday edits.",
+    monthlyImageGenerations: 400,
+    monthlyVideoGenerations: 12,
+    positioning: "More Standard capacity for regular creators.",
     features: [
-      "1,000 credits / month (~40 standard images)",
-      "Prompt Adherence — follows your instructions and subject details",
-      "Up to 5 reference images per generation (base + refs)",
-      "Standard image quality · edit & generate",
-      "Circle 2edit — Remove · Maluto AI (basic restore)",
-      "Video Studio — up to 5s SD · Music — instrumental",
+      "12 Standard video generations / month",
+      "400 Standard image generations / month",
+      "Standard models only",
       "Watermark-free exports",
     ],
   },
   {
     id: "pro",
     name: "Pro",
-    credits: 2500,
+    credits: 35 * PLAN_PACKAGING.videoStandard5s + 2000 * PLAN_PACKAGING.imageT2iSd, // 25250
+    video: true,
+    priority: true,
+    bestQuality: false,
+    modelTier: "standard",
+    price: { USD: 24.99, EUR: 22.99, INR: 2099 },
+    priceAnnualUSD: 249.9,
+    publicOffer: true,
+    monthlyImageGenerations: 2000,
+    monthlyVideoGenerations: 35,
+    positioning: "High-volume Standard generation — Premium still locked.",
+    features: [
+      "35 Standard video generations / month",
+      "2,000+ Standard image generations / month",
+      "Standard models only — Premium locked",
+      "Priority queue where available",
+      "Watermark-free exports",
+    ],
+  },
+  {
+    id: "premium_studio",
+    name: "Premium Studio",
+    credits: 20000,
     video: true,
     priority: true,
     bestQuality: true,
     modelTier: "premium",
-    price: { USD: 24.99, EUR: 22.99, INR: 2099 },
-    priceAnnualUSD: 249.9,
+    price: { USD: 110, EUR: 101.99, INR: 9999 },
+    priceAnnualUSD: 1100,
     publicOffer: true,
-    positioning: "Premium mode · stronger Prompt Adherence + multi-reference control.",
+    monthlyImageGenerations: 1500,
+    monthlyVideoGenerations: 40,
+    positioning: "Unlocks Premium generation modes and higher-quality models.",
     features: [
-      "2,500 credits / month (~100 standard images)",
-      "Prompt Adherence — tighter instruction following & character consistency",
-      "Up to 10 reference images per generation",
-      "Premium image quality · Maluto AI restoration",
-      "Circle 2edit — Remove & Add",
-      "Video up to 10s HD · Music Song · BGM · Voiceover",
-      "Priority processing · watermark-free exports",
+      "Premium generation mode unlocked",
+      "Premium image models & advanced reference editing",
+      "Premium video models where supported",
+      "Higher-quality options & priority processing",
+      "All Standard benefits included",
     ],
   },
-  {
-    id: "ultra",
-    name: "Ultra AI",
-    credits: 8000,
-    video: true,
-    priority: true,
-    bestQuality: true,
-    modelTier: "ultra",
-    price: { USD: 89.99, EUR: 82.99, INR: 7499 },
-    priceAnnualUSD: 899.9,
-    publicOffer: true,
-    positioning: "Ultra AI mode · maximum Prompt Adherence and model quality.",
-    features: [
-      "8,000 credits / month (~320 standard images)",
-      "Prompt Adherence — highest fidelity to prompts & references",
-      "Up to 10 reference images · best detail preservation",
-      "Ultra AI image models & enhance · top Maluto AI restore",
-      "Circle 2edit — full Remove & Add",
-      "Video up to 15s · Premium Music Song · SFX · Video music",
-      "Priority processing · watermark-free exports",
-    ],
-  },
+  // Legacy / compatibility (not on public pricing grid)
   {
     id: "lite",
     name: "Lite",
@@ -230,27 +276,13 @@ export const PLANS: Plan[] = [
     features: ["Legacy plan"],
   },
   {
-    id: "plus",
-    name: "Plus",
-    credits: 800,
-    video: true,
-    priority: false,
-    bestQuality: false,
-    modelTier: "standard",
-    price: { USD: 9.99, EUR: 9.19, INR: 899 },
-    priceAnnualUSD: 0,
-    publicOffer: false,
-    positioning: "Legacy Plus plan.",
-    features: ["Legacy plan"],
-  },
-  {
     id: "studio",
     name: "AI Studio",
     credits: 5000,
     video: true,
     priority: true,
     bestQuality: true,
-    modelTier: "ultra",
+    modelTier: "premium",
     price: { USD: 55, EUR: 50.99, INR: 4999 },
     priceAnnualUSD: 0,
     publicOffer: false,
@@ -264,39 +296,64 @@ export const PLANS: Plan[] = [
     video: true,
     priority: true,
     bestQuality: true,
-    modelTier: "ultra",
+    modelTier: "premium",
     price: { USD: 110, EUR: 101.99, INR: 9999 },
     priceAnnualUSD: 0,
     publicOffer: false,
-    positioning: "Legacy Master Studio plan.",
+    positioning: "Legacy Master Studio — treated like Premium access.",
+    features: ["Legacy plan"],
+  },
+  {
+    id: "ultra",
+    name: "Ultra AI",
+    credits: 8000,
+    video: true,
+    priority: true,
+    bestQuality: true,
+    modelTier: "ultra",
+    price: { USD: 89.99, EUR: 82.99, INR: 7499 },
+    priceAnnualUSD: 0,
+    publicOffer: false,
+    positioning: "Legacy Ultra — maps to highest tier.",
     features: ["Legacy plan"],
   },
 ];
 
-export const PRICING_SHOW_PLAN_IDS: PlanId[] = ["starter", "pro", "ultra"];
-export const PRICING_POPULAR_PLAN_ID: PlanId = "pro";
-export type PurchasablePlanId = "starter" | "pro" | "ultra";
+export const PRICING_SHOW_PLAN_IDS: PlanId[] = [
+  "starter",
+  "plus",
+  "pro",
+  "premium_studio",
+];
+export const PRICING_POPULAR_PLAN_ID: PlanId = "plus";
+export type PurchasablePlanId = "starter" | "plus" | "pro" | "premium_studio";
 
 export const PLAN_CREDITS: Record<PlanId, number> = {
   free: FREE_SIGNUP_CREDITS,
-  starter: 1000,
-  pro: 2500,
-  ultra: 8000,
+  starter: 5 * PLAN_PACKAGING.videoStandard5s + 150 * PLAN_PACKAGING.imageT2iSd,
+  plus: 12 * PLAN_PACKAGING.videoStandard5s + 400 * PLAN_PACKAGING.imageT2iSd,
+  pro: 35 * PLAN_PACKAGING.videoStandard5s + 2000 * PLAN_PACKAGING.imageT2iSd,
+  premium_studio: 20000,
   lite: 350,
-  plus: 800,
   studio: 5000,
   business: 10000,
+  ultra: 8000,
 };
 
+/**
+ * Premium generation is LOCKED on Starter, Plus, and Pro.
+ * Only premium_studio (and legacy studio/business/ultra) unlock Premium+.
+ */
 export const PLAN_MODEL_TIER: Record<PlanId, ModelTier> = {
   free: "standard",
   starter: "standard",
-  lite: "standard",
   plus: "standard",
-  pro: "premium",
+  pro: "standard",
+  lite: "standard",
+  premium_studio: "premium",
+  studio: "premium",
+  business: "premium",
   ultra: "ultra",
-  studio: "ultra",
-  business: "ultra",
 };
 
 export function getModelTier(plan: PlanId | null | undefined): ModelTier {
@@ -310,6 +367,10 @@ export function canAccessModelTier(
 ): boolean {
   const rank: Record<ModelTier, number> = { standard: 0, premium: 1, ultra: 2 };
   return rank[getModelTier(userPlan)] >= rank[required];
+}
+
+export function planHasPremiumAccess(plan: PlanId | null | undefined): boolean {
+  return canAccessModelTier(plan, "premium");
 }
 
 export function getPlan(id: PlanId): Plan {
@@ -326,19 +387,21 @@ export const DISPLAY_CURRENCIES: DisplayCurrency[] = ["USD", "EUR", "INR"];
 
 export const DISPLAY_PRICES: Record<PlanId, Record<DisplayCurrency, number>> = {
   free: { USD: 0, EUR: 0, INR: 0 },
-  starter: { USD: 9.99, EUR: 9.19, INR: 849 },
+  starter: { USD: 4.99, EUR: 4.59, INR: 399 },
+  plus: { USD: 9.99, EUR: 9.19, INR: 849 },
   pro: { USD: 24.99, EUR: 22.99, INR: 2099 },
-  ultra: { USD: 89.99, EUR: 82.99, INR: 7499 },
+  premium_studio: { USD: 110, EUR: 101.99, INR: 9999 },
   lite: { USD: 4.99, EUR: 4.59, INR: 449 },
-  plus: { USD: 9.99, EUR: 9.19, INR: 899 },
   studio: { USD: 55, EUR: 50.99, INR: 4999 },
   business: { USD: 110, EUR: 101.99, INR: 9999 },
+  ultra: { USD: 89.99, EUR: 82.99, INR: 7499 },
 };
 
 export const DISPLAY_ANNUAL_PRICES_USD: Record<PurchasablePlanId, number> = {
-  starter: 99.9,
+  starter: 49.9,
+  plus: 99.9,
   pro: 249.9,
-  ultra: 899.9,
+  premium_studio: 1100,
 };
 
 export function annualSavingsMonths(): number {
