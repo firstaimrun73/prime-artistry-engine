@@ -1,3 +1,4 @@
+     
 /**
  * Motio2edit AI Studio — guests + signed-in. generateMedia backend.
  * Theme-aware (light/dark), agent-style replies, multi-ref UI, compact prompt bar.
@@ -16,7 +17,6 @@ import {
   Maximize2,
   Settings2,
   Mic,
-  Languages,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -176,7 +176,9 @@ export function AiStudioWorkspace({
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
   const [aspect, setAspect] = useState<string>("auto");
   const [quality, setQuality] = useState<"sd" | "hd">("sd");
+
   const fileRef = useRef<HTMLInputElement>(null);
+  const promptRef = useRef<HTMLTextAreaElement>(null);
   const runIdRef = useRef(0);
   const listRef = useRef<HTMLDivElement>(null);
 
@@ -226,6 +228,25 @@ export function AiStudioWorkspace({
   useEffect(() => {
     listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: "smooth" });
   }, [messages]);
+
+  // Resize the prompt smoothly: two rows when active, up to six rows maximum.
+  useEffect(() => {
+    const el = promptRef.current;
+    if (!el) return;
+
+    el.style.height = "auto";
+
+    const lineHeight = 20;
+    const maxHeight = lineHeight * 6 + 16;
+    const minHeight = composing ? lineHeight * 2 + 16 : 40;
+    const nextHeight = Math.min(
+      Math.max(el.scrollHeight, minHeight),
+      maxHeight,
+    );
+
+    el.style.height = `${nextHeight}px`;
+    el.style.overflowY = el.scrollHeight > maxHeight ? "auto" : "hidden";
+  }, [prompt, composing]);
 
   const clearRefs = () => {
     refs.forEach((r) => {
@@ -298,6 +319,7 @@ export function AiStudioWorkspace({
       };
       const aiMsg: StudioMessage = {
         id: uid(),
+
         role: "ai",
         status: "reply",
         replyText: agent,
@@ -518,6 +540,32 @@ export function AiStudioWorkspace({
     ? "border-white/15 bg-white/5 text-white/80"
     : "border-border bg-secondary text-foreground";
 
+  const handleVoiceInput = () => {
+    try {
+      const SR =
+        (window as any).SpeechRecognition ||
+        (window as any).webkitSpeechRecognition;
+
+      if (!SR) {
+        toast.error("Voice input is not supported on this browser.");
+        return;
+      }
+
+      const rec = new SR();
+      rec.lang = document.documentElement.lang || "en-US";
+      rec.interimResults = false;
+      rec.onresult = (ev: any) => {
+        const said = ev.results?.[0]?.[0]?.transcript || "";
+        if (said) setPrompt((p) => (p ? p + " " + said : said));
+      };
+      rec.onerror = () => toast.error("Could not capture voice.");
+      rec.start();
+      toast.message("Listening…");
+    } catch {
+      toast.error("Voice input unavailable.");
+    }
+  };
+
   return (
     <div className={cn("flex h-[100dvh] max-h-[100dvh] flex-col overflow-hidden", shellBg)}>
       <Header />
@@ -583,6 +631,18 @@ export function AiStudioWorkspace({
           >
             <Settings2 className="h-3 w-3" />
             Composer
+          </button>
+
+          <button
+            type="button"
+            onClick={handleVoiceInput}
+            className={cn(
+              "ml-auto inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border transition",
+              uploadBtn,
+            )}
+            aria-label="Voice input"
+          >
+            <Mic className="h-4 w-4" />
           </button>
         </div>
 
@@ -804,11 +864,25 @@ export function AiStudioWorkspace({
             </div>
           )}
 
+          {/* Two-state responsive prompt bar */}
           <div
+            data-expanded={composing}
+            data-mode={isVideo ? "video" : "image"}
+            style={{
+              "--accent": isVideo ? "#e5322d" : "#FF6A1A",
+              gridTemplateAreas: composing
+                ? '"input input" "upload generate"'
+                : '"upload input generate"',
+              gridTemplateColumns: composing
+                ? "auto minmax(0, 1fr)"
+                : "auto minmax(0, 1fr) auto",
+              gridTemplateRows: composing ? "auto auto" : "auto",
+            } as React.CSSProperties}
             className={cn(
-              "flex items-end gap-1.5 rounded-2xl border p-1.5 transition-all duration-200",
-              inputCls,
-              promptFocused && "ring-1 ring-[#FF6A1A]/40",
+              "grid min-w-0 items-center gap-1.5 rounded-2xl border p-1.5 transition-all duration-[180ms] ease-in-out focus-within:ring-1 focus-within:ring-[var(--accent)]",
+              isDark
+                ? "border-white/12 bg-white/[0.06] text-white"
+                : "border-border bg-secondary/50 text-foreground",
             )}
           >
             <input
@@ -819,30 +893,35 @@ export function AiStudioWorkspace({
               className="hidden"
               onChange={(e) => onPickFiles(e.target.files)}
             />
-            <button
-              type="button"
-              onClick={() => fileRef.current?.click()}
-              className={cn(
-                "inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border transition",
-                uploadBtn,
-              )}
-              aria-label="Upload image or video"
-            >
-              <Upload className="h-4.5 w-4.5" />
-            </button>
 
             <textarea
+              ref={promptRef}
               value={prompt}
               onChange={(e) => setPrompt(e.target.value)}
               onFocus={() => setPromptFocused(true)}
-              onBlur={() => { window.setTimeout(() => { if (!prompt.trim()) setPromptFocused(false); }, 280); }}
-              rows={promptFocused && prompt.length > 48 ? 2 : 1}
+              onBlur={() => {
+                if (!prompt.trim()) setPromptFocused(false);
+              }}
+              rows={composing ? 2 : 1}
               placeholder={
                 isVideo
                   ? "Describe the video you want…"
                   : "Describe the image or edit you want…"
               }
-              className="max-h-28 min-h-[40px] flex-1 resize-none bg-transparent px-2 py-2 text-sm outline-none"
+              style={{
+                gridArea: "input",
+                maxHeight: "136px",
+              }}
+              className={cn(
+                "w-full min-w-0 resize-none bg-transparent px-2 py-2 text-sm leading-5 outline-none",
+                "min-h-[40px] max-h-[136px] overflow-y-auto",
+                composing
+                  ? "whitespace-pre-wrap"
+                  : "whitespace-nowrap text-ellipsis overflow-hidden",
+                isDark
+                  ? "placeholder:text-white/35"
+                  : "placeholder:text-muted-foreground",
+              )}
               onKeyDown={(e) => {
                 if (e.key === "Enter" && !e.shiftKey) {
                   e.preventDefault();
@@ -851,64 +930,31 @@ export function AiStudioWorkspace({
               }}
             />
 
+            <button
+              type="button"
+              style={{ gridArea: "upload" }}
+              onClick={() => fileRef.current?.click()}
+              className={cn(
+                "inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border transition",
+                uploadBtn,
+              )}
+              aria-label="Upload image or video"
+            >
+              <Upload className="h-4.5 w-4.5" />
+            </button>
 
             <button
               type="button"
-              onClick={() => {
-                try {
-                  const SR = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
-                  if (!SR) {
-                    toast.error("Voice input is not supported on this browser.");
-                    return;
-                  }
-                  const rec = new SR();
-                  rec.lang = document.documentElement.lang || "en-US";
-                  rec.interimResults = false;
-                  rec.onresult = (ev: any) => {
-                    const said = ev.results?.[0]?.[0]?.transcript || "";
-                    if (said) setPrompt((p) => (p ? p + " " + said : said));
-                  };
-                  rec.onerror = () => toast.error("Could not capture voice.");
-                  rec.start();
-                  toast.message("Listening…");
-                } catch {
-                  toast.error("Voice input unavailable.");
-                }
+              style={{
+                gridArea: "generate",
+                backgroundColor: "var(--accent)",
               }}
-              className={cn(
-                "inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border transition",
-                uploadBtn,
-              )}
-              aria-label="Voice input"
-            >
-              <Mic className="h-4 w-4" />
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                const next = prompt.trim();
-                if (!next) {
-                  toast.message("Type something first, then tap translate.");
-                  return;
-                }
-                const q = encodeURIComponent(next);
-                window.open(`https://translate.google.com/?sl=auto&tl=en&text=${q}&op=translate`, "_blank", "noopener,noreferrer");
-              }}
-              className={cn(
-                "inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border transition",
-                uploadBtn,
-              )}
-              aria-label="Translate prompt"
-            >
-              <Languages className="h-4 w-4" />
-            </button>
-            <button
-              type="button"
               disabled={generating}
               onClick={() => void runGenerate()}
+              aria-label="Generate"
               className={cn(
-                "inline-flex h-10 shrink-0 items-center justify-center gap-1 rounded-xl px-3 text-sm font-semibold text-white transition active:scale-[0.98] disabled:opacity-60",
-                isVideo ? "bg-rose-600" : "bg-[#FF6A1A]",
+                "inline-flex h-10 shrink-0 items-center justify-center gap-1 rounded-full text-sm font-semibold text-white transition active:scale-[0.98] disabled:opacity-60",
+                composing ? "px-4" : "w-10",
               )}
             >
               {generating ? (
@@ -916,9 +962,10 @@ export function AiStudioWorkspace({
               ) : (
                 <Sparkles className="h-4 w-4" />
               )}
-              <span>Generate</span>
+              {composing && <span>Generate</span>}
             </button>
           </div>
+
           <p className={cn("mt-1.5 text-[11px]", muted)}>
             {isVideo ? "Video uses more credits." : `Image ~${imageCost} credits.`} Signed-in
             required to generate.
