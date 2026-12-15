@@ -1,10 +1,10 @@
 /**
  * Unified Studio mode switch — Image | Video
- * Glassy, high-contrast, black & white base with accent on active.
- * Video active = crimson red as requested.
+ * Theme-aware (light/dark). Video active = crimson.
  */
 import { cn } from "@/lib/utils";
 import { Image as ImageIcon, Video } from "lucide-react";
+import { useTheme } from "@/lib/theme";
 
 export type StudioMode = "image" | "video";
 
@@ -21,14 +21,20 @@ export function StudioModeSwitch({
   className?: string;
 }) {
   const isVideo = mode === "video";
+  const { theme } = useTheme();
+  const isDark = theme === "dark";
 
   return (
     <div
       className={cn(
-        "inline-flex items-center rounded-full border p-1 text-xs font-semibold shadow-lg backdrop-blur-xl",
-        isVideo
-          ? "border-red-500/50 bg-black/40"
-          : "border-white/15 bg-black/40",
+        "inline-flex items-center rounded-full border p-1 text-xs font-semibold shadow-md backdrop-blur-xl",
+        isDark
+          ? isVideo
+            ? "border-red-500/50 bg-black/40"
+            : "border-white/15 bg-black/40"
+          : isVideo
+            ? "border-red-500/40 bg-secondary/80"
+            : "border-border bg-secondary/80",
         className,
       )}
       role="tablist"
@@ -42,8 +48,12 @@ export function StudioModeSwitch({
         className={cn(
           "inline-flex items-center gap-1.5 rounded-full px-4 py-2 transition-all duration-200",
           mode === "image"
-            ? "bg-white text-black shadow-md"
-            : "text-white/70 hover:text-white",
+            ? isDark
+              ? "bg-white text-black shadow-md"
+              : "bg-background text-foreground shadow-sm border border-border"
+            : isDark
+              ? "text-white/70 hover:text-white"
+              : "text-muted-foreground hover:text-foreground",
         )}
       >
         <ImageIcon className="h-3.5 w-3.5" />
@@ -58,7 +68,9 @@ export function StudioModeSwitch({
           "inline-flex items-center gap-1.5 rounded-full px-4 py-2 transition-all duration-200",
           mode === "video"
             ? "text-white shadow-md"
-            : "text-white/70 hover:text-white",
+            : isDark
+              ? "text-white/70 hover:text-white"
+              : "text-muted-foreground hover:text-foreground",
         )}
         style={mode === "video" ? { backgroundColor: CRIMSON } : undefined}
       >
