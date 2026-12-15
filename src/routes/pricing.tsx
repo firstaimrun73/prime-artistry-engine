@@ -27,29 +27,28 @@ export const Route = createFileRoute("/pricing")({
   component: PricingPage,
 });
 
-/** Customer-facing benefits — no internal credit math. */
+/** Customer-facing benefits — credits only, no internal cost jargon. */
 const PLAN_COPY: Record<string, string[]> = {
   starter: [
-    "5 Standard video generations / month",
-    "150+ Standard image generations / month",
+    "350 monthly credits",
+    "Standard image & short video",
     "Standard models only",
   ],
   plus: [
-    "12 Standard video generations / month",
-    "400 Standard image generations / month",
+    "800 monthly credits",
+    "Standard image & video",
     "Standard models only",
   ],
   pro: [
-    "35 Standard video generations / month",
-    "2,000+ Standard image generations / month",
+    "2,500 monthly credits",
     "Standard models only — Premium locked",
     "Priority queue where available",
   ],
   premium_studio: [
+    "10,000 monthly credits",
     "Premium generation mode unlocked",
     "Premium image & video models where supported",
-    "Advanced reference editing",
-    "Priority processing · all Standard benefits",
+    "Advanced reference editing · priority processing",
   ],
 };
 
