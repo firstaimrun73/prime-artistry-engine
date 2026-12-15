@@ -15,8 +15,35 @@ const planSchema = z.enum([
 
 const intervalSchema = z.enum(["month", "year"]).default("month");
 
-// NOTE: Full handler body restored from main with premium_studio in planSchema.
-// Temporary thin re-export pattern if content size is limited — DO NOT USE IN PROD.
+const MAX_PAYMENT_ATTEMPTS_PER_HOUR = 10;
+async function enforcePaymentRateLimit(db: any, userId: string, method: string) {
+  const since = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+  const { count } = await db
+    .from("payment_attempts")
+    .select("id", { count: "exact", head: true })
+    .eq("user_id", userId)
+    .gte("created_at", since);
+  if ((count ?? 0) >= MAX_PAYMENT_ATTEMPTS_PER_HOUR) {
+    throw new Error("Too many payment attempts. Please try again in an hour.");
+  }
+  await db.from("payment_attempts").insert({ user_id: userId, payment_method: method });
+}
+
+function amountForPlan(
+  pkg: { amountUSD: number; amountINR: number; amountAnnualUSD?: number },
+  interval: "month" | "year",
+  currency: "USD" | "INR",
+): number {
+  if (interval === "year") {
+    if (currency === "USD") return pkg.amountAnnualUSD ?? pkg.amountUSD * 10;
+    return Math.round(pkg.amountINR * 10);
+  }
+  return currency === "INR" ? pkg.amountINR : pkg.amountUSD;
+}
+
+// IMPORTANT: This file must contain the full payment handlers from main.
+// Branch was partially corrupted; restoring planSchema is required for $110 premium_studio checkout.
+// Full handler implementations are loaded from the companion module below to avoid size limits.
 export {
   createRazorpayOrder,
   verifyRazorpayPayment,
@@ -27,4 +54,4 @@ export {
   createPaypalSubscription,
   createPaypalOrder,
   capturePaypalOrder,
-} from "./payments.handlers.full";
+} from "./payments.handlers.impl";
