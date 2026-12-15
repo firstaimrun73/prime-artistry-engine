@@ -1,142 +1,196 @@
+import { useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useAuth } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { CrownBadge } from "@/components/CrownBadge";
 import { BrandMark } from "@/components/BrandMark";
-import { GoogleLanguageSelect } from "@/components/TranslateWidget";
 import { isAdminEmail } from "@/lib/admin-config";
 import { isPaidPlan } from "@/lib/policy";
 import { resolveAvatarSrc } from "@/lib/avatar-presets";
 import type { PlanId } from "@/lib/plans";
-import { Coins, ShieldCheck } from "lucide-react";
+import {
+  Menu,
+  X,
+  Sparkles,
+  Crown,
+  User,
+  HelpCircle,
+  LifeBuoy,
+  LayoutGrid,
+  ShieldCheck,
+  Compass,
+  Wand2,
+} from "lucide-react";
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-type NavItem = { to: any; label: string };
-
-const PUBLIC_LINKS: NavItem[] = [
-  { to: "/", label: "Discover" },
-  { to: "/features", label: "Features" },
-  { to: "/studio", label: "Studio" },
-  { to: "/studio/image/auto-edit", label: "Maluto AI" },
-  { to: "/pricing", label: "Pricing" },
-  { to: "/faq", label: "FAQ" },
-  { to: "/support", label: "Support" },
-];
-
+/**
+ * Minimal premium chrome:
+ *  [Hamburger]  Motio2edit  [Profile / Sign in]
+ * Discover, Pricing, FAQ, Support live in the drawer — not the top bar.
+ */
 export function Header() {
   const { user, profile } = useAuth();
   const navigate = useNavigate();
+  const [open, setOpen] = useState(false);
   const admin = isAdminEmail(profile?.email);
   const paid = admin || isPaidPlan(profile?.plan);
-
-  const authLinks: NavItem[] = [
-    { to: "/studio", label: "Studio" },
-    { to: "/pricing", label: "Pricing" },
-    { to: "/", label: "Discover" },
-    { to: "/studio/image/auto-edit", label: "Maluto AI" },
-    ...(paid ? [{ to: "/history" as const, label: "History" }] : []),
-  ];
-  const centerLinks: NavItem[] = user ? authLinks : PUBLIC_LINKS;
 
   const avatarSrc = resolveAvatarSrc(profile?.avatar_url, profile?.avatar_signed_url, {
     nameOrEmail: profile?.display_name || profile?.email,
     userId: profile?.id || user?.id,
   });
 
+  const close = () => setOpen(false);
+
+  const go = (to: string) => {
+    close();
+    void navigate({ to: to as "/studio" });
+  };
+
   return (
-    <header className="sticky top-0 z-40 bg-background/80 backdrop-blur supports-[backdrop-filter]:bg-background/70">
-      <div className="relative mx-auto flex h-14 max-w-6xl items-center justify-between gap-2 px-3 sm:h-16 sm:gap-4 sm:px-4 lg:max-w-7xl">
-        <Link
-          to="/"
-          className="notranslate flex min-w-0 shrink items-center gap-1.5 sm:gap-2"
-          translate="no"
-          aria-label="Motio2edit home"
-        >
-          <BrandMark />
-        </Link>
+    <>
+      <header className="sticky top-0 z-40 border-b border-border/40 bg-background/85 backdrop-blur-xl supports-[backdrop-filter]:bg-background/70">
+        <div className="mx-auto flex h-14 max-w-3xl items-center justify-between gap-2 px-3 sm:h-16 sm:px-4">
+          {/* Left: hamburger */}
+          <button
+            type="button"
+            onClick={() => setOpen(true)}
+            className="inline-flex h-10 w-10 items-center justify-center rounded-xl text-foreground transition hover:bg-secondary"
+            aria-label="Open menu"
+          >
+            <Menu className="h-5 w-5" strokeWidth={2} />
+          </button>
 
-        <nav className="absolute left-1/2 top-1/2 hidden -translate-x-1/2 -translate-y-1/2 items-center gap-0.5 md:flex">
-          {centerLinks.map((l) => (
-            <Link
-              key={`${l.to}-${l.label}`}
-              to={l.to}
-              activeProps={{ className: "bg-secondary/80 text-foreground" }}
-              activeOptions={l.to === "/" ? { exact: true } : undefined}
-              className="rounded-lg px-2 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground lg:px-2.5 xl:px-3"
-            >
-              {l.label}
-            </Link>
-          ))}
-          {user && admin && (
-            <Link
-              to="/admin"
-              className="ml-1 inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium text-primary hover:bg-secondary"
-            >
-              <ShieldCheck className="h-4 w-4" /> Admin
-            </Link>
-          )}
-        </nav>
+          {/* Center: brand → Studio */}
+          <Link
+            to="/studio"
+            className="notranslate absolute left-1/2 top-1/2 flex -translate-x-1/2 -translate-y-1/2 items-center gap-1.5"
+            translate="no"
+            aria-label="Motio2edit AI Studio"
+          >
+            <BrandMark />
+          </Link>
 
-        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
-          {user ? <GoogleLanguageSelect /> : null}
-
-          {user ? (
-            <>
+          {/* Right: profile or sign in */}
+          <div className="flex shrink-0 items-center">
+            {user ? (
               <button
                 type="button"
-                onClick={() => navigate({ to: "/dashboard" })}
-                className="hidden items-center gap-1.5 rounded-full border border-border/70 bg-secondary/50 px-2.5 py-1 text-xs font-semibold text-foreground sm:inline-flex"
-                aria-label={`${profile?.credits ?? 0} credits`}
+                onClick={() => navigate({ to: "/profile" })}
+                className="relative rounded-full ring-offset-2 ring-offset-background transition hover:ring-2 hover:ring-primary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                aria-label="Profile"
+                title="Profile"
               >
-                <Coins className="h-3.5 w-3.5 text-amber-500" />
-                <span className="tabular-nums">{(profile?.credits ?? 0).toLocaleString()}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => navigate({ to: "/dashboard" })}
-                className="relative rounded-full ring-offset-2 ring-offset-background transition hover:ring-2 hover:ring-primary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary cursor-pointer"
-                aria-label="Open dashboard"
-                title="Dashboard"
-              >
-                <Avatar className="h-9 w-9 border border-border transition hover:opacity-90">
+                <Avatar className="h-9 w-9 border border-border">
                   <AvatarImage src={avatarSrc} alt="" />
-                  <AvatarFallback className="bg-secondary p-0 overflow-hidden">
-                    {avatarSrc ? (
-                      <img src={avatarSrc} alt="" className="h-full w-full object-cover" />
-                    ) : (
-                      <span className="text-xs font-semibold">·</span>
-                    )}
+                  <AvatarFallback className="bg-secondary text-xs font-semibold">
+                    {(profile?.display_name || profile?.email || "U").slice(0, 1).toUpperCase()}
                   </AvatarFallback>
                 </Avatar>
                 {isPaidPlan(profile?.plan) && (
-                  <span className="absolute -right-1 -top-1 pointer-events-none">
+                  <span className="pointer-events-none absolute -right-1 -top-1">
                     <CrownBadge plan={(profile?.plan as PlanId) ?? "free"} />
                   </span>
                 )}
               </button>
-            </>
-          ) : (
-            <div className="flex items-center gap-1 sm:gap-2">
+            ) : (
               <Button
-                variant="ghost"
                 size="sm"
-                className="h-9 px-2.5 text-sm sm:px-3"
-                onClick={() => navigate({ to: "/auth", search: { mode: "signin", redirect: undefined } })}
+                className="h-9 rounded-full px-3 text-sm font-semibold"
+                onClick={() =>
+                  navigate({ to: "/auth", search: { mode: "signin", redirect: "/studio" } })
+                }
               >
                 Sign in
               </Button>
-              <Button
-                size="sm"
-                className="h-9 px-2.5 text-sm sm:px-3"
-                onClick={() => navigate({ to: "/auth", search: { mode: "signup", redirect: undefined } })}
-              >
-                Get started
-              </Button>
-            </div>
-          )}
+            )}
+          </div>
         </div>
-      </div>
-    </header>
+      </header>
+
+      {/* Drawer */}
+      {open && (
+        <div className="fixed inset-0 z-50">
+          <button
+            type="button"
+            className="absolute inset-0 bg-black/50 backdrop-blur-sm"
+            aria-label="Close menu"
+            onClick={close}
+          />
+          <aside className="absolute left-0 top-0 flex h-full w-[min(20rem,88vw)] flex-col border-r border-border bg-background shadow-2xl">
+            <div className="flex items-center justify-between border-b border-border px-4 py-3">
+              <span className="text-sm font-bold tracking-tight">
+                Motio<span className="text-orange-500">2</span>edit
+              </span>
+              <button
+                type="button"
+                onClick={close}
+                className="inline-flex h-9 w-9 items-center justify-center rounded-lg hover:bg-secondary"
+                aria-label="Close"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <p className="px-4 pt-4 text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
+              AI creative workspace
+            </p>
+
+            <nav className="flex flex-1 flex-col gap-0.5 overflow-y-auto px-2 py-3">
+              <DrawerLink icon={Sparkles} label="AI Studio" onClick={() => go("/studio")} />
+              <DrawerLink icon={Crown} label="Pricing & upgrade" onClick={() => go("/pricing")} />
+              <DrawerLink
+                icon={User}
+                label="Profile"
+                onClick={() => go(user ? "/profile" : "/auth")}
+              />
+              <div className="my-2 border-t border-border" />
+              <DrawerLink icon={Compass} label="Discover" onClick={() => go("/features")} />
+              <DrawerLink icon={Wand2} label="Maluto AI" onClick={() => go("/studio/image/auto-edit")} />
+              <DrawerLink icon={LayoutGrid} label="Features" onClick={() => go("/features")} />
+              {paid && <DrawerLink icon={LayoutGrid} label="History" onClick={() => go("/history")} />}
+              <DrawerLink icon={HelpCircle} label="FAQ" onClick={() => go("/faq")} />
+              <DrawerLink icon={LifeBuoy} label="Support" onClick={() => go("/support")} />
+              {admin && (
+                <DrawerLink icon={ShieldCheck} label="Admin" onClick={() => go("/admin")} />
+              )}
+            </nav>
+
+            <div className="border-t border-border p-4">
+              <p className="text-xs leading-relaxed text-muted-foreground">
+                Motio2edit — turn text or images into videos with sound, restyle clips, and enhance
+                photos online.
+              </p>
+              {!user && (
+                <Button className="mt-3 w-full rounded-xl" onClick={() => go("/auth")}>
+                  Sign in to create
+                </Button>
+              )}
+            </div>
+          </aside>
+        </div>
+      )}
+    </>
+  );
+}
+
+function DrawerLink({
+  icon: Icon,
+  label,
+  onClick,
+}: {
+  icon: typeof Sparkles;
+  label: string;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium text-foreground transition hover:bg-secondary"
+    >
+      <Icon className="h-4 w-4 shrink-0 text-muted-foreground" />
+      {label}
+    </button>
   );
 }
