@@ -316,7 +316,7 @@ export function AiStudioWorkspace({
       return;
     }
     if (isVideo && generatingVideo) {
-      toast.message("A video is already generating.",);
+      toast.message("A video is already generating.");
       return;
     }
 
@@ -730,15 +730,25 @@ export function AiStudioWorkspace({
               {m.role === "ai" && (
                 <div className="max-w-[95%] space-y-2">
                   {m.status === "reply" && m.replyText && (
-                    <div
-                      className={cn(
-                        "rounded-2xl border px-3 py-2.5 text-sm leading-relaxed",
-                        isDark
-                          ? "border-white/10 bg-black/30 text-white/90"
-                          : "border-border bg-secondary/60 text-foreground",
+                    <div className="space-y-2">
+                      <div
+                        className={cn(
+                          "rounded-2xl border px-3 py-2.5 text-sm leading-relaxed",
+                          isDark
+                            ? "border-white/10 bg-black/30 text-white/90"
+                            : "border-border bg-secondary/60 text-foreground",
+                        )}
+                      >
+                        {m.replyText}
+                      </div>
+                      {m.showUpgrade && (
+                        <Link
+                          to="/pricing"
+                          className="inline-flex items-center justify-center rounded-full bg-[#FF6A1A] px-4 py-2 text-sm font-semibold text-white"
+                        >
+                          Upgrade plan
+                        </Link>
                       )}
-                    >
-                      {m.replyText}
                     </div>
                   )}
                   {m.status &&
@@ -938,7 +948,7 @@ export function AiStudioWorkspace({
               onKeyDown={(e) => {
                 if (e.key === "Enter" && !e.shiftKey) {
                   e.preventDefault();
-                  if (!generating) void runGenerate();
+                  if (!generateBusy) void runGenerate();
                 }
               }}
             />
@@ -970,7 +980,7 @@ export function AiStudioWorkspace({
                 composing ? "px-4" : "w-10",
               )}
             >
-              {generating ? (
+              {(isVideo ? generatingVideo : activeImageJobs > 0) ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
               ) : (
                 <Sparkles className="h-4 w-4" />
