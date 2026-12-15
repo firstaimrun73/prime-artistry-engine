@@ -1,0 +1,27 @@
+name: Apply feature branch payment + naming patches
+on:
+  workflow_dispatch:
+  push:
+    branches: [feat/discover-r2-master-studio-checkout-fix]
+    paths:
+      - ".github/workflows/apply-feature-branch-patches.yml"
+      - "scripts/patch-master-studio-name.py"
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feat/discover-r2-master-studio-checkout-fix
+      - run: python3 scripts/patch-master-studio-name.py
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/lib/plans.ts src/lib/payments.handlers.ts src/routes/pricing.tsx
+          if git diff --staged --quiet; then echo no change; else
+            git commit -m "fix: Master Studio naming + premium_studio planSchema"
+            git push
+          fi
