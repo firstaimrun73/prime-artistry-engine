@@ -1,16 +1,18 @@
 /**
  * Checkout URL search validation — single source of truth.
  * Never fall back to "lite" for unknown plan IDs.
+ * Unknown / missing plan falls back to "starter" only when plan is absent or invalid.
  */
 import type { Currency, PlanId } from "@/lib/plans";
 
 export const VALID_CHECKOUT_PLANS = [
   "starter",
+  "plus",
   "pro",
+  "premium_studio",
   "ultra",
   // Legacy (existing links / admin)
   "lite",
-  "plus",
   "studio",
   "business",
 ] as const;
