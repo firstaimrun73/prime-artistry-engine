@@ -180,6 +180,8 @@ export function AiStudioWorkspace({
   const fileRef = useRef<HTMLInputElement>(null);
   const promptRef = useRef<HTMLTextAreaElement>(null);
   const runIdRef = useRef(0);
+  const lastSendAtRef = useRef(0);
+  const MAX_CHAT_MESSAGES = 40;
   const listRef = useRef<HTMLDivElement>(null);
 
   const isAdmin = isAdminEmail(profile?.email);
@@ -281,7 +283,13 @@ export function AiStudioWorkspace({
       toast.error("Please choose image or video files.");
       return;
     }
-    setRefs((prev) => [...prev, ...next].slice(0, 6));
+    setRefs((prev) => {
+      const merged = [...prev, ...next].slice(0, 6);
+      if (prev.length + next.length > 6) {
+        toast.message("Max 6 reference images.");
+      }
+      return merged;
+    });
   };
 
   const removeRef = (id: string) => {
@@ -298,6 +306,12 @@ export function AiStudioWorkspace({
 
   const runGenerate = async () => {
     const text = prompt.trim();
+    const now = Date.now();
+    if (now - lastSendAtRef.current < 1200) {
+      toast.message("Slow down a little…");
+      return;
+    }
+    lastSendAtRef.current = now;
     if (!user) {
       toast.error("Sign in to generate.");
       navigate({ to: "/auth", search: { mode: "signin", redirect: "/studio" } });
@@ -324,7 +338,7 @@ export function AiStudioWorkspace({
         status: "reply",
         replyText: agent,
       };
-      setMessages((prev) => [...prev, userMsg, aiMsg]);
+      setMessages((prev) => [...prev, userMsg, aiMsg].slice(-MAX_CHAT_MESSAGES));
       setPrompt("");
       setPromptFocused(false);
       return;
@@ -347,11 +361,7 @@ export function AiStudioWorkspace({
         mediaKind: refs[0]?.kind ?? null,
       };
       const aiId = uid();
-      setMessages((prev) => [
-        ...prev,
-        userMsg,
-        { id: aiId, role: "ai", status: "preparing", statusText: "Starting video request…" },
-      ]);
+      setMessages((prev) => [...prev, userMsg, { id: aiId, role: "ai", status: "preparing", statusText: "Starting video request…" }].slice(-MAX_CHAT_MESSAGES));
       setPrompt("");
       setPromptFocused(false);
       setTimeout(() => {
@@ -379,9 +389,9 @@ export function AiStudioWorkspace({
           id: uid(),
           role: "ai",
           status: "reply",
-          replyText: `Please upgrade, ${who} — then keep having fun with your creativity. You need about ${cost} credits for this image.`,
+          replyText: `Please upgrade, ${who} — then keep having fun with your creativity. Credits are checked on the server before each generation.`,
         };
-        setMessages((prev) => [...prev, userMsg, aiMsg]);
+        setMessages((prev) => [...prev, userMsg, aiMsg].slice(-MAX_CHAT_MESSAGES));
         setPrompt("");
         setPromptFocused(false);
         return;
@@ -406,7 +416,7 @@ export function AiStudioWorkspace({
       status: "preparing",
       statusText: isVideo ? "Understanding your request…" : "Understanding your image…",
     };
-    setMessages((prev) => [...prev, userMsg, aiMsg]);
+    setMessages((prev) => [...prev, userMsg, aiMsg].slice(-MAX_CHAT_MESSAGES));
     setPrompt("");
     setPromptFocused(false);
     startGeneration(isVideo ? "video" : "image", "/studio");
@@ -967,9 +977,11 @@ export function AiStudioWorkspace({
           </div>
 
           <p className={cn("mt-1.5 text-[11px]", muted)}>
-            {isVideo ? "Video uses more credits." : `Image ~${imageCost} credits.`} Signed-in
-            required to generate.
-            {refs.length > 1 && " · Multiple references (primary + extras)"}
+            {isVideo
+              ? "Video generation uses credits from your plan."
+              : "Credits are charged on the server when generation starts."}{" "}
+            {!user && "Sign in required to generate."}
+            {refs.length > 0 && ` · References ${refs.length}/6`}
           </p>
 
           {showDiscover && recentEdits.length > 0 && (
