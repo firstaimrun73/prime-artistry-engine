@@ -156,6 +156,10 @@ export function AiStudioWorkspace({
   const [refs, setRefs] = useState<RefItem[]>([]);
   const [activeImageJobs, setActiveImageJobs] = useState(0);
   const [generatingVideo, setGeneratingVideo] = useState(false);
+  const activeImageJobsRef = useRef(0);
+  const generatingVideoRef = useRef(false);
+  const activeGenerationCountRef = useRef(0);
+  const generationStatusStartedRef = useRef(false);
   const [messages, setMessages] = useState<StudioMessage[]>([]);
   const [recentEdits, setRecentEdits] = useState<
     { id: string; output_url: string | null; type: string | null }[]
@@ -166,7 +170,6 @@ export function AiStudioWorkspace({
 
   const fileRef = useRef<HTMLInputElement>(null);
   const promptRef = useRef<HTMLTextAreaElement>(null);
-  const runIdRef = useRef(0);
   const lastSendAtRef = useRef(0);
   const MAX_CHAT_MESSAGES = 40;
   const listRef = useRef<HTMLDivElement>(null);
@@ -178,6 +181,7 @@ export function AiStudioWorkspace({
   const MAX_PARALLEL_IMAGES = 4;
   const imageSlotsFull = activeImageJobs >= MAX_PARALLEL_IMAGES;
   const generateBusy = isVideo ? generatingVideo : imageSlotsFull;
+  const generationInProgress = isVideo ? generatingVideo : activeImageJobs > 0;
   const hasInput = refs.length > 0;
   const composing = promptFocused || prompt.trim().length > 0;
   const showDiscover = !composing && messages.length === 0;
@@ -311,11 +315,11 @@ export function AiStudioWorkspace({
       toast.error("Enter a short prompt describing what you want.");
       return;
     }
-    if (!isVideo && imageSlotsFull) {
+    if (!isVideo && activeImageJobsRef.current >= MAX_PARALLEL_IMAGES) {
       toast.message("Up to 4 image generations at once — wait for one to finish.");
       return;
     }
-    if (isVideo && generatingVideo) {
+    if (isVideo && generatingVideoRef.current) {
       toast.message("A video is already generating.",);
       return;
     }
@@ -359,7 +363,14 @@ export function AiStudioWorkspace({
         mediaKind: refs[0]?.kind ?? null,
       };
       const aiId = uid();
-      setMessages((prev) => [...prev, userMsg, { id: aiId, role: "ai", status: "preparing", statusText: "Starting video request…", genKind: "video" as const }].slice(-MAX_CHAT_MESSAGES));
+      const aiMsg: StudioMessage = {
+        id: aiId,
+        role: "ai",
+        status: "preparing",
+        statusText: "Starting video request…",
+        genKind: "video",
+      };
+      setMessages((prev) => [...prev, userMsg, aiMsg].slice(-MAX_CHAT_MESSAGES));
       setPrompt("");
       setPromptFocused(false);
       setTimeout(() => {
@@ -397,10 +408,6 @@ export function AiStudioWorkspace({
       }
     }
 
-    const runId = ++runIdRef.current;
-    if (isVideo) setGeneratingVideo(true);
-    else setActiveImageJobs((n) => n + 1);
-
     const primary = refs[0] ?? null;
     const userMsg: StudioMessage = {
       id: uid(),
@@ -417,12 +424,25 @@ export function AiStudioWorkspace({
       statusText: isVideo ? "Understanding your request…" : "Understanding your image…",
       genKind: isVideo ? "video" : "image",
     };
-    setMessages((prev) => [...prev, userMsg, aiMsg].slice(-MAX_CHAT_MESSAGES));
-    setPrompt("");
-    setPromptFocused(false);
-    startGeneration(isVideo ? "video" : "image", "/studio");
+
+    const shouldStartGenerationStatus = activeGenerationCountRef.current === 0;
+    activeGenerationCountRef.current += 1;
+    if (isVideo) {
+      generatingVideoRef.current = true;
+      setGeneratingVideo(true);
+    } else {
+      activeImageJobsRef.current += 1;
+      setActiveImageJobs(activeImageJobsRef.current);
+    }
 
     try {
+      if (shouldStartGenerationStatus) {
+        startGeneration(isVideo ? "video" : "image", "/studio");
+        generationStatusStartedRef.current = true;
+      }
+      setMessages((prev) => [...prev, userMsg, aiMsg].slice(-MAX_CHAT_MESSAGES));
+      setPrompt("");
+      setPromptFocused(false);
       updateAiMessage(aiId, {
         status: "submitting",
         statusText: "Preparing your creative edit…",
@@ -450,8 +470,6 @@ export function AiStudioWorkspace({
         }
       }
 
-      if (runId !== runIdRef.current) return;
-
       updateAiMessage(aiId, {
         status: "generating",
         statusText: isVideo ? "Generating your video…" : "Generating your result…",
@@ -472,25 +490,25 @@ export function AiStudioWorkspace({
           ? {
               type: "video" as const,
               prompt: text,
-              mode: videoMode,
-              mediaUrl,
-              duration: 5,
+              videoMode,
+              imageUrl: mediaUrl,
+              videoDuration: 5,
               studioTier,
-              referenceUrls: extraUrls.length ? extraUrls : undefined,
-              aspectRatio: composerMode === "composer" ? aspect : undefined,
+              referenceImageUrls: extraUrls.length ? extraUrls : undefined,
+              videoAspect: composerMode === "composer" ? aspect : undefined,
+              workspaceMode: composerMode,
             }
           : {
               type: "image" as const,
               prompt: text,
-              mediaUrl,
+              imageUrl: mediaUrl,
               studioTier,
-              referenceUrls: extraUrls.length ? extraUrls : undefined,
+              referenceImageUrls: extraUrls.length ? extraUrls : undefined,
               aspectRatio: composerMode === "composer" ? aspect : undefined,
               imageQuality: quality,
+              workspaceMode: composerMode,
             },
       });
-
-      if (runId !== runIdRef.current) return;
 
       const ok = res && typeof res === "object" && (res as any).ok !== false;
       const url =
@@ -527,9 +545,18 @@ export function AiStudioWorkspace({
       updateAiMessage(aiId, { status: "error", statusText: errMsg, error: errMsg });
       toast.error(errMsg);
     } finally {
-      endGeneration();
-      if (isVideo) setGeneratingVideo(false);
-      else setActiveImageJobs((n) => Math.max(0, n - 1));
+      if (isVideo) {
+        generatingVideoRef.current = false;
+        setGeneratingVideo(false);
+      } else {
+        activeImageJobsRef.current = Math.max(0, activeImageJobsRef.current - 1);
+        setActiveImageJobs(activeImageJobsRef.current);
+      }
+      activeGenerationCountRef.current = Math.max(0, activeGenerationCountRef.current - 1);
+      if (activeGenerationCountRef.current === 0 && generationStatusStartedRef.current) {
+        generationStatusStartedRef.current = false;
+        endGeneration();
+      }
     }
   };
 
@@ -938,7 +965,7 @@ export function AiStudioWorkspace({
               onKeyDown={(e) => {
                 if (e.key === "Enter" && !e.shiftKey) {
                   e.preventDefault();
-                  if (!generating) void runGenerate();
+                  if (!generateBusy) void runGenerate();
                 }
               }}
             />
@@ -970,7 +997,7 @@ export function AiStudioWorkspace({
                 composing ? "px-4" : "w-10",
               )}
             >
-              {generating ? (
+              {generationInProgress ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
               ) : (
                 <Sparkles className="h-4 w-4" />
