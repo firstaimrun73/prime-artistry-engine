@@ -12,6 +12,8 @@ const PAID_PLANS = [
   "lite",
   "plus",
   "pro",
+  "premium_studio",
+  "studio",
   "business",
   "ultra",
   "creator",
@@ -92,7 +94,11 @@ export function shouldShowAds(opts: {
   if (admin) return false;
   if (opts.isGuest === true) return true;
   if (opts.plan === "free") return true;
-  return false;
+  // Unknown / missing plan treated as free for ads
+  if (!opts.plan) return true;
+  // Any recognized paid plan: no ads
+  if (isPaidPlan(opts.plan)) return false;
+  return true;
 }
 
 export function getWatermarkMode(opts: {
