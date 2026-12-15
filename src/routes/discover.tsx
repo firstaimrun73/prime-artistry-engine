@@ -1,8 +1,14 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useMemo, useState } from "react";
 import { Header } from "@/components/Header";
 import { pageHead, SITE_NAME } from "@/lib/seo";
 import { useTheme } from "@/lib/theme";
 import { cn } from "@/lib/utils";
+import {
+  getDiscoverImageSamples,
+  getDiscoverVideoSamples,
+  type DiscoverSample,
+} from "@/lib/discover-r2-samples";
 
 export const Route = createFileRoute("/discover")({
   head: () =>
@@ -14,48 +20,25 @@ export const Route = createFileRoute("/discover")({
   component: DiscoverPage,
 });
 
-const ITEMS = [
-  {
-    id: "1",
-    kind: "image" as const,
-    url: "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=600&h=600&fit=crop&q=80",
-    title: "Landscape enhance",
-  },
-  {
-    id: "2",
-    kind: "image" as const,
-    url: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=600&h=600&fit=crop&q=80",
-    title: "Portrait refine",
-  },
-  {
-    id: "3",
-    kind: "image" as const,
-    url: "https://images.unsplash.com/photo-1529626455594-4ff0802cfb7e?w=600&h=600&fit=crop&q=80",
-    title: "Fashion still",
-  },
-  {
-    id: "4",
-    kind: "image" as const,
-    url: "https://images.unsplash.com/photo-1517841905240-472988babdf9?w=600&h=600&fit=crop&q=80",
-    title: "Product glow",
-  },
-  {
-    id: "5",
-    kind: "image" as const,
-    url: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=600&h=600&fit=crop&q=80",
-    title: "Soft studio light",
-  },
-  {
-    id: "6",
-    kind: "image" as const,
-    url: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=600&h=600&fit=crop&q=80",
-    title: "Natural grade",
-  },
-];
+type Tab = "images" | "videos";
 
 function DiscoverPage() {
   const { theme } = useTheme();
   const isDark = theme === "dark";
+  const navigate = useNavigate();
+  const [tab, setTab] = useState<Tab>("images");
+  const images = useMemo(() => getDiscoverImageSamples(), []);
+  const videos = useMemo(() => getDiscoverVideoSamples(), []);
+  const items = tab === "images" ? images : videos;
+
+  const openInStudio = (item: DiscoverSample) => {
+    const mode = item.kind === "video" ? "video" : "image";
+    const q = new URLSearchParams();
+    q.set("mode", mode);
+    if (item.prompt) q.set("prompt", item.prompt);
+    if (item.url) q.set("sample", item.url);
+    window.location.assign(`/studio?${q.toString()}`);
+  };
 
   return (
     <div
@@ -65,17 +48,17 @@ function DiscoverPage() {
       )}
     >
       <Header />
-      <main className="mx-auto max-w-3xl px-4 py-6">
-        <div className="mb-6 flex items-end justify-between gap-3">
+      <main className="mx-auto max-w-5xl px-4 py-6 pb-16">
+        <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h1 className="text-xl font-bold tracking-tight">Discover</h1>
+            <h1 className="text-xl font-bold tracking-tight sm:text-2xl">Discover</h1>
             <p
               className={cn(
-                "mt-1 text-sm",
+                "mt-1 max-w-xl text-sm",
                 isDark ? "text-white/55" : "text-muted-foreground",
               )}
             >
-              Sample looks and styles. Open Studio to create your own.
+              Sample looks and styles from Motio2edit. Open any card in Studio to remix.
             </p>
           </div>
           <Link
@@ -86,42 +69,110 @@ function DiscoverPage() {
           </Link>
         </div>
 
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-          {ITEMS.map((item) => (
+        <div
+          className={cn(
+            "mb-5 inline-flex rounded-full border p-1",
+            isDark ? "border-white/10 bg-white/[0.04]" : "border-border bg-muted/40",
+          )}
+        >
+          {(
+            [
+              ["images", `Images (${images.length})`],
+              ["videos", `Videos (${videos.length})`],
+            ] as const
+          ).map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => setTab(id)}
+              className={cn(
+                "rounded-full px-4 py-1.5 text-sm font-semibold transition",
+                tab === id
+                  ? "bg-[#FF6A1A] text-white"
+                  : isDark
+                    ? "text-white/55 hover:text-white"
+                    : "text-muted-foreground hover:text-foreground",
+              )}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+          {items.map((item) => (
             <button
               key={item.id}
               type="button"
-              onClick={() => {
-                window.location.assign("/studio");
-              }}
+              onClick={() => openInStudio(item)}
               className={cn(
-                "group overflow-hidden rounded-2xl border text-left",
+                "group overflow-hidden rounded-2xl border text-left transition",
                 isDark
-                  ? "border-white/10 bg-black/30"
-                  : "border-border bg-card shadow-sm",
+                  ? "border-white/10 bg-white/[0.03] hover:border-white/20"
+                  : "border-border bg-card/80 shadow-sm hover:border-primary/30",
               )}
             >
-              <div className="aspect-square overflow-hidden">
-                <img
-                  src={item.url}
-                  alt={item.title}
-                  className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"
-                  loading="lazy"
-                />
-              </div>
-              <div className="px-2.5 py-2">
-                <p
+              <div className="relative aspect-[4/5] overflow-hidden bg-black/20">
+                {item.kind === "image" ? (
+                  <img
+                    src={item.url}
+                    alt={item.title}
+                    className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"
+                    loading="lazy"
+                    decoding="async"
+                    onError={(e) => {
+                      (e.currentTarget as HTMLImageElement).style.display = "none";
+                    }}
+                  />
+                ) : (
+                  <video
+                    src={item.url}
+                    className="h-full w-full object-cover"
+                    muted
+                    playsInline
+                    loop
+                    preload="metadata"
+                    controls
+                    onMouseEnter={(e) => {
+                      void e.currentTarget.play().catch(() => undefined);
+                    }}
+                    onMouseLeave={(e) => {
+                      e.currentTarget.pause();
+                    }}
+                  />
+                )}
+                <span
                   className={cn(
-                    "text-xs font-medium",
-                    isDark ? "text-white/80" : "text-foreground",
+                    "absolute left-2 top-2 rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide",
+                    isDark ? "bg-black/55 text-white/90" : "bg-background/90 text-foreground",
                   )}
                 >
-                  {item.title}
+                  {item.category}
+                </span>
+              </div>
+              <div className="px-2.5 py-2">
+                <p className="line-clamp-1 text-xs font-medium">{item.title}</p>
+                <p
+                  className={cn(
+                    "mt-0.5 text-[10px]",
+                    isDark ? "text-white/40" : "text-muted-foreground",
+                  )}
+                >
+                  {item.kind === "video" ? "Video sample" : "Image sample"} · Open in Studio
                 </p>
               </div>
             </button>
           ))}
         </div>
+
+        <p
+          className={cn(
+            "mt-6 text-center text-xs",
+            isDark ? "text-white/40" : "text-muted-foreground",
+          )}
+        >
+          Results can vary. Review before sharing. Generations use credits on your plan.
+        </p>
       </main>
     </div>
   );
