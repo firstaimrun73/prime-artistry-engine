@@ -81,6 +81,7 @@ export const ESTIMATE_ASSUMPTIONS = {
 
 export const STANDARD_IMAGE_CREDIT_COST = 25;
 export const UNLIMITED_CREDITS = 9_999_999;
+/** Complimentary free allowance (~4 text→image SD). Not a paid deposit. */
 export const FREE_SIGNUP_CREDITS = 40;
 
 export const CREDIT_TOPUP = {
@@ -95,7 +96,7 @@ export const CREDIT_TOPUP = {
 
 export const CREDIT_ADDON_PACKS = [
   { id: "credit-boost-499", name: "Credit Boost", priceUsd: 4.99, credits: 350, type: "one_time" as const },
-  { id: "creator-boost-999", name: "Creator Boost", priceUsd: 9.99, credits: 600, type: "one_time" as const },
+  { id: "creator-boost-999", name: "Creator Boost", priceUsd: 9.99, credits: 800, type: "one_time" as const },
   { id: "studio-boost-1999", name: "Studio Boost", priceUsd: 19.99, credits: 1300, type: "one_time" as const },
   { id: "mega-boost-3999", name: "Mega Boost", priceUsd: 39.99, credits: 2800, type: "one_time" as const },
 ] as const;
@@ -150,14 +151,8 @@ export const MUSIC_STUDIO_MODE_LABELS = [
 ] as const;
 
 /**
- * Credit pool formula (server-authoritative, no parallel quota table):
- *   credits ≈ videoCount * 150 + imageCount * 10  (T2I SD)
- * Mixed use shares one balance; heavier I2I (25–30 cr) reduces count.
- *
- * COGS note (approx provider $):
- * - H3 Max 480p 5s ≈ $0.15; Turbo ≈ $0.125
- * - Flux Klein T2I is low single-cent to low tens of cents class
- * - Pro at 2,000 T2I + 35 video is aggressive on margin — monitor actual COGS
+ * Customer-facing credit pools (server grants these on purchase).
+ * Internal provider-unit caps live in provider-budget.server.ts only.
  */
 export const PLANS: Plan[] = [
   {
@@ -172,12 +167,12 @@ export const PLANS: Plan[] = [
     priceAnnualUSD: 0,
     publicOffer: false,
     positioning: "Try Standard AI Studio.",
-    features: [`${FREE_SIGNUP_CREDITS} starter credits`, "Standard image tools"],
+    features: ["4 complimentary text→image runs or 1 image edit", "Standard image tools"],
   },
   {
     id: "starter",
     name: "Starter",
-    credits: 5 * PLAN_PACKAGING.videoStandard5s + 150 * PLAN_PACKAGING.imageT2iSd, // 2250
+    credits: 350,
     video: true,
     priority: false,
     bestQuality: false,
@@ -185,12 +180,12 @@ export const PLANS: Plan[] = [
     price: { USD: 4.99, EUR: 4.59, INR: 399 },
     priceAnnualUSD: 49.9,
     publicOffer: true,
-    monthlyImageGenerations: 150,
-    monthlyVideoGenerations: 5,
+    monthlyImageGenerations: 35,
+    monthlyVideoGenerations: 2,
     positioning: "Standard mode only — everyday image & short video.",
     features: [
-      "5 Standard video generations / month",
-      "150+ Standard image generations / month",
+      "350 monthly credits",
+      "Standard image & video",
       "Standard models only",
       "Watermark-free exports",
     ],
@@ -198,7 +193,7 @@ export const PLANS: Plan[] = [
   {
     id: "plus",
     name: "Plus",
-    credits: 12 * PLAN_PACKAGING.videoStandard5s + 400 * PLAN_PACKAGING.imageT2iSd, // 5800
+    credits: 800,
     video: true,
     priority: false,
     bestQuality: false,
@@ -206,12 +201,12 @@ export const PLANS: Plan[] = [
     price: { USD: 9.99, EUR: 9.19, INR: 849 },
     priceAnnualUSD: 99.9,
     publicOffer: true,
-    monthlyImageGenerations: 400,
-    monthlyVideoGenerations: 12,
+    monthlyImageGenerations: 80,
+    monthlyVideoGenerations: 5,
     positioning: "More Standard capacity for regular creators.",
     features: [
-      "12 Standard video generations / month",
-      "400 Standard image generations / month",
+      "800 monthly credits",
+      "Standard image & video",
       "Standard models only",
       "Watermark-free exports",
     ],
@@ -219,7 +214,7 @@ export const PLANS: Plan[] = [
   {
     id: "pro",
     name: "Pro",
-    credits: 35 * PLAN_PACKAGING.videoStandard5s + 2000 * PLAN_PACKAGING.imageT2iSd, // 25250
+    credits: 2500,
     video: true,
     priority: true,
     bestQuality: false,
@@ -227,12 +222,11 @@ export const PLANS: Plan[] = [
     price: { USD: 24.99, EUR: 22.99, INR: 2099 },
     priceAnnualUSD: 249.9,
     publicOffer: true,
-    monthlyImageGenerations: 2000,
-    monthlyVideoGenerations: 35,
+    monthlyImageGenerations: 250,
+    monthlyVideoGenerations: 15,
     positioning: "High-volume Standard generation — Premium still locked.",
     features: [
-      "35 Standard video generations / month",
-      "2,000+ Standard image generations / month",
+      "2,500 monthly credits",
       "Standard models only — Premium locked",
       "Priority queue where available",
       "Watermark-free exports",
@@ -241,7 +235,7 @@ export const PLANS: Plan[] = [
   {
     id: "premium_studio",
     name: "Premium Studio",
-    credits: 20000,
+    credits: 10000,
     video: true,
     priority: true,
     bestQuality: true,
@@ -249,18 +243,17 @@ export const PLANS: Plan[] = [
     price: { USD: 110, EUR: 101.99, INR: 9999 },
     priceAnnualUSD: 1100,
     publicOffer: true,
-    monthlyImageGenerations: 1500,
+    monthlyImageGenerations: 1000,
     monthlyVideoGenerations: 40,
     positioning: "Unlocks Premium generation modes and higher-quality models.",
     features: [
+      "10,000 monthly credits",
       "Premium generation mode unlocked",
       "Premium image models & advanced reference editing",
       "Premium video models where supported",
       "Higher-quality options & priority processing",
-      "All Standard benefits included",
     ],
   },
-  // Legacy / compatibility (not on public pricing grid)
   {
     id: "lite",
     name: "Lite",
@@ -330,20 +323,16 @@ export type PurchasablePlanId = "starter" | "plus" | "pro" | "premium_studio";
 
 export const PLAN_CREDITS: Record<PlanId, number> = {
   free: FREE_SIGNUP_CREDITS,
-  starter: 5 * PLAN_PACKAGING.videoStandard5s + 150 * PLAN_PACKAGING.imageT2iSd,
-  plus: 12 * PLAN_PACKAGING.videoStandard5s + 400 * PLAN_PACKAGING.imageT2iSd,
-  pro: 35 * PLAN_PACKAGING.videoStandard5s + 2000 * PLAN_PACKAGING.imageT2iSd,
-  premium_studio: 20000,
+  starter: 350,
+  plus: 800,
+  pro: 2500,
+  premium_studio: 10000,
   lite: 350,
   studio: 5000,
   business: 10000,
   ultra: 8000,
 };
 
-/**
- * Premium generation is LOCKED on Starter, Plus, and Pro.
- * Only premium_studio (and legacy studio/business/ultra) unlock Premium+.
- */
 export const PLAN_MODEL_TIER: Record<PlanId, ModelTier> = {
   free: "standard",
   starter: "standard",
