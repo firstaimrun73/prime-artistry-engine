@@ -36,6 +36,7 @@ import { cn } from "@/lib/utils";
 import { startGeneration, endGeneration } from "@/lib/generation-status";
 import { planHasPremiumAccess, type PlanId } from "@/lib/plans";
 import { useTheme } from "@/lib/theme";
+import { getDiscoverImageSamples } from "@/lib/discover-r2-samples";
 
 type Intelligence = "standard" | "premium";
 type ComposerMode = "auto" | "composer";
@@ -52,6 +53,8 @@ type StudioMessage = {
   resultKind?: "image" | "video";
   error?: string;
   replyText?: string;
+  genKind?: "image" | "video";
+  showUpgrade?: boolean;
 };
 
 type RefItem = {
@@ -61,32 +64,15 @@ type RefItem = {
   kind: "image" | "video";
 };
 
-const DISCOVER_ITEMS = [
-  {
-    id: "1",
+const DISCOVER_ITEMS = getDiscoverImageSamples()
+  .slice(0, 12)
+  .map((s) => ({
+    id: s.id,
     kind: "image" as const,
-    url: "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=400&h=400&fit=crop&q=80",
-    info: "Landscape enhance sample",
-  },
-  {
-    id: "2",
-    kind: "image" as const,
-    url: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=400&h=400&fit=crop&q=80",
-    info: "Portrait refine sample",
-  },
-  {
-    id: "3",
-    kind: "image" as const,
-    url: "https://images.unsplash.com/photo-1529626455594-4ff0802cfb7e?w=400&h=400&fit=crop&q=80",
-    info: "Fashion still sample",
-  },
-  {
-    id: "4",
-    kind: "image" as const,
-    url: "https://images.unsplash.com/photo-1517841905240-472988babdf9?w=400&h=400&fit=crop&q=80",
-    info: "Product glow sample",
-  },
-];
+    url: s.url,
+    info: s.title,
+    prompt: s.prompt,
+  }));
 
 const AGENT_REPLIES: { match: RegExp; reply: string }[] = [
   {
@@ -168,7 +154,8 @@ export function AiStudioWorkspace({
   const [prompt, setPrompt] = useState("");
   const [promptFocused, setPromptFocused] = useState(false);
   const [refs, setRefs] = useState<RefItem[]>([]);
-  const [generating, setGenerating] = useState(false);
+  const [activeImageJobs, setActiveImageJobs] = useState(0);
+  const [generatingVideo, setGeneratingVideo] = useState(false);
   const [messages, setMessages] = useState<StudioMessage[]>([]);
   const [recentEdits, setRecentEdits] = useState<
     { id: string; output_url: string | null; type: string | null }[]
@@ -188,6 +175,9 @@ export function AiStudioWorkspace({
   const hasPremium = planHasPremiumAccess(profile?.plan as PlanId);
   const videoOk = canAccessVideo({ plan: profile?.plan, email: profile?.email, isAdmin });
   const isVideo = mode === "video";
+  const MAX_PARALLEL_IMAGES = 4;
+  const imageSlotsFull = activeImageJobs >= MAX_PARALLEL_IMAGES;
+  const generateBusy = isVideo ? generatingVideo : imageSlotsFull;
   const hasInput = refs.length > 0;
   const composing = promptFocused || prompt.trim().length > 0;
   const showDiscover = !composing && messages.length === 0;
@@ -321,6 +311,14 @@ export function AiStudioWorkspace({
       toast.error("Enter a short prompt describing what you want.");
       return;
     }
+    if (!isVideo && imageSlotsFull) {
+      toast.message("Up to 4 image generations at once — wait for one to finish.");
+      return;
+    }
+    if (isVideo && generatingVideo) {
+      toast.message("A video is already generating.",);
+      return;
+    }
 
     const agent = tryAgentReply(text);
     if (agent) {
@@ -361,7 +359,7 @@ export function AiStudioWorkspace({
         mediaKind: refs[0]?.kind ?? null,
       };
       const aiId = uid();
-      setMessages((prev) => [...prev, userMsg, { id: aiId, role: "ai", status: "preparing", statusText: "Starting video request…" }].slice(-MAX_CHAT_MESSAGES));
+      setMessages((prev) => [...prev, userMsg, { id: aiId, role: "ai", status: "preparing", statusText: "Starting video request…", genKind: "video" as const }].slice(-MAX_CHAT_MESSAGES));
       setPrompt("");
       setPromptFocused(false);
       setTimeout(() => {
@@ -390,6 +388,7 @@ export function AiStudioWorkspace({
           role: "ai",
           status: "reply",
           replyText: `Please upgrade, ${who} — then keep having fun with your creativity. Credits are checked on the server before each generation.`,
+          showUpgrade: true,
         };
         setMessages((prev) => [...prev, userMsg, aiMsg].slice(-MAX_CHAT_MESSAGES));
         setPrompt("");
@@ -399,7 +398,8 @@ export function AiStudioWorkspace({
     }
 
     const runId = ++runIdRef.current;
-    setGenerating(true);
+    if (isVideo) setGeneratingVideo(true);
+    else setActiveImageJobs((n) => n + 1);
 
     const primary = refs[0] ?? null;
     const userMsg: StudioMessage = {
@@ -415,6 +415,7 @@ export function AiStudioWorkspace({
       role: "ai",
       status: "preparing",
       statusText: isVideo ? "Understanding your request…" : "Understanding your image…",
+      genKind: isVideo ? "video" : "image",
     };
     setMessages((prev) => [...prev, userMsg, aiMsg].slice(-MAX_CHAT_MESSAGES));
     setPrompt("");
@@ -527,7 +528,8 @@ export function AiStudioWorkspace({
       toast.error(errMsg);
     } finally {
       endGeneration();
-      setGenerating(false);
+      if (isVideo) setGeneratingVideo(false);
+      else setActiveImageJobs((n) => Math.max(0, n - 1));
     }
   };
 
@@ -750,8 +752,9 @@ export function AiStudioWorkspace({
                         )}
                       >
                         <PixelBlockProgress
-                          mode={isVideo ? "video" : "image"}
+                          mode={m.genKind === "video" ? "video" : "image"}
                           statusText={m.statusText || "Working…"}
+                          status={m.status}
                         />
                       </div>
                     )}
@@ -959,7 +962,7 @@ export function AiStudioWorkspace({
                 gridArea: "generate",
                 backgroundColor: "var(--accent)",
               }}
-              disabled={generating}
+              disabled={generateBusy}
               onClick={() => void runGenerate()}
               aria-label="Generate"
               className={cn(
