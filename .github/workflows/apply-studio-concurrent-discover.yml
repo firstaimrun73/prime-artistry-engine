@@ -1,0 +1,25 @@
+name: Apply studio concurrent + discover patch
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/apply-studio-concurrent-discover.yml"
+      - "scripts/patch-studio-concurrent-discover.py"
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/patch-studio-concurrent-discover.py
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/components/studio/AiStudioWorkspace.tsx
+          if git diff --staged --quiet; then echo no change; else
+            git commit -m "fix(AI Studio): R2 discover, locked progress colors, concurrent images, upgrade CTA"
+            git push
+          fi
