@@ -15,6 +15,8 @@ import {
   X,
   Maximize2,
   Settings2,
+  Mic,
+  Languages,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -349,11 +351,13 @@ export function AiStudioWorkspace({
           mediaPreview: refs[0]?.preview ?? null,
           mediaKind: refs[0]?.kind ?? null,
         };
+        const who =
+          (profile.display_name || profile.email || "creator").split("@")[0];
         const aiMsg: StudioMessage = {
           id: uid(),
           role: "ai",
           status: "reply",
-          replyText: `You need about ${cost} credits for this image. Top up or upgrade when you're ready — then try again.`,
+          replyText: `Please upgrade, ${who} — then keep having fun with your creativity. You need about ${cost} credits for this image.`,
         };
         setMessages((prev) => [...prev, userMsg, aiMsg]);
         setPrompt("");
@@ -515,10 +519,10 @@ export function AiStudioWorkspace({
     : "border-border bg-secondary text-foreground";
 
   return (
-    <div className={cn("flex min-h-[100dvh] flex-col", shellBg)}>
+    <div className={cn("flex h-[100dvh] max-h-[100dvh] flex-col overflow-hidden", shellBg)}>
       <Header />
 
-      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-4 px-3 py-4 pb-32 sm:px-4">
+      <main className="mx-auto flex w-full max-w-3xl min-h-0 flex-1 flex-col gap-2 px-3 pt-3 sm:px-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="text-lg font-bold tracking-tight sm:text-xl">AI Studio</h1>
@@ -615,7 +619,7 @@ export function AiStudioWorkspace({
           </div>
         )}
 
-        <div ref={listRef} className="flex min-h-[160px] flex-1 flex-col gap-3 overflow-y-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+        <div ref={listRef} className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
           {messages.length === 0 && (
             <div className={cn("rounded-2xl border p-4 text-sm space-y-2", card)}>
               <p className={cn("leading-relaxed", muted)}>
@@ -768,7 +772,7 @@ export function AiStudioWorkspace({
           ))}
         </div>
 
-        <div className={cn("sticky bottom-0 z-20 -mx-3 border-t px-3 py-3 backdrop-blur sm:-mx-4 sm:px-4", stickyBg)}>
+        <div className={cn("z-20 shrink-0 -mx-3 border-t px-3 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur sm:-mx-4 sm:px-4", stickyBg)}>
           {refs.length > 0 && (
             <div className="mb-2 flex items-center gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
               {refs.map((r) => (
@@ -832,7 +836,7 @@ export function AiStudioWorkspace({
               onChange={(e) => setPrompt(e.target.value)}
               onFocus={() => setPromptFocused(true)}
               onBlur={() => { window.setTimeout(() => { if (!prompt.trim()) setPromptFocused(false); }, 280); }}
-              rows={promptFocused || prompt.length > 40 ? 3 : 1}
+              rows={promptFocused && prompt.length > 48 ? 2 : 1}
               placeholder={
                 isVideo
                   ? "Describe the video you want…"
@@ -847,6 +851,57 @@ export function AiStudioWorkspace({
               }}
             />
 
+
+            <button
+              type="button"
+              onClick={() => {
+                try {
+                  const SR = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+                  if (!SR) {
+                    toast.error("Voice input is not supported on this browser.");
+                    return;
+                  }
+                  const rec = new SR();
+                  rec.lang = document.documentElement.lang || "en-US";
+                  rec.interimResults = false;
+                  rec.onresult = (ev: any) => {
+                    const said = ev.results?.[0]?.[0]?.transcript || "";
+                    if (said) setPrompt((p) => (p ? p + " " + said : said));
+                  };
+                  rec.onerror = () => toast.error("Could not capture voice.");
+                  rec.start();
+                  toast.message("Listening…");
+                } catch {
+                  toast.error("Voice input unavailable.");
+                }
+              }}
+              className={cn(
+                "inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border transition",
+                uploadBtn,
+              )}
+              aria-label="Voice input"
+            >
+              <Mic className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                const next = prompt.trim();
+                if (!next) {
+                  toast.message("Type something first, then tap translate.");
+                  return;
+                }
+                const q = encodeURIComponent(next);
+                window.open(`https://translate.google.com/?sl=auto&tl=en&text=${q}&op=translate`, "_blank", "noopener,noreferrer");
+              }}
+              className={cn(
+                "inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border transition",
+                uploadBtn,
+              )}
+              aria-label="Translate prompt"
+            >
+              <Languages className="h-4 w-4" />
+            </button>
             <button
               type="button"
               disabled={generating}
@@ -861,7 +916,7 @@ export function AiStudioWorkspace({
               ) : (
                 <Sparkles className="h-4 w-4" />
               )}
-              <span className="hidden sm:inline">Generate</span>
+              <span>Generate</span>
             </button>
           </div>
           <p className={cn("mt-1.5 text-[11px]", muted)}>
