@@ -1,0 +1,25 @@
+name: Apply premium_studio on main
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/apply-main-premium-studio.yml"
+      - "scripts/patch-main-premium-studio.py"
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/patch-main-premium-studio.py
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/lib/payments.handlers.ts src/lib/plans.ts
+          if git diff --staged --quiet; then echo no change; else
+            git commit -m "fix(payments): premium_studio in planSchema + Master Studio name"
+            git push
+          fi
