@@ -1,12 +1,12 @@
 /**
  * Motio2edit Video Studio — authoritative capability + model registry.
  *
- * PHASE 1 architecture rules:
  * - ONE registry (no duplicate pricing/model authorities).
  * - Standard / Premium are PRODUCT modes (duration/quality ceilings), NOT model pools.
- * - Never auto-route to expensive flagship endpoints (Veo, Sora, Seedance high tiers, Kling O3 Pro).
- * - Server selects the cheapest approved model that satisfies the requested capability.
- * - Capabilities shown in UI must match what the selected endpoint can actually do.
+ * - Standard T2V/I2V/V2V prefers H3 Max (not Turbo) when eligible.
+ * - Never auto-route to expensive flagship endpoints (Veo, Sora, Seedance, Kling O3 Pro).
+ * - Server selects the cheapest approved model that satisfies the requested capability
+ *   (with Standard H3 Max preference).
  */
 
 export type VideoGenMode = "text" | "image" | "video";
@@ -16,7 +16,7 @@ export type VideoTier = VideoProductMode;
 export type VideoResolution = "480p" | "720p" | "1080p";
 export type VideoAspect = "16:9" | "9:16" | "1:1" | "4:3" | "3:4" | "21:9";
 
-export const VIDEO_REGISTRY_VERSION = "2026-09-v4";
+export const VIDEO_REGISTRY_VERSION = "2026-12-h3max-standard";
 export const PRODUCT_DURATIONS_STANDARD = [5, 10] as const;
 export const PRODUCT_DURATIONS_PREMIUM = [5, 10, 15] as const;
 export const USER_MAX_DURATION_SEC = 15;
@@ -70,46 +70,17 @@ export type VideoModelDef = {
   available: boolean;
   supportsNegativePrompt?: boolean;
   supportsSeed?: boolean;
-  /** Capability-driven: only true when endpoint schema supports start image keyframe */
   supportsFirstFrame?: boolean;
-  /** Capability-driven: only true when endpoint schema supports end image keyframe */
   supportsLastFrame?: boolean;
   notes?: string;
 };
 
-/**
- * Economical approved pool only.
- * V2V: fal-ai/hunyuan-video/video-to-video (verified public fal docs).
- */
 export const APPROVED_VIDEO_MODELS: VideoModelDef[] = [
-  {
-    id: "h3-max-turbo",
-    name: "H3 Max Turbo",
-    provider: "fal",
-    costRank: 10,
-    textEndpoint: "fal-ai/hunyuan-video",
-    imageEndpoint: "fal-ai/hunyuan-video/image-to-video",
-    videoEndpoint: "fal-ai/hunyuan-video/video-to-video",
-    modes: ["text", "image", "video"],
-    resolutions: ["480p", "720p"],
-    aspects: ["16:9", "9:16", "1:1"],
-    durations: [5, 10],
-    maxDurationSec: 10,
-    nativeAudio: false,
-    pricing: {
-      type: "per_second",
-      usdPerSecByRes: { "480p": 0.025, "720p": 0.04 },
-      audioMult: 1,
-    },
-    pricingSource: "fal public 2026-09",
-    available: true,
-    notes: "T2V/I2V/V2V; no native audio. V2V endpoint verified on fal.",
-  },
   {
     id: "h3-max",
     name: "H3 Max",
     provider: "fal",
-    costRank: 20,
+    costRank: 8,
     textEndpoint: "fal-ai/hunyuan-video",
     imageEndpoint: "fal-ai/hunyuan-video/image-to-video",
     videoEndpoint: "fal-ai/hunyuan-video/video-to-video",
@@ -126,6 +97,30 @@ export const APPROVED_VIDEO_MODELS: VideoModelDef[] = [
     },
     pricingSource: "fal public 2026-09",
     available: true,
+    notes: "Preferred Standard T2V/I2V/V2V. No native audio.",
+  },
+  {
+    id: "h3-max-turbo",
+    name: "H3 Max Turbo",
+    provider: "fal",
+    costRank: 22,
+    textEndpoint: "fal-ai/hunyuan-video",
+    imageEndpoint: "fal-ai/hunyuan-video/image-to-video",
+    videoEndpoint: "fal-ai/hunyuan-video/video-to-video",
+    modes: ["text", "image", "video"],
+    resolutions: ["480p", "720p"],
+    aspects: ["16:9", "9:16", "1:1"],
+    durations: [5, 10],
+    maxDurationSec: 10,
+    nativeAudio: false,
+    pricing: {
+      type: "per_second",
+      usdPerSecByRes: { "480p": 0.025, "720p": 0.04 },
+      audioMult: 1,
+    },
+    pricingSource: "fal public 2026-09",
+    available: true,
+    notes: "Fallback when H3 Max unavailable. No native audio.",
   },
   {
     id: "ltx-2-3-fast",
@@ -309,7 +304,21 @@ export function selectApprovedVideoRoute(
 
   if (candidates.length === 0) return null;
 
-  candidates.sort((a, b) => a.costRank - b.costRank);
+  // Standard product: prefer H3 Max over Turbo when both qualify
+  if (input.productMode === "standard") {
+    const preferred = candidates.find((m) => m.id === "h3-max");
+    if (preferred) {
+      candidates.sort((a, b) => {
+        if (a.id === "h3-max") return -1;
+        if (b.id === "h3-max") return 1;
+        return a.costRank - b.costRank;
+      });
+    } else {
+      candidates.sort((a, b) => a.costRank - b.costRank);
+    }
+  } else {
+    candidates.sort((a, b) => a.costRank - b.costRank);
+  }
   const model = candidates[0];
   let endpoint = "";
   if (input.mode === "text") endpoint = model.textEndpoint!;
@@ -346,7 +355,6 @@ export function computeProviderCogsUsd(opts: {
   return +base.toFixed(6);
 }
 
-/** Capability snapshot filtered by generation mode. */
 export function capabilitiesForGenMode(
   productMode: VideoProductMode,
   genMode: VideoGenMode,
@@ -442,7 +450,6 @@ export function availableMaxDurationFor(
 const AUDIO_INTENT_RE =
   /\b(music|song|soundtrack|dialogue|dialog|voice|speech|speak|talk|sing|singing|laugh|laughing|rain|thunder|sound|audio|sfx|effects?|ambient|noise|whisper|scream|cry|crying)\b/i;
 
-/** Detects audio-related words in prompt — for analytics only. Must NOT force Sound ON. */
 export function promptMentionsAudio(prompt: string | null | undefined): boolean {
   if (!prompt || !prompt.trim()) return false;
   return AUDIO_INTENT_RE.test(prompt);
