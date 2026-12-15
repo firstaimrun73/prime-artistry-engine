@@ -28,20 +28,20 @@ export type PackageId = keyof typeof RAZORPAY_PACKAGES;
 export type PurchasablePlan =
   | PurchasablePlanId
   | "lite"
-  | "plus"
   | "studio"
-  | "business";
+  | "business"
+  | "ultra";
 
 function buildPlanPurchase(): Record<
   PurchasablePlan,
   { credits: number; amountINR: number; amountUSD: number; amountAnnualUSD?: number }
 > {
-  const publicIds: PurchasablePlanId[] = ["starter", "pro", "ultra"];
+  const publicIds: PurchasablePlanId[] = ["starter", "plus", "pro", "premium_studio"];
   const legacyIds: Array<Exclude<PurchasablePlan, PurchasablePlanId>> = [
     "lite",
-    "plus",
     "studio",
     "business",
+    "ultra",
   ];
   const out = {} as Record<
     PurchasablePlan,
@@ -77,19 +77,23 @@ export function isPurchasablePlan(id: string | null | undefined): id is Purchasa
 }
 
 export function isPublicPurchasablePlan(id: string | null | undefined): id is PurchasablePlanId {
-  return id === "starter" || id === "pro" || id === "ultra";
+  return id === "starter" || id === "plus" || id === "pro" || id === "premium_studio";
 }
 
 /** Legacy Billing Plan IDs only — not required for new public one-time checkout. */
 export const PAYPAL_BILLING_PLAN_IDS: Record<string, string | undefined> = {
   starter: process.env.PAYPAL_PLAN_STARTER,
+  plus: process.env.PAYPAL_PLAN_PLUS,
   pro: process.env.PAYPAL_PLAN_PRO,
+  premium_studio: process.env.PAYPAL_PLAN_PREMIUM_STUDIO || process.env.PAYPAL_PLAN_BUSINESS,
   ultra: process.env.PAYPAL_PLAN_ULTRA,
   starter_annual: process.env.PAYPAL_PLAN_STARTER_ANNUAL,
+  plus_annual: process.env.PAYPAL_PLAN_PLUS_ANNUAL,
   pro_annual: process.env.PAYPAL_PLAN_PRO_ANNUAL,
+  premium_studio_annual:
+    process.env.PAYPAL_PLAN_PREMIUM_STUDIO_ANNUAL || process.env.PAYPAL_PLAN_BUSINESS_ANNUAL,
   ultra_annual: process.env.PAYPAL_PLAN_ULTRA_ANNUAL,
   lite: process.env.PAYPAL_PLAN_LITE,
-  plus: process.env.PAYPAL_PLAN_PLUS,
   studio: process.env.PAYPAL_PLAN_STUDIO,
   business: process.env.PAYPAL_PLAN_BUSINESS,
 };
@@ -126,7 +130,7 @@ export function requirePaypalBillingPlanId(
 }
 
 export function subscriptionsConfigured(): boolean {
-  return (["starter", "pro", "ultra"] as PurchasablePlanId[]).every(
+  return (["starter", "plus", "pro", "premium_studio"] as PurchasablePlanId[]).every(
     (p) => !!paypalBillingPlanId(p, "month"),
   );
 }
@@ -334,7 +338,7 @@ export async function capturePaypalOrder(orderId: string): Promise<any> {
   return res.json();
 }
 
-/** Legacy recurring — do not use for new public Starter/Pro/Ultra. */
+/** Legacy recurring — do not use for new public plans. */
 export async function createPaypalSubscription(args: {
   planId: PurchasablePlan;
   paypalPlanId: string;
