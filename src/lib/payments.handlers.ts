@@ -4,10 +4,11 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
 const planSchema = z.enum([
   "starter",
+  "plus",
   "pro",
+  "premium_studio",
   "ultra",
   "lite",
-  "plus",
   "studio",
   "business",
 ]);
@@ -166,7 +167,7 @@ export const createRazorpayOrder = createServerFn({ method: "POST" })
     if (!pkg) throw new Error("Selected plan is not available for purchase.");
     const interval = data.interval === "year" ? "year" : "month";
     if (interval === "year" && !isPublicPurchasablePlan(data.plan)) {
-      throw new Error("Annual billing is only available for Starter, Pro, and Ultra.");
+      throw new Error("Annual billing is only available for public plans (Starter, Plus, Pro, Master Studio).");
     }
     const amountINR = amountForPlan(pkg, interval, "INR");
     const internalOrderId = `rzp_${Date.now()}_${crypto.randomUUID().slice(0, 8)}`;
@@ -396,7 +397,7 @@ export const createPaypalSubscription = createServerFn({ method: "POST" })
     const { isPublicPurchasablePlan } = await import("@/lib/payments.server");
     if (isPublicPurchasablePlan(data.plan)) {
       throw new Error(
-        "Motio2edit uses one-time payments for Starter, Pro, and Ultra. " +
+        "Motio2edit uses one-time payments for Starter, Plus, Pro, and Master Studio. " +
           "Please use PayPal Checkout (one-time). Automatic renewals are not available for new purchases.",
       );
     }
@@ -420,7 +421,7 @@ export const createPaypalOrder = createServerFn({ method: "POST" })
     if (!pkg) throw new Error("Selected plan is not available for purchase.");
     const interval = data.interval === "year" ? "year" : "month";
     if (interval === "year" && !isPublicPurchasablePlan(data.plan)) {
-      throw new Error("Annual billing is only available for Starter, Pro, and Ultra.");
+      throw new Error("Annual billing is only available for public plans (Starter, Plus, Pro, Master Studio).");
     }
     const amountUSD = amountForPlan(pkg, interval, "USD");
     const internalOrderId = `pp_${Date.now()}_${crypto.randomUUID().slice(0, 8)}`;

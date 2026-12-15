@@ -234,7 +234,7 @@ export const PLANS: Plan[] = [
   },
   {
     id: "premium_studio",
-    name: "Premium Studio",
+    name: "Master Studio",
     credits: 10000,
     video: true,
     priority: true,
