@@ -7,26 +7,23 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import {
   Download,
-  Info,
   Loader2,
-  Mic,
   RotateCcw,
   Sparkles,
   Upload,
   X,
-  Save,
 } from "lucide-react";
 import { toast } from "sonner";
 
 import { Header } from "@/components/Header";
-import { StudioModeSwitch, studioAccent, type StudioMode } from "@/components/studio/StudioModeSwitch";
+import { StudioModeSwitch, type StudioMode } from "@/components/studio/StudioModeSwitch";
 import { PixelBlockProgress } from "@/components/studio/PixelBlockProgress";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/lib/auth";
 import { supabase } from "@/integrations/supabase/client";
 import { generateMedia } from "@/lib/generate.functions";
 import { isAdminEmail } from "@/lib/admin-config";
-import { canAccessVideo, shouldShowAds } from "@/lib/policy";
+import { canAccessVideo } from "@/lib/policy";
 import { quoteStandardCredits } from "@/lib/studio/image/standard";
 import { triggerBrowserDownload } from "@/lib/secure-image-download";
 import { uploadToStorage as uploadToStorageUtil } from "@/lib/editor/editor.utils";
@@ -35,7 +32,6 @@ import { startGeneration, endGeneration } from "@/lib/generation-status";
 import { planHasPremiumAccess, type PlanId } from "@/lib/plans";
 
 type Intelligence = "standard" | "premium";
-type WorkspaceMode = "auto" | "composer";
 
 type StudioMessage = {
   id: string;
@@ -88,7 +84,7 @@ export function AiStudioWorkspace({
   initialMode?: StudioMode;
   forceAuthShell?: boolean;
 }) {
-  const { user, profile, loading, refreshProfile } = useAuth();
+  const { user, profile, refreshProfile } = useAuth();
   const navigate = useNavigate();
   const generate = useServerFn(generateMedia);
 
@@ -111,13 +107,12 @@ export function AiStudioWorkspace({
   const hasPremium = planHasPremiumAccess(profile?.plan as PlanId);
   const videoOk = canAccessVideo({ plan: profile?.plan, email: profile?.email, isAdmin });
   const isVideo = mode === "video";
-  const accent = studioAccent(mode);
 
   const imageCost = useMemo(() => {
     try {
       return quoteStandardCredits({
         mode: inputPreview || inputFile ? "image_to_image" : "text_to_image",
-        quality: "sd",
+        imageQuality: "sd",
       }).credits;
     } catch {
       return 10;
@@ -402,9 +397,8 @@ export function AiStudioWorkspace({
                   {m.status && m.status !== "completed" && m.status !== "error" && (
                     <div className="rounded-2xl border border-white/10 bg-black/30 p-3">
                       <PixelBlockProgress
-                        active
-                        color={isVideo ? "crimson" : "orange"}
-                        label={m.statusText || "Working…"}
+                        mode={isVideo ? "video" : "image"}
+                        statusText={m.statusText || "Working…"}
                       />
                     </div>
                   )}
@@ -471,7 +465,6 @@ export function AiStudioWorkspace({
           ))}
         </div>
 
-        {/* Composer */}
         <div className="sticky bottom-0 z-20 -mx-3 border-t border-white/10 bg-[#0E0C0A]/95 px-3 py-3 backdrop-blur sm:-mx-4 sm:px-4">
           {inputPreview && (
             <div className="mb-2 flex items-center gap-2">
