@@ -25,8 +25,7 @@ import {
 
 /**
  * Minimal premium chrome:
- *  [Hamburger]  Motio2edit  [Profile / Sign in]
- * Discover, Pricing, FAQ, Support live in the drawer — not the top bar.
+ *  [Hamburger]  Motio2edit  [Profile + credits / Sign in]
  */
 export function Header() {
   const { user, profile } = useAuth();
@@ -40,11 +39,15 @@ export function Header() {
     userId: profile?.id || user?.id,
   });
 
+  const credits =
+    typeof profile?.credits === "number" && Number.isFinite(profile.credits)
+      ? Math.max(0, Math.floor(profile.credits))
+      : null;
+
   const close = () => setOpen(false);
 
   const go = (path: string) => {
     close();
-    // Full page navigation keeps route typing simple for mixed destinations
     window.location.assign(path);
   };
 
@@ -75,19 +78,26 @@ export function Header() {
               <button
                 type="button"
                 onClick={() => navigate({ to: "/profile" })}
-                className="relative rounded-full ring-offset-2 ring-offset-background transition hover:ring-2 hover:ring-primary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                className="relative flex flex-col items-center gap-0.5 rounded-xl px-1 py-0.5 transition hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                 aria-label="Profile"
                 title="Profile"
               >
-                <Avatar className="h-9 w-9 border border-border">
-                  <AvatarImage src={avatarSrc} alt="" />
-                  <AvatarFallback className="bg-secondary text-xs font-semibold">
-                    {(profile?.display_name || profile?.email || "U").slice(0, 1).toUpperCase()}
-                  </AvatarFallback>
-                </Avatar>
-                {isPaidPlan(profile?.plan) && (
-                  <span className="pointer-events-none absolute -right-1 -top-1">
-                    <CrownBadge plan={(profile?.plan as PlanId) ?? "free"} />
+                <span className="relative">
+                  <Avatar className="h-9 w-9 border border-border">
+                    <AvatarImage src={avatarSrc} alt="" />
+                    <AvatarFallback className="bg-secondary text-xs font-semibold">
+                      {(profile?.display_name || profile?.email || "U").slice(0, 1).toUpperCase()}
+                    </AvatarFallback>
+                  </Avatar>
+                  {isPaidPlan(profile?.plan) && (
+                    <span className="pointer-events-none absolute -right-1 -top-1">
+                      <CrownBadge plan={(profile?.plan as PlanId) ?? "free"} />
+                    </span>
+                  )}
+                </span>
+                {credits !== null && (
+                  <span className="text-[10px] font-semibold leading-none text-[#FF6A1A] tabular-nums">
+                    {credits}
                   </span>
                 )}
               </button>
@@ -135,6 +145,7 @@ export function Header() {
 
             <nav className="flex flex-1 flex-col gap-0.5 overflow-y-auto px-2 py-3">
               <DrawerLink icon={Sparkles} label="AI Studio" onClick={() => go("/studio")} />
+              <DrawerLink icon={Compass} label="Discover" onClick={() => go("/discover")} />
               <DrawerLink icon={Crown} label="Pricing & upgrade" onClick={() => go("/pricing")} />
               <DrawerLink
                 icon={User}
@@ -142,9 +153,7 @@ export function Header() {
                 onClick={() => go(user ? "/profile" : "/auth")}
               />
               <div className="my-2 border-t border-border" />
-              <DrawerLink icon={Compass} label="Discover" onClick={() => go("/features")} />
               <DrawerLink icon={Wand2} label="Maluto AI" onClick={() => go("/studio/image/auto-edit")} />
-              <DrawerLink icon={LayoutGrid} label="Features" onClick={() => go("/features")} />
               {paid && <DrawerLink icon={LayoutGrid} label="History" onClick={() => go("/history")} />}
               <DrawerLink icon={HelpCircle} label="FAQ" onClick={() => go("/faq")} />
               <DrawerLink icon={LifeBuoy} label="Support" onClick={() => go("/support")} />
