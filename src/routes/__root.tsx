@@ -17,13 +17,6 @@ import { AuthProvider } from "../lib/auth";
 import { ThemeProvider } from "../lib/theme";
 import { Toaster } from "../components/ui/sonner";
 import { trackPageView } from "../lib/analytics";
-import { TranslateWidget } from "../components/TranslateWidget";
-import { BottomTabBar, hideBottomNav } from "../components/BottomTabBar";
-import { GenerationStatusBar } from "../components/GenerationStatusBar";
-import { AdPolicyGate } from "../components/ads/AdPolicyGate";
-import { FreeUserAdsNotice } from "../components/ads/FreeUserAdsNotice";
-import { MonetagFreeLoader } from "../components/ads/MonetagFreeLoader";
-import { AdDebugPanel } from "../components/ads/AdDebugPanel";
 import {
   SITE_NAME,
   SITE_URL,
@@ -46,7 +39,7 @@ function NotFoundComponent() {
         <div className="mt-6">
           <Link
             to="/"
-            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
           >
             Go home
           </Link>
@@ -57,34 +50,40 @@ function NotFoundComponent() {
 }
 
 function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
-  console.error(error);
+  console.error("[root-error]", error?.message, error);
   const router = useRouter();
   useEffect(() => {
     reportLovableError(error, { boundary: "tanstack_root_error_component" });
   }, [error]);
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
+    <div className="flex min-h-screen items-center justify-center bg-[#0E0C0A] px-4">
       <div className="max-w-md text-center">
-        <h1 className="text-xl font-semibold tracking-tight text-foreground">
+        <h1 className="text-xl font-semibold tracking-tight text-white">
           This page didn't load
         </h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Something went wrong on our end. You can try refreshing or head back home.
+        <p className="mt-2 text-sm text-white/60">
+          {error?.message ? String(error.message).slice(0, 180) : "Something went wrong."}
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-2">
           <button
+            type="button"
             onClick={() => {
-              router.invalidate();
+              try {
+                router.invalidate();
+              } catch {
+                /* ignore */
+              }
               reset();
+              window.location.reload();
             }}
-            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+            className="inline-flex items-center justify-center rounded-md bg-[#FF6A1A] px-4 py-2 text-sm font-medium text-white"
           >
             Try again
           </button>
           <a
-            href="/"
-            className="inline-flex items-center justify-center rounded-md border border-input bg-background px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent"
+            href="/studio"
+            className="inline-flex items-center justify-center rounded-md border border-white/20 px-4 py-2 text-sm font-medium text-white"
           >
             Go home
           </a>
@@ -98,63 +97,6 @@ const CRITICAL_CSS = `
 html,body{margin:0;padding:0;-webkit-text-size-adjust:100%}
 *,*::before,*::after{box-sizing:border-box}
 img,video{max-width:100%;height:auto}
-body{top:0!important}
-.goog-te-banner-frame,.goog-te-balloon-frame,#goog-gt-tt{display:none!important;height:0!important;visibility:hidden!important}
-`;
-
-const BOOT_GUARD_SCRIPT = `
-(function(){
-  try {
-    var host = location.hostname;
-    var domains = ['', host];
-    var parts = host.split('.');
-    if (parts.length >= 2) domains.push('.' + parts.slice(-2).join('.'));
-    domains.forEach(function(d){
-      var dom = d ? '; domain=' + d : '';
-      document.cookie = 'googtrans=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/' + dom;
-    });
-    try { localStorage.removeItem('motio2edit-gt-lang'); } catch(e) {}
-
-    /* Strip banned Multitag / popunder only — do not strip allowed Monetag vignette/IPP */
-    try {
-      document.querySelectorAll(
-        'script[src*="quge5.com"],#motio-multitag-314190,#motio-multitag-sponsor,' +
-        'script[src*="popunder"],script[src*="pop-under"]'
-      ).forEach(function(el){ el.remove(); });
-    } catch (e) {}
-
-    var href = ${JSON.stringify(appCss)};
-    function cssLoaded(){
-      try {
-        var probe = document.createElement('div');
-        probe.className = 'bg-background';
-        probe.style.cssText = 'position:absolute;left:-9999px;top:0';
-        document.body.appendChild(probe);
-        var bg = window.getComputedStyle(probe).backgroundColor;
-        document.body.removeChild(probe);
-        return bg && bg !== 'rgba(0, 0, 0, 0)' && bg !== 'transparent';
-      } catch (e) { return true; }
-    }
-    function injectCss(){
-      if (document.querySelector('link[data-motio-css-guard]')) return;
-      var l = document.createElement('link');
-      l.rel = 'stylesheet';
-      l.href = href + (href.indexOf('?') >= 0 ? '&' : '?') + 'v=' + Date.now();
-      l.setAttribute('data-motio-css-guard','1');
-      document.head.appendChild(l);
-    }
-    function check(){ if (!cssLoaded()) injectCss(); }
-    if (document.readyState === 'loading') {
-      document.addEventListener('DOMContentLoaded', function(){
-        setTimeout(check, 400);
-        setTimeout(check, 1500);
-      });
-    } else {
-      setTimeout(check, 400);
-      setTimeout(check, 1500);
-    }
-  } catch (e) {}
-})();
 `;
 
 const STRUCTURED_DATA_SCRIPT = JSON.stringify([
@@ -174,38 +116,18 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       },
       { title: `${SITE_NAME} — AI Photo & Video Editor` },
       { name: "description", content: SITE_BRAND_DESCRIPTION },
-      { name: "author", content: SITE_NAME },
       { name: "robots", content: "index, follow, max-image-preview:large" },
       { property: "og:title", content: `${SITE_NAME} — AI Photo & Video Editor` },
       { property: "og:description", content: SITE_BRAND_DESCRIPTION },
       { property: "og:type", content: "website" },
       { property: "og:url", content: SITE_URL },
-      { property: "og:site_name", content: SITE_NAME },
       { property: "og:image", content: DEFAULT_OG_IMAGE },
-      { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:title", content: `${SITE_NAME} — AI Photo & Video Editor` },
-      { name: "twitter:description", content: SITE_BRAND_DESCRIPTION },
-      { name: "twitter:image", content: DEFAULT_OG_IMAGE },
     ],
     links: [
       { rel: "canonical", href: SITE_URL },
-      { rel: "preconnect", href: "https://fonts.googleapis.com" },
-      { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
-      { rel: "preload", href: appCss, as: "style" },
-      {
-        rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap",
-      },
       { rel: "stylesheet", href: appCss },
     ],
     scripts: [
-      { src: "https://checkout.razorpay.com/v1/checkout.js", defer: true },
-      { src: "https://www.googletagmanager.com/gtag/js?id=G-3NCVLG63JR", async: true },
-      {
-        children:
-          "window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-3NCVLG63JR');",
-      },
-      { children: BOOT_GUARD_SCRIPT },
       {
         type: "application/ld+json",
         children: STRUCTURED_DATA_SCRIPT,
@@ -236,40 +158,26 @@ function RootShell({ children }: { children: ReactNode }) {
 function PageViewTracker() {
   const router = useRouter();
   useEffect(() => {
-    const send = (path: string) => {
-      trackPageView(path);
-      void import("@/lib/traffic-client").then((m) => m.reportPageView(path));
-    };
-    send(router.state.location.pathname);
-    const unsub = router.subscribe("onResolved", () => {
-      send(router.state.location.pathname);
-    });
-    return unsub;
+    try {
+      trackPageView(router.state.location.pathname);
+    } catch {
+      /* ignore */
+    }
   }, [router]);
   return null;
 }
 
+/** Emergency minimal root — ads / bottom nav / translate disabled until site is stable. */
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
-  const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const padForTabs = !hideBottomNav(pathname);
+  useRouterState({ select: (s) => s.location.pathname });
 
   return (
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
         <AuthProvider>
           <PageViewTracker />
-          <AdPolicyGate />
-          {/* Vignette + in-page push for free signed-in users only (frequency-capped, route-gated) */}
-          <MonetagFreeLoader />
-          <FreeUserAdsNotice />
-          <AdDebugPanel />
-          <div className={padForTabs ? "pb-16 md:pb-0" : undefined}>
-            <Outlet />
-            <GenerationStatusBar />
-            <BottomTabBar />
-          </div>
-          <TranslateWidget />
+          <Outlet />
           <Toaster richColors position="top-center" />
         </AuthProvider>
       </ThemeProvider>
