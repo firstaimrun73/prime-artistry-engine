@@ -1,0 +1,25 @@
+name: Apply studio quiet limits
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/apply-studio-quiet-limits.yml"
+      - "scripts/patch-studio-quiet-limits.py"
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/patch-studio-quiet-limits.py
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/components/studio/AiStudioWorkspace.tsx
+          if git diff --staged --quiet; then echo no change; else
+            git commit -m "fix(AI Studio): quiet credit copy, anti-spam, chat trim, max refs"
+            git push
+          fi
