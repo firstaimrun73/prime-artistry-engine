@@ -1,6 +1,5 @@
 // Central plan-tier capability config (client-safe).
-// Internal id "business" displays as Master Studio (VIP / diamond badge).
-// New public plans: starter, pro, ultra. Legacy IDs retained for existing subscribers.
+// Public plans: starter, plus, pro, premium_studio. Legacy IDs retained.
 
 import type { PlanId } from "./plans";
 
@@ -55,7 +54,23 @@ export const TIERS: Record<PlanId, TierConfig> = {
     videoEnabled: true,
     videoMaxSeconds: 15,
     videoQualityLabel: "720p",
-    videoMonthlyQuota: 8,
+    videoMonthlyQuota: 5,
+    canUploadAvatar: true,
+  },
+  plus: {
+    memberLabel: "Plus Member",
+    crown: "bronze",
+    crownColor: "#CD7F32",
+    badgeColor: "#CD7F32",
+    watermark: "none",
+    watermarkOpacity: 0,
+    maxDimension: 1920,
+    qualityLabel: "1080p",
+    formats: ["jpg", "png"],
+    videoEnabled: true,
+    videoMaxSeconds: 15,
+    videoQualityLabel: "720p",
+    videoMonthlyQuota: 12,
     canUploadAvatar: true,
   },
   pro: {
@@ -71,7 +86,23 @@ export const TIERS: Record<PlanId, TierConfig> = {
     videoEnabled: true,
     videoMaxSeconds: 30,
     videoQualityLabel: "1080p",
-    videoMonthlyQuota: 25,
+    videoMonthlyQuota: 35,
+    canUploadAvatar: true,
+  },
+  premium_studio: {
+    memberLabel: "Premium Studio",
+    crown: "diamond",
+    crownColor: "#B9F2FF",
+    badgeColor: "#FF6A1A",
+    watermark: "none",
+    watermarkOpacity: 0,
+    maxDimension: 3840,
+    qualityLabel: "4K",
+    formats: ["jpg", "png", "webp"],
+    videoEnabled: true,
+    videoMaxSeconds: 60,
+    videoQualityLabel: "1080p+",
+    videoMonthlyQuota: 40,
     canUploadAvatar: true,
   },
   ultra: {
@@ -90,7 +121,6 @@ export const TIERS: Record<PlanId, TierConfig> = {
     videoMonthlyQuota: 60,
     canUploadAvatar: true,
   },
-  // Legacy
   lite: {
     memberLabel: "Lite Member",
     crown: "none",
@@ -105,22 +135,6 @@ export const TIERS: Record<PlanId, TierConfig> = {
     videoMaxSeconds: 0,
     videoQualityLabel: "—",
     videoMonthlyQuota: 0,
-    canUploadAvatar: true,
-  },
-  plus: {
-    memberLabel: "Plus Member",
-    crown: "bronze",
-    crownColor: "#CD7F32",
-    badgeColor: "#CD7F32",
-    watermark: "small-corner",
-    watermarkOpacity: 0.3,
-    maxDimension: 1920,
-    qualityLabel: "1080p",
-    formats: ["jpg", "png"],
-    videoEnabled: true,
-    videoMaxSeconds: 10,
-    videoQualityLabel: "480p",
-    videoMonthlyQuota: 5,
     canUploadAvatar: true,
   },
   studio: {
