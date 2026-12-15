@@ -1,6 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Header } from "@/components/Header";
 import { pageHead, SITE_NAME } from "@/lib/seo";
+import { useTheme } from "@/lib/theme";
+import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/discover")({
   head: () =>
@@ -52,14 +54,27 @@ const ITEMS = [
 ];
 
 function DiscoverPage() {
+  const { theme } = useTheme();
+  const isDark = theme === "dark";
+
   return (
-    <div className="min-h-[100dvh] bg-[#0E0C0A] text-[#F5F1EC]">
+    <div
+      className={cn(
+        "min-h-[100dvh]",
+        isDark ? "bg-[#0E0C0A] text-[#F5F1EC]" : "bg-background text-foreground",
+      )}
+    >
       <Header />
       <main className="mx-auto max-w-3xl px-4 py-6">
         <div className="mb-6 flex items-end justify-between gap-3">
           <div>
             <h1 className="text-xl font-bold tracking-tight">Discover</h1>
-            <p className="mt-1 text-sm text-white/55">
+            <p
+              className={cn(
+                "mt-1 text-sm",
+                isDark ? "text-white/55" : "text-muted-foreground",
+              )}
+            >
               Sample looks and styles. Open Studio to create your own.
             </p>
           </div>
@@ -79,7 +94,12 @@ function DiscoverPage() {
               onClick={() => {
                 window.location.assign("/studio");
               }}
-              className="group overflow-hidden rounded-2xl border border-white/10 bg-black/30 text-left"
+              className={cn(
+                "group overflow-hidden rounded-2xl border text-left",
+                isDark
+                  ? "border-white/10 bg-black/30"
+                  : "border-border bg-card shadow-sm",
+              )}
             >
               <div className="aspect-square overflow-hidden">
                 <img
@@ -90,7 +110,14 @@ function DiscoverPage() {
                 />
               </div>
               <div className="px-2.5 py-2">
-                <p className="text-xs font-medium text-white/80">{item.title}</p>
+                <p
+                  className={cn(
+                    "text-xs font-medium",
+                    isDark ? "text-white/80" : "text-foreground",
+                  )}
+                >
+                  {item.title}
+                </p>
               </div>
             </button>
           ))}
