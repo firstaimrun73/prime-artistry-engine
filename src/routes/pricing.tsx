@@ -47,8 +47,9 @@ const PLAN_COPY: Record<string, string[]> = {
   premium_studio: [
     "10,000 monthly credits",
     "Premium generation mode unlocked",
-    "Premium image & video models where supported",
-    "Advanced reference editing · priority processing",
+    "Better prompt adherence & advanced AI intelligence",
+    "Stronger reference-image understanding",
+    "Premium models & higher-quality generation",
   ],
 };
 

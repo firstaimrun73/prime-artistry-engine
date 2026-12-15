@@ -234,7 +234,7 @@ export const PLANS: Plan[] = [
   },
   {
     id: "premium_studio",
-    name: "Premium Studio",
+    name: "Master Studio",
     credits: 10000,
     video: true,
     priority: true,
@@ -245,7 +245,7 @@ export const PLANS: Plan[] = [
     publicOffer: true,
     monthlyImageGenerations: 1000,
     monthlyVideoGenerations: 40,
-    positioning: "Unlocks Premium generation modes and higher-quality models.",
+    positioning: "Master Studio — Premium generation unlocked for the highest quality.",
     features: [
       "10,000 monthly credits",
       "Premium generation mode unlocked",
