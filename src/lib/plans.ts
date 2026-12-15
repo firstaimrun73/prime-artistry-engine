@@ -152,17 +152,17 @@ export const PLANS: Plan[] = [
   {
     id: "starter",
     name: "Starter",
-    credits: 1000,
+    credits: 600,
     video: true,
     priority: false,
     bestQuality: false,
     modelTier: "standard",
-    price: { USD: 9.99, EUR: 9.19, INR: 849 },
-    priceAnnualUSD: 99.9,
+    price: { USD: 4.99, EUR: 4.59, INR: 399 },
+    priceAnnualUSD: 49.9,
     publicOffer: true,
     positioning: "Standard mode · solid Prompt Adherence for everyday edits.",
     features: [
-      "1,000 credits / month (~40 standard images)",
+      "600 credits / month",
       "Prompt Adherence — follows your instructions and subject details",
       "Up to 5 reference images per generation (base + refs)",
       "Standard image quality · edit & generate",
@@ -174,17 +174,17 @@ export const PLANS: Plan[] = [
   {
     id: "pro",
     name: "Pro",
-    credits: 2500,
+    credits: 1800,
     video: true,
     priority: true,
     bestQuality: true,
     modelTier: "premium",
-    price: { USD: 24.99, EUR: 22.99, INR: 2099 },
-    priceAnnualUSD: 249.9,
+    price: { USD: 9.99, EUR: 9.19, INR: 849 },
+    priceAnnualUSD: 99.9,
     publicOffer: true,
     positioning: "Premium mode · stronger Prompt Adherence + multi-reference control.",
     features: [
-      "2,500 credits / month (~100 standard images)",
+      "1,800 credits / month",
       "Prompt Adherence — tighter instruction following & character consistency",
       "Up to 10 reference images per generation",
       "Premium image quality · Maluto AI restoration",
@@ -196,17 +196,17 @@ export const PLANS: Plan[] = [
   {
     id: "ultra",
     name: "Ultra AI",
-    credits: 8000,
+    credits: 5000,
     video: true,
     priority: true,
     bestQuality: true,
     modelTier: "ultra",
-    price: { USD: 89.99, EUR: 82.99, INR: 7499 },
-    priceAnnualUSD: 899.9,
+    price: { USD: 19.99, EUR: 18.49, INR: 1699 },
+    priceAnnualUSD: 199.9,
     publicOffer: true,
     positioning: "Ultra AI mode · maximum Prompt Adherence and model quality.",
     features: [
-      "8,000 credits / month (~320 standard images)",
+      "5,000 credits / month",
       "Prompt Adherence — highest fidelity to prompts & references",
       "Up to 10 reference images · best detail preservation",
       "Ultra AI image models & enhance · top Maluto AI restore",
@@ -279,9 +279,9 @@ export type PurchasablePlanId = "starter" | "pro" | "ultra";
 
 export const PLAN_CREDITS: Record<PlanId, number> = {
   free: FREE_SIGNUP_CREDITS,
-  starter: 1000,
-  pro: 2500,
-  ultra: 8000,
+  starter: 600,
+  pro: 1800,
+  ultra: 5000,
   lite: 350,
   plus: 800,
   studio: 5000,
@@ -326,9 +326,9 @@ export const DISPLAY_CURRENCIES: DisplayCurrency[] = ["USD", "EUR", "INR"];
 
 export const DISPLAY_PRICES: Record<PlanId, Record<DisplayCurrency, number>> = {
   free: { USD: 0, EUR: 0, INR: 0 },
-  starter: { USD: 9.99, EUR: 9.19, INR: 849 },
-  pro: { USD: 24.99, EUR: 22.99, INR: 2099 },
-  ultra: { USD: 89.99, EUR: 82.99, INR: 7499 },
+  starter: { USD: 4.99, EUR: 4.59, INR: 399 },
+  pro: { USD: 9.99, EUR: 9.19, INR: 849 },
+  ultra: { USD: 19.99, EUR: 18.49, INR: 1699 },
   lite: { USD: 4.99, EUR: 4.59, INR: 449 },
   plus: { USD: 9.99, EUR: 9.19, INR: 899 },
   studio: { USD: 55, EUR: 50.99, INR: 4999 },
@@ -336,9 +336,9 @@ export const DISPLAY_PRICES: Record<PlanId, Record<DisplayCurrency, number>> = {
 };
 
 export const DISPLAY_ANNUAL_PRICES_USD: Record<PurchasablePlanId, number> = {
-  starter: 99.9,
-  pro: 249.9,
-  ultra: 899.9,
+  starter: 49.9,
+  pro: 99.9,
+  ultra: 199.9,
 };
 
 export function annualSavingsMonths(): number {
