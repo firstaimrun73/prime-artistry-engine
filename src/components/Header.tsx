@@ -42,16 +42,16 @@ export function Header() {
 
   const close = () => setOpen(false);
 
-  const go = (to: string) => {
+  const go = (path: string) => {
     close();
-    void navigate({ to: to as "/studio" });
+    // Full page navigation keeps route typing simple for mixed destinations
+    window.location.assign(path);
   };
 
   return (
     <>
       <header className="sticky top-0 z-40 border-b border-border/40 bg-background/85 backdrop-blur-xl supports-[backdrop-filter]:bg-background/70">
         <div className="mx-auto flex h-14 max-w-3xl items-center justify-between gap-2 px-3 sm:h-16 sm:px-4">
-          {/* Left: hamburger */}
           <button
             type="button"
             onClick={() => setOpen(true)}
@@ -61,7 +61,6 @@ export function Header() {
             <Menu className="h-5 w-5" strokeWidth={2} />
           </button>
 
-          {/* Center: brand → Studio */}
           <Link
             to="/studio"
             className="notranslate absolute left-1/2 top-1/2 flex -translate-x-1/2 -translate-y-1/2 items-center gap-1.5"
@@ -71,7 +70,6 @@ export function Header() {
             <BrandMark />
           </Link>
 
-          {/* Right: profile or sign in */}
           <div className="flex shrink-0 items-center">
             {user ? (
               <button
@@ -108,7 +106,6 @@ export function Header() {
         </div>
       </header>
 
-      {/* Drawer */}
       {open && (
         <div className="fixed inset-0 z-50">
           <button
