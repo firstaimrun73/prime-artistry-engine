@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Header } from "@/components/Header";
 import { pageHead, SITE_NAME } from "@/lib/seo";
 import { useTheme } from "@/lib/theme";
@@ -26,6 +26,8 @@ function DiscoverPage() {
   const { theme } = useTheme();
   const isDark = theme === "dark";
   const [tab, setTab] = useState<Tab>("images");
+  const [playingId, setPlayingId] = useState<string | null>(null);
+  const videoRefs = useRef<Map<string, HTMLVideoElement>>(new Map());
   const images = useMemo(() => getDiscoverImageSamples(), []);
   const videos = useMemo(() => getDiscoverVideoSamples(), []);
   const items = tab === "images" ? images : videos;
@@ -37,6 +39,18 @@ function DiscoverPage() {
     if (item.prompt) q.set("prompt", item.prompt);
     if (item.url) q.set("sample", item.url);
     window.location.assign(`/studio?${q.toString()}`);
+  };
+
+  const pauseAllVideos = (exceptId?: string) => {
+    videoRefs.current.forEach((el, id) => {
+      if (exceptId && id === exceptId) return;
+      try {
+        el.pause();
+        el.currentTime = 0;
+      } catch {
+        /* ignore */
+      }
+    });
   };
 
   return (
@@ -83,7 +97,11 @@ function DiscoverPage() {
             <button
               key={id}
               type="button"
-              onClick={() => setTab(id)}
+              onClick={() => {
+                pauseAllVideos();
+                setPlayingId(null);
+                setTab(id);
+              }}
               className={cn(
                 "rounded-full px-4 py-1.5 text-sm font-semibold transition",
                 tab === id
@@ -98,6 +116,7 @@ function DiscoverPage() {
           ))}
         </div>
 
+        {/* Uniform responsive grid — fixed aspect boxes prevent mixed sizes */}
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
           {items.map((item) => (
             <button
@@ -105,51 +124,79 @@ function DiscoverPage() {
               type="button"
               onClick={() => openInStudio(item)}
               className={cn(
-                "group overflow-hidden rounded-2xl border text-left transition",
+                "group flex flex-col overflow-hidden rounded-2xl border text-left transition",
                 isDark
                   ? "border-white/10 bg-white/[0.03] hover:border-white/20"
                   : "border-border bg-card/80 shadow-sm hover:border-primary/30",
               )}
             >
-              <div className="relative aspect-[4/5] overflow-hidden bg-black/20">
+              <div
+                className={cn(
+                  "relative w-full overflow-hidden bg-black/25",
+                  /* Images: portrait 4:5 · Videos: 16:9 for consistent rows */
+                  item.kind === "video" ? "aspect-video" : "aspect-[4/5]",
+                )}
+              >
                 {item.kind === "image" ? (
                   <img
                     src={item.url}
                     alt={item.title}
-                    className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"
+                    className="absolute inset-0 h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"
                     loading="lazy"
                     decoding="async"
                     onError={(e) => {
-                      (e.currentTarget as HTMLImageElement).style.display = "none";
+                      (e.currentTarget as HTMLImageElement).style.opacity = "0.2";
                     }}
                   />
                 ) : (
                   <video
+                    ref={(el) => {
+                      if (el) videoRefs.current.set(item.id, el);
+                      else videoRefs.current.delete(item.id);
+                    }}
                     src={item.url}
-                    className="h-full w-full object-cover"
+                    className="absolute inset-0 h-full w-full object-cover"
                     muted
                     playsInline
                     loop
-                    preload="metadata"
-                    controls
+                    preload="none"
+                    controls={playingId === item.id}
+                    onClick={(e) => {
+                      // Preview only this video; don't open Studio yet
+                      e.stopPropagation();
+                      const el = e.currentTarget;
+                      if (playingId === item.id) {
+                        el.pause();
+                        setPlayingId(null);
+                        return;
+                      }
+                      pauseAllVideos(item.id);
+                      setPlayingId(item.id);
+                      void el.play().catch(() => undefined);
+                    }}
                     onMouseEnter={(e) => {
-                      void e.currentTarget.play().catch(() => undefined);
+                      if (typeof window !== "undefined" && window.matchMedia("(hover: hover)").matches) {
+                        pauseAllVideos(item.id);
+                        setPlayingId(item.id);
+                        void e.currentTarget.play().catch(() => undefined);
+                      }
                     }}
                     onMouseLeave={(e) => {
                       e.currentTarget.pause();
+                      if (playingId === item.id) setPlayingId(null);
                     }}
                   />
                 )}
                 <span
                   className={cn(
-                    "absolute left-2 top-2 rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide",
+                    "pointer-events-none absolute left-2 top-2 rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide",
                     isDark ? "bg-black/55 text-white/90" : "bg-background/90 text-foreground",
                   )}
                 >
                   {item.category}
                 </span>
               </div>
-              <div className="px-2.5 py-2">
+              <div className="min-h-[2.75rem] px-2.5 py-2">
                 <p className="line-clamp-1 text-xs font-medium">{item.title}</p>
                 <p
                   className={cn(

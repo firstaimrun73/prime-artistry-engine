@@ -1,11 +1,12 @@
 /**
- * Discover samples from Cloudflare R2 public domain.
- * Bucket path: samples/media_1/* on assets.motio2edit.com
- * Do not invent filenames — only list objects that exist in R2.
+ * Discover samples from Cloudflare R2 public domain (assets.motio2edit.com).
+ * Official uploads (user-provided) are listed first and power Discover + AI Studio.
+ * Legacy samples/media_1 assets remain available after the official set.
  */
 
-export const R2_SAMPLES_BASE =
-  "https://assets.motio2edit.com/samples/media_1" as const;
+export const R2_ASSETS_HOST = "https://assets.motio2edit.com" as const;
+export const R2_UPLOADS_BASE = `${R2_ASSETS_HOST}/uploads` as const;
+export const R2_SAMPLES_BASE = `${R2_ASSETS_HOST}/samples/media_1` as const;
 
 export type DiscoverSample = {
   id: string;
@@ -17,8 +18,33 @@ export type DiscoverSample = {
   prompt?: string;
 };
 
-function r2Url(filename: string): string {
-  return `${R2_SAMPLES_BASE}/${filename.split("/").map(encodeURIComponent).join("/")}`;
+function encodePath(filename: string): string {
+  return filename.split("/").map(encodeURIComponent).join("/");
+}
+
+function uploadUrl(filename: string): string {
+  return `${R2_UPLOADS_BASE}/${encodePath(filename)}`;
+}
+
+function sampleUrl(filename: string): string {
+  return `${R2_SAMPLES_BASE}/${encodePath(filename)}`;
+}
+
+function uploadImg(
+  filename: string,
+  title: string,
+  category: string,
+  prompt?: string,
+): DiscoverSample {
+  return {
+    id: `img-upload-${filename}`,
+    kind: "image",
+    filename,
+    url: uploadUrl(filename),
+    title,
+    category,
+    prompt,
+  };
 }
 
 function img(
@@ -31,7 +57,7 @@ function img(
     id: `img-${filename}`,
     kind: "image",
     filename,
-    url: r2Url(filename),
+    url: sampleUrl(filename),
     title,
     category,
     prompt,
@@ -48,15 +74,70 @@ function vid(
     id: `vid-${filename}`,
     kind: "video",
     filename,
-    url: r2Url(filename),
+    url: sampleUrl(filename),
     title,
     category,
     prompt,
   };
 }
 
-/** Curated image samples (generated + trendy). */
-export const DISCOVER_IMAGE_SAMPLES: DiscoverSample[] = [
+/**
+ * Official Discover library (exact R2 upload paths provided by product).
+ * These must load from assets.motio2edit.com/uploads/ — do not rename files.
+ */
+export const OFFICIAL_DISCOVER_IMAGE_SAMPLES: DiscoverSample[] = [
+  uploadImg(
+    "1QIjLAfBPey98Q7iu-YQc_4DJYMdsA.png",
+    "Studio concept",
+    "Official",
+    "Cinematic creative concept, high detail, premium studio lighting",
+  ),
+  uploadImg(
+    "discover-images-astronaut-nebula.png",
+    "Astronaut Nebula",
+    "Official",
+    "Astronaut floating near a colorful nebula, cinematic sci-fi, high detail",
+  ),
+  uploadImg(
+    "discover-images-cyberpunk-city.png",
+    "Cyberpunk City",
+    "Official",
+    "Cyberpunk city at night, neon lights, rain reflections, cinematic wide shot",
+  ),
+  uploadImg(
+    "discover-images-fantasy-dragon.png",
+    "Fantasy Dragon",
+    "Official",
+    "Epic fantasy dragon in dramatic light, detailed scales, cinematic atmosphere",
+  ),
+  uploadImg(
+    "paper-cut-dreamscape.png",
+    "Paper Cut Dreamscape",
+    "Official",
+    "Paper-cut art dreamscape, layered paper craft style, soft pastel light",
+  ),
+  uploadImg(
+    "unique-discover-images-crayon-animals.png",
+    "Crayon Animals",
+    "Official",
+    "Whimsical crayon-drawn animals, playful texture, vibrant colors",
+  ),
+  uploadImg(
+    "unique-discover-images-food-plate.png",
+    "Food Plate",
+    "Official",
+    "Gourmet food plate, professional food photography, soft studio light",
+  ),
+  uploadImg(
+    "unique-discover-images-terrarium-world.png",
+    "Terrarium World",
+    "Official",
+    "Miniature terrarium world, lush greenery, magical atmosphere, high detail",
+  ),
+];
+
+/** Legacy curated image samples under samples/media_1 (kept for depth). */
+export const LEGACY_DISCOVER_IMAGE_SAMPLES: DiscoverSample[] = [
   img("discover-trendy-samples-2-greek-statue.png", "Greek statue", "Trendy", "Classical greek statue in dramatic museum light, cinematic"),
   img("discover-trendy-samples-2-skyscraper-sunset.png", "Skyscraper sunset", "Trendy", "City skyscrapers at golden hour sunset, cinematic wide shot"),
   img("discover-trendy-samples-3-ancient-war.png", "Ancient war", "Trendy", "Epic ancient battlefield, dramatic clouds, cinematic"),
@@ -74,39 +155,15 @@ export const DISCOVER_IMAGE_SAMPLES: DiscoverSample[] = [
   img("gta-style-trend-night-chase.png", "Night chase", "Trend", "GTA-style night chase, neon streets, cinematic"),
   img("gta-style-trend-vice-beach.png", "Vice beach", "Trend", "GTA-style vice beach sunset, retro palette"),
   img("video-style_cinematic.png", "Cinematic still", "Studio", "Cinematic still frame, film grain, dramatic light"),
-  img("23zSaCXyfMNMq4dbMSaeP_cwVRCvKn.png", "Studio sample A", "Studio"),
-  img("2UlhyylkrXHVDhBupywL__bvgUzcDc.png", "Studio sample B", "Studio"),
-  img("5v9LQTPfIk8R9Nro_3zCj_z4pB85p3.png", "Studio sample C", "Studio"),
-  img("6npCpYVkemeq410P1BzG5_wMgMPrYy (1).png", "Studio sample D", "Studio"),
-  img("ADEKLxTLhKpQ64FbbXQ5H_9kZhZPBn.png", "Studio sample E", "Studio"),
-  img("BR42GSeCSHENHfTntEqrK_QELPqv0J.png", "Studio sample F", "Studio"),
-  img("CFQ2yBmD6cHRhmDXNTOe4_CUQ9u1zi.png", "Studio sample G", "Studio"),
-  img("KQjdEhB1Am-N3inlBIjuF_hkpZRyIZ.png", "Studio sample H", "Studio"),
-  img("L2nrkCWbxC63jRaxaHRY__gGldyhVL.png", "Studio sample I", "Studio"),
-  img("O3v1Z2f0-l_dnY8NVA_Oj.jpg", "Photo sample", "Studio"),
-  img("OU2qNuBFV2Q35L98ZPr88_l0tMHcfs.png", "Studio sample J", "Studio"),
-  img("U4uTF34SjXUY9pOlBlQP__zPwqWTo3.png", "Studio sample K", "Studio"),
-  img("UMsI58YJjKNruNjzanREQ_tpFngOSi.png", "Studio sample L", "Studio"),
-  img("VHaS995Vgjb5i0ZEcPVEu_gbl7Tzrt.png", "Studio sample M", "Studio"),
-  img("Vut9kkdxpknR3uvsKGiiM_F6Df7ajN.png", "Studio sample N", "Studio"),
-  img("W_37CxqmPUugai0So25w2_1bcAYuul.png", "Studio sample O", "Studio"),
-  img("WiZjTbA9xot-5Kdvk8j3f_xEtFJPAL.png", "Studio sample P", "Studio"),
-  img("XSff-nQ1I-KeLKP2ARbUZ_DzWQC1Jm.png", "Studio sample Q", "Studio"),
-  img("_qnyHzY2Hw2WZNTCwHOxt_Z4441k2G.png", "Studio sample R", "Studio"),
-  img("aoG834P2VYhTlKCM8vo9X_Zx6giB1m.png", "Studio sample S", "Studio"),
-  img("eNeujNMyGiOqlm9-Sf4ZL_8nbwmLol.png", "Studio sample T", "Studio"),
-  img("fqsdO52GA_LcJadkbjMsD_Ha3ysKgl.png", "Studio sample U", "Studio"),
-  img("hnEB1laxUDdVlR1sORSmA_EtTPPuZv.png", "Studio sample V", "Studio"),
-  img("kdA90DU2nG1UHbt3J6V04_7eDR7PCB.png", "Studio sample W", "Studio"),
-  img("m49dj9mOFjD5gW6rdfJLX_AHDHNVsv.png", "Studio sample X", "Studio"),
-  img("peaoxDAo54_7CtFWjU_gS_8Ws3r2pX.png", "Studio sample Y", "Studio"),
-  img("qww643Tqm1VuHjh3xxXw__R2wDj70c.png", "Studio sample Z", "Studio"),
-  img("rNUyWEBASDRYYN5YXOke7_8RgFNgZu.png", "Portrait concept", "Studio"),
-  img("rYOQAT5nRO-brXt58Tcj9_TAsJxLmU.png", "Studio sample AA", "Studio"),
-  img("rr593fMOlg4sLgZAJkFIS_J7h1exsW.png", "Studio sample AB", "Studio"),
 ];
 
-/** Curated video samples. */
+/** Official first, then legacy — single source for Discover page + AI Studio. */
+export const DISCOVER_IMAGE_SAMPLES: DiscoverSample[] = [
+  ...OFFICIAL_DISCOVER_IMAGE_SAMPLES,
+  ...LEGACY_DISCOVER_IMAGE_SAMPLES,
+];
+
+/** Curated video samples (R2 samples/media_1). */
 export const DISCOVER_VIDEO_SAMPLES: DiscoverSample[] = [
   vid("Alone-sail_standard.mp4", "Alone sail", "Cinematic", "Lone sailboat on open sea, cinematic motion"),
   vid("An-life-on-another-planet_premium.mp4", "Another planet", "Premium", "Life on another planet, premium cinematic motion"),
@@ -133,4 +190,9 @@ export function getDiscoverImageSamples(): DiscoverSample[] {
 
 export function getDiscoverVideoSamples(): DiscoverSample[] {
   return DISCOVER_VIDEO_SAMPLES;
+}
+
+/** Official set only — useful for compact AI Studio strip. */
+export function getOfficialDiscoverImageSamples(): DiscoverSample[] {
+  return OFFICIAL_DISCOVER_IMAGE_SAMPLES;
 }

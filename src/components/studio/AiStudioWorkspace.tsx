@@ -1,6 +1,5 @@
 /**
  * Motio2edit AI Studio — guests + signed-in. generateMedia backend.
- * Theme-aware (light/dark), agent-style replies, multi-ref UI, compact prompt bar.
  * Guests explore UI; upload/generate require sign-in.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -13,8 +12,6 @@ import {
   Sparkles,
   Upload,
   X,
-  Maximize2,
-  Settings2,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -23,6 +20,7 @@ import { StudioModeSwitch, type StudioMode } from "@/components/studio/StudioMod
 import { PixelBlockProgress } from "@/components/studio/PixelBlockProgress";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/lib/auth";
+import { useTheme } from "@/lib/theme";
 import { supabase } from "@/integrations/supabase/client";
 import { generateMedia } from "@/lib/generate.functions";
 import { isAdminEmail } from "@/lib/admin-config";
@@ -33,9 +31,7 @@ import { uploadToStorage as uploadToStorageUtil } from "@/lib/editor/editor.util
 import { cn } from "@/lib/utils";
 import { startGeneration, endGeneration } from "@/lib/generation-status";
 import { planHasPremiumAccess, type PlanId } from "@/lib/plans";
-import { useTheme } from "@/lib/theme";
-import { getDiscoverImageSamples } from "@/lib/discover-r2-samples";
-import { VoiceInputButton } from "@/components/VoiceInputButton";
+import { getOfficialDiscoverImageSamples } from "@/lib/discover-r2-samples";
 
 type Intelligence = "standard" | "premium";
 type ComposerMode = "auto" | "composer";
@@ -46,14 +42,11 @@ type StudioMessage = {
   prompt?: string;
   mediaPreview?: string | null;
   mediaKind?: "image" | "video" | null;
-  status?: "preparing" | "submitting" | "generating" | "finalizing" | "completed" | "error" | "reply";
+  status?: "preparing" | "submitting" | "generating" | "finalizing" | "completed" | "error";
   statusText?: string;
   resultUrl?: string | null;
   resultKind?: "image" | "video";
   error?: string;
-  replyText?: string;
-  genKind?: "image" | "video";
-  showUpgrade?: boolean;
 };
 
 type RefItem = {
@@ -63,15 +56,13 @@ type RefItem = {
   kind: "image" | "video";
 };
 
-const DISCOVER_ITEMS = getDiscoverImageSamples()
-  .slice(0, 12)
-  .map((s) => ({
-    id: s.id,
-    kind: "image" as const,
-    url: s.url,
-    info: s.title,
-    prompt: s.prompt,
-  }));
+const DISCOVER_ITEMS = getOfficialDiscoverImageSamples().map((s) => ({
+  id: s.id,
+  kind: "image" as const,
+  url: s.url,
+  info: s.title,
+  prompt: s.prompt,
+}));
 
 const AGENT_REPLIES: { match: RegExp; reply: string }[] = [
   {
@@ -88,15 +79,7 @@ const AGENT_REPLIES: { match: RegExp; reply: string }[] = [
   },
   {
     match: /happy\s*holi/i,
-    reply: "Happy Holi! 🎨🌈 Describe the vibe and I'll create the image or video.",
-  },
-  {
-    match: /eid\s*mubarak|happy\s*eid/i,
-    reply: "Eid Mubarak! 🌙✨ Want a special card or scene? Describe it and generate.",
-  },
-  {
-    match: /can you talk|do you talk|voice chat|speak with me|let'?s talk|talk to me|chat with me|are you a chatbot/i,
-    reply: "I can't have a full conversation here — this Studio is for generating photos and videos. For chat-style features you'd need a higher plan later; for now, describe an image or video and hit Generate.",
+    reply: "Happy Holi! 🎨✨ Colorful prompts welcome — describe a scene and generate.",
   },
   {
     match: /^(hi|hello|hey|hii+|helo|hola)\b/i,
@@ -141,6 +124,7 @@ export function AiStudioWorkspace({
   initialMode?: StudioMode;
   forceAuthShell?: boolean;
 }) {
+  void forceAuthShell;
   const { user, profile, refreshProfile } = useAuth();
   const navigate = useNavigate();
   const generate = useServerFn(generateMedia);
@@ -182,6 +166,8 @@ export function AiStudioWorkspace({
   const composing = promptFocused || hasPromptContent;
   // Show Discover on first visit (empty). Hide when typed/uploaded or after messages.
   const showDiscover = !hasPromptContent && messages.length === 0;
+
+  const muted = isDark ? "text-white/45" : "text-muted-foreground";
 
   const imageCost = useMemo(() => {
     try {
@@ -251,18 +237,23 @@ export function AiStudioWorkspace({
     }
     const list = Array.from(files);
     const next: RefItem[] = [];
+    let sawVideo = false;
+    let sawImage = false;
     for (const file of list) {
       const isVid = file.type.startsWith("video/");
       const isImg = file.type.startsWith("image/");
       if (!isVid && !isImg) continue;
+      if (isVid) sawVideo = true;
+      if (isImg) sawImage = true;
       next.push({
         id: uid(),
         file,
         preview: URL.createObjectURL(file),
         kind: isVid ? "video" : "image",
       });
-      if (isVid) setMode("video");
     }
+    // Image-only uploads must never flip to Video mode
+    if (sawVideo && !sawImage) setMode("video");
     if (next.length === 0) {
       toast.error("Please choose image or video files.");
       return;
@@ -299,38 +290,30 @@ export function AiStudioWorkspace({
       navigate({ to: "/auth", search: { mode: "signin", redirect: "/studio" } });
       return;
     }
-    if (!text) {
-      toast.error("Enter a short prompt describing what you want.");
-      return;
-    }
-    if (!isVideo && imageSlotsFull) {
-      toast.message("Up to 4 image generations at once — wait for one to finish.");
-      return;
-    }
-    if (isVideo && generatingVideo) {
-      toast.message("A video is already generating.");
+    if (!text && refs.length === 0) {
+      toast.error("Enter a prompt or add a reference.");
       return;
     }
 
-    const agent = tryAgentReply(text);
-    if (agent) {
-      const userMsg: StudioMessage = {
-        id: uid(),
-        role: "user",
-        prompt: text,
-        mediaPreview: refs[0]?.preview ?? null,
-        mediaKind: refs[0]?.kind ?? null,
-      };
-      const aiMsg: StudioMessage = {
-        id: uid(),
-        role: "ai",
-        status: "reply",
-        replyText: agent,
-      };
-      setMessages((prev) => [...prev, userMsg, aiMsg].slice(-MAX_CHAT_MESSAGES));
-      setPrompt("");
-      setPromptFocused(false);
-      return;
+    // Light agent replies for short greetings (no credit spend)
+    if (text && refs.length === 0 && !isVideo) {
+      const agent = tryAgentReply(text);
+      if (agent) {
+        setMessages((prev) =>
+          [
+            ...prev,
+            { id: uid(), role: "user", prompt: text },
+            {
+              id: uid(),
+              role: "ai",
+              status: "completed",
+              statusText: agent,
+            },
+          ].slice(-MAX_CHAT_MESSAGES),
+        );
+        setPrompt("");
+        return;
+      }
     }
 
     if (!profile) {
@@ -342,61 +325,13 @@ export function AiStudioWorkspace({
       return;
     }
     if (isVideo && !videoOk && !isAdmin) {
-      const userMsg: StudioMessage = {
-        id: uid(),
-        role: "user",
-        prompt: text,
-        mediaPreview: refs[0]?.preview ?? null,
-        mediaKind: refs[0]?.kind ?? null,
-      };
-      const aiId = uid();
-      setMessages((prev) =>
-        [
-          ...prev,
-          userMsg,
-          {
-            id: aiId,
-            role: "ai",
-            status: "preparing",
-            statusText: "Starting video request…",
-            genKind: "video" as const,
-          },
-        ].slice(-MAX_CHAT_MESSAGES),
-      );
-      setPrompt("");
-      setPromptFocused(false);
-      setTimeout(() => {
-        updateAiMessage(aiId, {
-          status: "error",
-          statusText:
-            "Video needs a paid plan to fulfill this request. Upgrade to unlock Video Studio.",
-          error:
-            "Video needs a paid plan to fulfill this request. Upgrade to unlock Video Studio.",
-        });
-      }, 900);
+      toast.error("Video generation requires a paid plan.");
       return;
     }
     if (!isVideo) {
       const cost = imageCost;
       if (!isAdmin && (profile.credits ?? 0) < cost) {
-        const userMsg: StudioMessage = {
-          id: uid(),
-          role: "user",
-          prompt: text,
-          mediaPreview: refs[0]?.preview ?? null,
-          mediaKind: refs[0]?.kind ?? null,
-        };
-        const who = (profile.display_name || profile.email || "creator").split("@")[0];
-        const aiMsg: StudioMessage = {
-          id: uid(),
-          role: "ai",
-          status: "reply",
-          replyText: `Please upgrade, ${who} — then keep having fun with your creativity. Credits are checked on the server before each generation.`,
-          showUpgrade: true,
-        };
-        setMessages((prev) => [...prev, userMsg, aiMsg].slice(-MAX_CHAT_MESSAGES));
-        setPrompt("");
-        setPromptFocused(false);
+        toast.error(`Not enough credits (~${cost}). Upgrade for more.`);
         return;
       }
     }
@@ -405,13 +340,12 @@ export function AiStudioWorkspace({
     if (isVideo) setGeneratingVideo(true);
     else setActiveImageJobs((n) => n + 1);
 
-    const primary = refs[0] ?? null;
     const userMsg: StudioMessage = {
       id: uid(),
       role: "user",
-      prompt: text,
-      mediaPreview: primary?.preview ?? null,
-      mediaKind: primary?.kind ?? null,
+      prompt: text || (hasInput ? "(reference edit)" : ""),
+      mediaPreview: refs[0]?.preview ?? null,
+      mediaKind: refs[0]?.kind ?? null,
     };
     const aiId = uid();
     const aiMsg: StudioMessage = {
@@ -419,11 +353,9 @@ export function AiStudioWorkspace({
       role: "ai",
       status: "preparing",
       statusText: isVideo ? "Understanding your request…" : "Understanding your image…",
-      genKind: isVideo ? "video" : "image",
     };
     setMessages((prev) => [...prev, userMsg, aiMsg].slice(-MAX_CHAT_MESSAGES));
     setPrompt("");
-    setPromptFocused(false);
     startGeneration(isVideo ? "video" : "image", "/studio");
 
     try {
@@ -433,6 +365,7 @@ export function AiStudioWorkspace({
       });
 
       let mediaUrl: string | undefined;
+      const primary = refs[0];
       if (primary?.file) {
         mediaUrl = await uploadToStorageUtil(primary.file, profile.id);
         if (!mediaUrl?.startsWith("https://")) {
@@ -440,18 +373,6 @@ export function AiStudioWorkspace({
         }
       } else if (primary?.preview?.startsWith("https://")) {
         mediaUrl = primary.preview;
-      }
-
-      const extraUrls: string[] = [];
-      for (const r of refs.slice(1)) {
-        if (r.file) {
-          try {
-            const u = await uploadToStorageUtil(r.file, profile.id);
-            if (u?.startsWith("https://")) extraUrls.push(u);
-          } catch {
-            /* skip */
-          }
-        }
       }
 
       if (runId !== runIdRef.current) return;
@@ -478,19 +399,13 @@ export function AiStudioWorkspace({
               prompt: text,
               mode: videoMode,
               mediaUrl,
-              duration: 5,
               studioTier,
-              referenceUrls: extraUrls.length ? extraUrls : undefined,
-              aspectRatio: composerMode === "composer" ? aspect : undefined,
             }
           : {
               type: "image" as const,
               prompt: text,
               mediaUrl,
               studioTier,
-              referenceUrls: extraUrls.length ? extraUrls : undefined,
-              aspectRatio: composerMode === "composer" ? aspect : undefined,
-              imageQuality: quality,
             },
       });
 
@@ -525,7 +440,6 @@ export function AiStudioWorkspace({
       });
       toast.success(isVideo ? "Video ready" : "Image ready");
       void refreshProfile();
-      clearRefs();
     } catch (e: any) {
       const errMsg = e?.message || "Something went wrong.";
       updateAiMessage(aiId, { status: "error", statusText: errMsg, error: errMsg });
@@ -537,195 +451,192 @@ export function AiStudioWorkspace({
     }
   };
 
-  void forceAuthShell;
-
-  const shellBg = isDark ? "bg-[#0E0C0A] text-[#F5F1EC]" : "bg-background text-foreground";
-  const muted = isDark ? "text-white/55" : "text-muted-foreground";
-  const glass = isDark
-    ? "border-white/10 bg-black/40 backdrop-blur-xl"
-    : "border-border bg-card/90 backdrop-blur-xl shadow-sm";
-  const uploadBtn = isDark
-    ? "border-white/15 bg-white/5 text-white/80 hover:bg-white/10"
-    : "border-border bg-secondary text-foreground hover:bg-secondary/80";
-
   return (
-    <div className={cn("flex min-h-[100dvh] flex-col", shellBg)}>
+    <div
+      className={cn(
+        "flex min-h-[100dvh] flex-col",
+        isDark ? "bg-[#0E0C0A] text-[#F5F1EC]" : "bg-background text-foreground",
+      )}
+    >
       <Header />
 
-      <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-3 pb-4 pt-2">
-        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-          <StudioModeSwitch mode={mode} onChange={setMode} />
-          <div className="flex flex-wrap items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => setIntelligence("standard")}
-              className={cn(
-                "rounded-full px-3 py-1 text-xs font-semibold transition",
-                intelligence === "standard"
-                  ? "bg-[#FF6A1A] text-white"
-                  : isDark
-                    ? "bg-white/10 text-white/70"
-                    : "bg-secondary text-muted-foreground",
-              )}
-            >
-              Standard
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                if (!hasPremium) {
-                  toast.error("Premium is locked. Upgrade to Premium Studio.");
-                  return;
-                }
-                setIntelligence("premium");
-              }}
-              className={cn(
-                "rounded-full px-3 py-1 text-xs font-semibold transition",
-                intelligence === "premium"
-                  ? "bg-[#FF6A1A] text-white"
-                  : isDark
-                    ? "bg-white/10 text-white/70"
-                    : "bg-secondary text-muted-foreground",
-              )}
-            >
-              Premium{!hasPremium ? " 🔒" : ""}
-            </button>
-            <button
-              type="button"
-              onClick={() => setComposerMode("auto")}
-              className={cn(
-                "rounded-full px-3 py-1 text-xs font-semibold transition",
-                composerMode === "auto"
-                  ? "bg-white/20 text-white"
-                  : isDark
-                    ? "bg-white/5 text-white/55"
-                    : "bg-secondary text-muted-foreground",
-              )}
-            >
-              Auto
-            </button>
-            <button
-              type="button"
-              onClick={() => setComposerMode("composer")}
-              className={cn(
-                "rounded-full px-3 py-1 text-xs font-semibold transition",
-                composerMode === "composer"
-                  ? "bg-white/20 text-white"
-                  : isDark
-                    ? "bg-white/5 text-white/55"
-                    : "bg-secondary text-muted-foreground",
-              )}
-            >
-              Composer
-            </button>
+      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-4 px-3 py-4 pb-8 sm:px-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h1 className="text-lg font-bold tracking-tight sm:text-xl">AI Studio</h1>
+            <p className={cn("text-xs", muted)}>Image & video generation in one place</p>
           </div>
+          <StudioModeSwitch mode={mode} onChange={setMode} />
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setIntelligence("standard")}
+            className={cn(
+              "rounded-full px-3 py-1 text-xs font-semibold",
+              intelligence === "standard"
+                ? isDark
+                  ? "bg-white/15 text-white"
+                  : "bg-secondary text-foreground"
+                : muted,
+            )}
+          >
+            Standard
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              if (!hasPremium) {
+                toast.error("Premium is locked. Upgrade to Premium Studio.");
+                return;
+              }
+              setIntelligence("premium");
+            }}
+            className={cn(
+              "rounded-full px-3 py-1 text-xs font-semibold",
+              intelligence === "premium" ? "bg-[#FF6A1A]/25 text-[#FF6A1A]" : muted,
+            )}
+          >
+            Premium{!hasPremium ? " 🔒" : ""}
+          </button>
+
+          <span className="mx-1 h-4 w-px bg-white/15" />
+
+          <button
+            type="button"
+            onClick={() => setComposerMode("auto")}
+            className={cn(
+              "rounded-full px-3 py-1 text-xs font-semibold",
+              composerMode === "auto"
+                ? isDark
+                  ? "bg-white/15 text-white"
+                  : "bg-secondary text-foreground"
+                : muted,
+            )}
+          >
+            Auto
+          </button>
+          <button
+            type="button"
+            onClick={() => setComposerMode("composer")}
+            className={cn(
+              "rounded-full px-3 py-1 text-xs font-semibold",
+              composerMode === "composer"
+                ? isDark
+                  ? "bg-white/15 text-white"
+                  : "bg-secondary text-foreground"
+                : muted,
+            )}
+          >
+            Composer
+          </button>
         </div>
 
         {composerMode === "composer" && (
-          <div className={cn("mb-2 flex flex-wrap gap-2 rounded-2xl border p-2", glass)}>
-            <select
-              value={aspect}
-              onChange={(e) => setAspect(e.target.value)}
-              className={cn(
-                "rounded-lg border px-2 py-1 text-xs",
-                isDark ? "border-white/15 bg-black/40" : "border-border bg-background",
-              )}
-            >
-              <option value="auto">Aspect auto</option>
-              <option value="1:1">1:1</option>
-              <option value="16:9">16:9</option>
-              <option value="9:16">9:16</option>
-              <option value="4:3">4:3</option>
-            </select>
+          <div
+            className={cn(
+              "flex flex-wrap gap-2 rounded-2xl border p-3",
+              isDark ? "border-white/10 bg-white/[0.03]" : "border-border",
+            )}
+          >
             {!isVideo && (
-              <select
-                value={quality}
-                onChange={(e) => setQuality(e.target.value as "sd" | "hd")}
-                className={cn(
-                  "rounded-lg border px-2 py-1 text-xs",
-                  isDark ? "border-white/15 bg-black/40" : "border-border bg-background",
-                )}
-              >
-                <option value="sd">SD</option>
-                <option value="hd">HD</option>
-              </select>
+              <>
+                <label className="text-xs">
+                  Quality{" "}
+                  <select
+                    value={quality}
+                    onChange={(e) => setQuality(e.target.value as "sd" | "hd")}
+                    className={cn(
+                      "ml-1 rounded-lg border px-2 py-1 text-xs",
+                      isDark ? "border-white/15 bg-black/30" : "border-border bg-background",
+                    )}
+                  >
+                    <option value="sd">SD</option>
+                    <option value="hd">HD</option>
+                  </select>
+                </label>
+                <label className="text-xs">
+                  Aspect{" "}
+                  <select
+                    value={aspect}
+                    onChange={(e) => setAspect(e.target.value)}
+                    className={cn(
+                      "ml-1 rounded-lg border px-2 py-1 text-xs",
+                      isDark ? "border-white/15 bg-black/30" : "border-border bg-background",
+                    )}
+                  >
+                    <option value="auto">Auto</option>
+                    <option value="1:1">1:1</option>
+                    <option value="16:9">16:9</option>
+                    <option value="9:16">9:16</option>
+                    <option value="4:5">4:5</option>
+                  </select>
+                </label>
+              </>
             )}
           </div>
         )}
 
-        <div ref={listRef} className="min-h-0 flex-1 space-y-3 overflow-y-auto pb-3">
+        <div ref={listRef} className="flex min-h-[160px] flex-1 flex-col gap-3 overflow-y-auto">
           {messages.length === 0 && (
-            <div className={cn("rounded-2xl border px-4 py-6 text-center text-sm", glass, muted)}>
-              Describe an image or video, or upload a reference to begin.
+            <div
+              className={cn(
+                "rounded-2xl border p-4 text-sm",
+                isDark
+                  ? "border-white/10 bg-white/[0.03] text-white/55"
+                  : "border-border text-muted-foreground",
+              )}
+            >
+              Write a prompt, optionally upload a photo or clip, then generate.
             </div>
           )}
-
           {messages.map((m) => (
             <div key={m.id} className="space-y-2">
               {m.role === "user" && (
                 <div
                   className={cn(
-                    "ml-auto w-fit max-w-[85%] rounded-2xl border px-3 py-1.5 text-sm",
+                    "ml-auto max-w-[90%] rounded-2xl border px-3 py-2 text-sm",
                     isDark ? "border-white/10 bg-white/10" : "border-border bg-secondary",
                   )}
                 >
                   {m.mediaPreview && (
-                    <button
-                      type="button"
-                      className="mb-2 block w-full overflow-hidden rounded-xl"
-                      onClick={() => setLightboxUrl(m.mediaPreview!)}
-                    >
+                    <div className="mb-2 overflow-hidden rounded-xl">
                       {m.mediaKind === "video" ? (
                         <video src={m.mediaPreview} className="max-h-40 w-full object-cover" muted />
                       ) : (
                         <img src={m.mediaPreview} alt="" className="max-h-40 w-full object-cover" />
                       )}
-                    </button>
+                    </div>
                   )}
                   <p>{m.prompt}</p>
                 </div>
               )}
               {m.role === "ai" && (
                 <div className="max-w-[95%] space-y-2">
-                  {m.status === "reply" && m.replyText && (
-                    <div className="space-y-2">
-                      <div
-                        className={cn(
-                          "rounded-2xl border px-3 py-2.5 text-sm leading-relaxed",
-                          isDark
-                            ? "border-white/10 bg-black/30 text-white/90"
-                            : "border-border bg-secondary/60 text-foreground",
-                        )}
-                      >
-                        {m.replyText}
-                      </div>
-                      {m.showUpgrade && (
-                        <Link
-                          to="/pricing"
-                          className="inline-flex items-center justify-center rounded-full bg-[#FF6A1A] px-4 py-2 text-sm font-semibold text-white"
-                        >
-                          Upgrade plan
-                        </Link>
+                  {m.status && m.status !== "completed" && m.status !== "error" && (
+                    <div
+                      className={cn(
+                        "rounded-2xl border p-3",
+                        isDark ? "border-white/10 bg-black/30" : "border-border",
                       )}
+                    >
+                      <PixelBlockProgress
+                        mode={isVideo ? "video" : "image"}
+                        statusText={m.statusText || "Working…"}
+                      />
                     </div>
                   )}
-                  {m.status &&
-                    m.status !== "completed" &&
-                    m.status !== "error" &&
-                    m.status !== "reply" && (
-                      <div
-                        className={cn(
-                          "rounded-2xl border p-3",
-                          isDark ? "border-white/10 bg-black/30" : "border-border bg-secondary/50",
-                        )}
-                      >
-                        <PixelBlockProgress
-                          mode={m.genKind === "video" ? "video" : "image"}
-                          statusText={m.statusText || "Working…"}
-                          status={m.status}
-                        />
-                      </div>
-                    )}
+                  {m.status === "completed" && !m.resultUrl && m.statusText && (
+                    <div
+                      className={cn(
+                        "rounded-2xl border px-3 py-2 text-sm",
+                        isDark ? "border-white/10 bg-white/[0.06]" : "border-border bg-card",
+                      )}
+                    >
+                      {m.statusText}
+                    </div>
+                  )}
                   {m.status === "error" && (
                     <div className="space-y-2 rounded-2xl border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-200">
                       <p>{m.error || m.statusText}</p>
@@ -744,50 +655,57 @@ export function AiStudioWorkspace({
                         isDark ? "border-white/12 bg-black/40" : "border-border bg-card",
                       )}
                     >
-                      <button
-                        type="button"
-                        className="relative block w-full"
-                        onClick={() => setLightboxUrl(m.resultUrl!)}
-                      >
-                        {m.resultKind === "video" ? (
-                          <video
-                            src={m.resultUrl}
-                            className="max-h-[420px] w-full object-contain"
-                            controls
-                            playsInline
-                            onClick={(e) => e.stopPropagation()}
-                          />
-                        ) : (
-                          <img
-                            src={m.resultUrl}
-                            alt="Result"
-                            className="max-h-[420px] w-full object-contain"
-                          />
+                      {m.resultKind === "video" ? (
+                        <video
+                          src={m.resultUrl}
+                          className="max-h-[420px] w-full object-contain"
+                          controls
+                          playsInline
+                        />
+                      ) : (
+                        <img
+                          src={m.resultUrl}
+                          alt="Generated"
+                          className="max-h-[420px] w-full cursor-zoom-in object-contain"
+                          onClick={() => setLightboxUrl(m.resultUrl!)}
+                        />
+                      )}
+                      <div
+                        className={cn(
+                          "flex flex-wrap gap-2 border-t p-3",
+                          isDark ? "border-white/10" : "border-border",
                         )}
-                      </button>
-                      <div className="flex items-center gap-2 p-2">
+                      >
                         <Button
                           size="sm"
                           variant="secondary"
                           className="h-8"
                           onClick={() =>
-                            triggerBrowserDownload(
+                            void triggerBrowserDownload(
                               m.resultUrl!,
-                              m.resultKind === "video" ? "motio2edit-video.mp4" : "motio2edit-image.png",
+                              `motio2edit-${Date.now()}.${m.resultKind === "video" ? "mp4" : "png"}`,
                             )
                           }
                         >
-                          <Download className="mr-1 h-3.5 w-3.5" />
-                          Download
+                          <Download className="mr-1 h-3.5 w-3.5" /> Download
                         </Button>
                         <Button
                           size="sm"
-                          variant="ghost"
+                          variant="secondary"
                           className="h-8"
-                          onClick={() => setLightboxUrl(m.resultUrl!)}
+                          onClick={() => {
+                            setMode(m.resultKind === "video" ? "video" : "image");
+                            setRefs([
+                              {
+                                id: uid(),
+                                preview: m.resultUrl!,
+                                kind: m.resultKind === "video" ? "video" : "image",
+                              },
+                            ]);
+                            toast.success("Loaded for continue editing");
+                          }}
                         >
-                          <Maximize2 className="mr-1 h-3.5 w-3.5" />
-                          Full
+                          <RotateCcw className="mr-1 h-3.5 w-3.5" /> Continue
                         </Button>
                       </div>
                     </div>
@@ -798,59 +716,76 @@ export function AiStudioWorkspace({
           ))}
         </div>
 
-        {refs.length > 0 && (
-          <div className="mb-2 flex gap-2 overflow-x-auto pb-1">
-            {refs.map((r) => (
-              <div key={r.id} className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl border border-white/15">
-                {r.kind === "video" ? (
-                  <video src={r.preview} className="h-full w-full object-cover" muted />
-                ) : (
-                  <img src={r.preview} alt="" className="h-full w-full object-cover" />
-                )}
-                <button
-                  type="button"
-                  onClick={() => removeRef(r.id)}
-                  className="absolute right-0.5 top-0.5 rounded-full bg-black/70 p-0.5 text-white"
-                  aria-label="Remove reference"
+        <div
+          className={cn(
+            "sticky bottom-0 z-20 -mx-3 border-t px-3 py-3 backdrop-blur sm:-mx-4 sm:px-4",
+            isDark ? "border-white/10 bg-[#0E0C0A]/95" : "border-border bg-background/95",
+          )}
+        >
+          {refs.length > 0 && (
+            <div className="mb-2 flex flex-wrap gap-2">
+              {refs.map((r) => (
+                <div
+                  key={r.id}
+                  className="relative h-14 w-14 overflow-hidden rounded-xl border border-white/15"
                 >
-                  <X className="h-3 w-3" />
-                </button>
-              </div>
-            ))}
-          </div>
-        )}
+                  {r.kind === "video" ? (
+                    <video src={r.preview} className="h-full w-full object-cover" muted />
+                  ) : (
+                    <img src={r.preview} alt="" className="h-full w-full object-cover" />
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => removeRef(r.id)}
+                    className="absolute right-0.5 top-0.5 rounded-full bg-black/60 p-0.5"
+                    aria-label="Remove reference"
+                  >
+                    <X className="h-3 w-3 text-white" />
+                  </button>
+                </div>
+              ))}
+              <button type="button" onClick={clearRefs} className={cn("text-[11px] underline", muted)}>
+                Clear
+              </button>
+            </div>
+          )}
 
-        <div className={cn("rounded-2xl border p-2", glass)}>
-          <input
-            ref={fileRef}
-            type="file"
-            accept="image/*,video/*"
-            multiple
-            className="hidden"
-            onChange={(e) => onPickFiles(e.target.files)}
-          />
-          <div
-            className="grid items-end gap-2"
-            style={{
-              gridTemplateColumns: composing ? "1fr auto auto auto" : "1fr auto auto auto",
-              gridTemplateAreas: composing
-                ? '"prompt prompt prompt prompt" "upload mic . generate"'
-                : '"prompt upload mic generate"',
-            }}
-          >
+          <div className="flex items-end gap-2">
+            <input
+              ref={fileRef}
+              type="file"
+              accept="image/*,video/*"
+              multiple
+              className="hidden"
+              onChange={(e) => onPickFiles(e.target.files)}
+            />
+            <button
+              type="button"
+              onClick={() => fileRef.current?.click()}
+              className={cn(
+                "inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border",
+                isDark ? "border-white/15 bg-white/5" : "border-border bg-secondary",
+              )}
+              aria-label="Upload image or video"
+            >
+              <Upload className="h-5 w-5 opacity-80" />
+            </button>
+
             <textarea
               ref={promptRef}
               value={prompt}
               onChange={(e) => setPrompt(e.target.value)}
               onFocus={() => setPromptFocused(true)}
               onBlur={() => setPromptFocused(false)}
-              placeholder={isVideo ? "Describe your video…" : "Describe your image…"}
-              rows={1}
-              style={{ gridArea: "prompt" }}
+              rows={2}
+              placeholder={
+                isVideo ? "Describe the video you want…" : "Describe the image or edit you want…"
+              }
               className={cn(
-                "w-full resize-none rounded-xl border-0 bg-transparent px-2 py-2 text-sm outline-none",
-                composing ? "whitespace-pre-wrap" : "whitespace-nowrap text-ellipsis overflow-hidden",
-                isDark ? "placeholder:text-white/35" : "placeholder:text-muted-foreground",
+                "min-h-[44px] flex-1 resize-none rounded-2xl border px-3 py-2.5 text-sm outline-none focus:border-[#FF6A1A]/50",
+                isDark
+                  ? "border-white/12 bg-white/[0.06] text-white placeholder:text-white/35"
+                  : "border-border bg-background placeholder:text-muted-foreground",
               )}
               onKeyDown={(e) => {
                 if (e.key === "Enter" && !e.shiftKey) {
@@ -862,42 +797,14 @@ export function AiStudioWorkspace({
 
             <button
               type="button"
-              style={{ gridArea: "upload" }}
-              onClick={() => fileRef.current?.click()}
-              className={cn(
-                "inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border transition",
-                uploadBtn,
-              )}
-              aria-label="Upload image or video"
-            >
-              <Upload className="h-4.5 w-4.5" />
-            </button>
-
-            <div style={{ gridArea: "mic" }} className="flex items-center justify-center">
-              <VoiceInputButton
-                disabled={generateBusy}
-                onTranscript={(t) => {
-                  setPrompt((prev) => (prev ? `${prev.trim()} ${t}` : t));
-                  setPromptFocused(true);
-                }}
-              />
-            </div>
-
-            <button
-              type="button"
-              style={{
-                gridArea: "generate",
-                backgroundColor: "var(--accent)",
-              }}
               disabled={generateBusy}
               onClick={() => void runGenerate()}
-              aria-label="Generate"
               className={cn(
-                "inline-flex h-10 shrink-0 items-center justify-center gap-1 rounded-full text-sm font-semibold text-white transition active:scale-[0.98] disabled:opacity-60",
-                composing ? "px-4" : "w-10",
+                "inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl px-4 text-sm font-semibold text-white disabled:opacity-60",
+                isVideo ? "bg-rose-600" : "bg-[#FF6A1A]",
               )}
             >
-              {(isVideo ? generatingVideo : activeImageJobs > 0) ? (
+              {generateBusy ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
               ) : (
                 <Sparkles className="h-4 w-4" />
@@ -923,7 +830,19 @@ export function AiStudioWorkspace({
                   key={d.id}
                   type="button"
                   onClick={() => {
+                    // Official image sample only — never force Video mode
+                    setMode("image");
                     if (d.prompt) setPrompt(d.prompt);
+                    setRefs((prev) => {
+                      const exists = prev.some((r) => r.preview === d.url);
+                      if (exists) return prev;
+                      const next: RefItem = {
+                        id: uid(),
+                        preview: d.url,
+                        kind: "image",
+                      };
+                      return [...prev, next].slice(0, 6);
+                    });
                     setPromptFocused(true);
                   }}
                   className={cn(
@@ -931,18 +850,19 @@ export function AiStudioWorkspace({
                     isDark ? "border-white/10" : "border-border",
                   )}
                 >
-                  <img
-                    src={d.url}
-                    alt={d.info}
-                    className="aspect-square h-full w-full object-cover"
-                    loading="lazy"
-                    onError={(e) => {
-                      const el = e.currentTarget;
-                      el.style.display = "none";
-                      const parent = el.parentElement;
-                      if (parent) parent.style.display = "none";
-                    }}
-                  />
+                  <div className="relative aspect-square w-full overflow-hidden bg-black/20">
+                    <img
+                      src={d.url}
+                      alt={d.info}
+                      className="absolute inset-0 h-full w-full object-cover"
+                      loading="lazy"
+                      decoding="async"
+                      onError={(e) => {
+                        const el = e.currentTarget;
+                        el.style.opacity = "0.15";
+                      }}
+                    />
+                  </div>
                 </button>
               ))}
             </div>
@@ -951,7 +871,35 @@ export function AiStudioWorkspace({
             </p>
           </div>
         )}
-      </div>
+
+        {recentEdits.length > 0 && (
+          <div className="space-y-2">
+            <p className={cn("text-xs font-medium uppercase tracking-wide", muted)}>Recent edits</p>
+            <div className="flex gap-2 overflow-x-auto pb-1">
+              {recentEdits.map((r) => (
+                <button
+                  key={r.id}
+                  type="button"
+                  onClick={() => {
+                    if (!r.output_url) return;
+                    const kind = r.type?.includes("video") ? "video" : "image";
+                    setMode(kind);
+                    setRefs([{ id: uid(), preview: r.output_url, kind }]);
+                    toast.success("Loaded recent edit");
+                  }}
+                  className="h-16 w-16 shrink-0 overflow-hidden rounded-xl border border-white/10 bg-black/40"
+                >
+                  {r.type?.includes("video") ? (
+                    <video src={r.output_url || undefined} className="h-full w-full object-cover" muted />
+                  ) : (
+                    <img src={r.output_url || ""} alt="" className="h-full w-full object-cover" />
+                  )}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+      </main>
 
       {lightboxUrl && (
         <div
@@ -968,8 +916,8 @@ export function AiStudioWorkspace({
           </button>
           <img
             src={lightboxUrl}
-            alt="Full size"
-            className="max-h-[90dvh] max-w-full object-contain"
+            alt=""
+            className="max-h-[90vh] max-w-[90vw] object-contain"
             onClick={(e) => e.stopPropagation()}
           />
         </div>
