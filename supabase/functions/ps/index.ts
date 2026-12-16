@@ -2,30 +2,41 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import { AwsClient } from "npm:aws4fetch@1.0.20";
 
 const env = (k: string) => Deno.env.get(k)!;
-const cors = {
-  "Access-Control-Allow-Origin": Deno.env.get("SITE_URL") ?? "https://motio2edit.com",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-};
-const reply = (d: unknown, status = 200) =>
-  new Response(JSON.stringify(d), {
-    status,
-    headers: { ...cors, "content-type": "application/json" },
-  });
+const SITE = () => Deno.env.get("SITE_URL") || "https://www.motio2edit.com";
 
-const mail = async (to: string, subject: string, text: string) => {
-  const r = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${env("RESEND_API_KEY")}`,
-      "content-type": "application/json",
-    },
-    body: JSON.stringify({ from: env("MAIL_FROM"), to, subject, text }),
-  });
-  if (!r.ok) throw new Error("Email failed");
-};
+/** Production www + apex + Motio2edit Vercel previews. */
+function allowedOrigin(origin: string | null): string {
+  const primary = "https://www.motio2edit.com";
+  if (!origin) return primary;
+  try {
+    const host = new URL(origin).hostname;
+    if (host === "www.motio2edit.com" || host === "motio2edit.com") return origin;
+    if (host.endsWith(".vercel.app") && host.includes("motio2edit")) return origin;
+  } catch {
+    /* ignore */
+  }
+  return primary;
+}
+
+function corsHeaders(req: Request) {
+  return {
+    "Access-Control-Allow-Origin": allowedOrigin(req.headers.get("Origin")),
+    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    Vary: "Origin",
+  };
+}
 
 Deno.serve(async (req) => {
+  const cors = corsHeaders(req);
+  const reply = (d: unknown, status = 200) =>
+    new Response(JSON.stringify(d), {
+      status,
+      headers: { ...cors, "content-type": "application/json" },
+    });
+
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+
   try {
     const db = createClient(env("SUPABASE_URL"), env("SUPABASE_SERVICE_ROLE_KEY"));
     const token = req.headers.get("authorization")?.replace("Bearer ", "") ?? "";
@@ -49,6 +60,18 @@ Deno.serve(async (req) => {
     const { data: t } = await (a ? q.eq("id", ticketId) : q.eq("user_id", user.id)).maybeSingle();
     if (!t) return reply({ error: "No request" }, 404);
 
+    const mail = async (to: string, subject: string, text: string) => {
+      const r = await fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${env("RESEND_API_KEY")}`,
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({ from: env("MAIL_FROM"), to, subject, text }),
+      });
+      if (!r.ok) throw new Error("Email failed");
+    };
+
     if (action === "new_ticket") {
       if (!a && !t.admin_mailed) {
         await mail(
@@ -68,7 +91,7 @@ Deno.serve(async (req) => {
         await mail(
           t.email,
           `#${t.ticket_no} Your Motio2edit editor replied`,
-          `${t.alias} sent you a message about ticket #${t.ticket_no}: ${env("SITE_URL")}/photoshopper`,
+          `${t.alias} sent you a message about ticket #${t.ticket_no}: ${SITE()}/photoshopper`,
         );
         await db.from("ps_tickets").update({ emailed_at: new Date().toISOString() }).eq("id", t.id);
       }
