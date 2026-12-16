@@ -21,6 +21,7 @@ import {
   ShieldCheck,
   Compass,
   Wand2,
+  Aperture,
 } from "lucide-react";
 
 /**
@@ -146,6 +147,7 @@ export function Header() {
             <nav className="flex flex-1 flex-col gap-0.5 overflow-y-auto px-2 py-3">
               <DrawerLink icon={Sparkles} label="AI Studio" onClick={() => go("/studio")} />
               <DrawerLink icon={Compass} label="Discover" onClick={() => go("/discover")} />
+              <DrawerLink icon={Aperture} label="Instant Photoshopper" onClick={() => go("/photoshopper")} />
               <DrawerLink icon={Crown} label="Pricing & upgrade" onClick={() => go("/pricing")} />
               <DrawerLink
                 icon={User}
@@ -158,7 +160,10 @@ export function Header() {
               <DrawerLink icon={HelpCircle} label="FAQ" onClick={() => go("/faq")} />
               <DrawerLink icon={LifeBuoy} label="Support" onClick={() => go("/support")} />
               {admin && (
-                <DrawerLink icon={ShieldCheck} label="Admin" onClick={() => go("/admin")} />
+                <>
+                  <DrawerLink icon={ShieldCheck} label="Admin" onClick={() => go("/admin")} />
+                  <DrawerLink icon={Aperture} label="Photoshopper admin" onClick={() => go("/admin/photoshopper")} />
+                </>
               )}
             </nav>
 
