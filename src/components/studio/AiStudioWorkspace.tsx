@@ -12,7 +12,6 @@ import {
   Sparkles,
   Upload,
   X,
-  Mic,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -65,8 +64,57 @@ const DISCOVER_ITEMS = getOfficialDiscoverImageSamples().map((s) => ({
   prompt: s.prompt,
 }));
 
+const AGENT_REPLIES: { match: RegExp; reply: string }[] = [
+  {
+    match: /merry\s*christmas|happy\s*christmas|xmas/i,
+    reply: "Merry Christmas! 🎄✨ Hope your day is warm and bright. Want a festive image or video? Describe it and I'll help create it.",
+  },
+  {
+    match: /happy\s*new\s*year|new\s*year\s*2027|new\s*year/i,
+    reply: "Happy New Year 2027! 🎉✨ Wishing you creative wins ahead. Tell me an image or video idea and we'll make it.",
+  },
+  {
+    match: /happy\s*diwali|diwali|deepavali/i,
+    reply: "Happy Diwali! 🪔✨ Describe a festive scene and I'll generate it for you.",
+  },
+  {
+    match: /happy\s*holi/i,
+    reply: "Happy Holi! 🎨✨ Colorful prompts welcome — describe a scene and generate.",
+  },
+  {
+    match: /^(hi|hello|hey|hii+|helo|hola)\b/i,
+    reply:
+      "Hey! I'm your Motio2edit AI Studio assistant. Describe an image or video, or upload a photo to edit — I'll generate it for you.",
+  },
+  {
+    match: /^(thanks|thank you|thx|ty)\b/i,
+    reply: "You're welcome! Ready when you are — drop a prompt or upload a reference.",
+  },
+  {
+    match: /^(help|what can you do|how)\b/i,
+    reply:
+      "Upload a photo (or several as references), type what you want, pick Standard/Premium, then hit Generate. You can also switch to Video mode. Use Composer for aspect ratio and quality controls.",
+  },
+  {
+    match: /^(ok|okay|cool|nice|great)\b/i,
+    reply: "Great — tell me what you'd like to create or edit next.",
+  },
+];
+
 function uid() {
   return `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
+}
+
+function tryAgentReply(text: string): string | null {
+  const t = text.trim();
+  if (t.length > 120) return null;
+  for (const row of AGENT_REPLIES) {
+    if (row.match.test(t)) return row.reply;
+  }
+  if (/^[a-z]{8,}$/i.test(t) && !/[aeiou]{2}/i.test(t)) {
+    return "I didn't quite catch that. Try a short description like \"make this photo cinematic\" or say hi.";
+  }
+  return null;
 }
 
 export function AiStudioWorkspace({
@@ -98,12 +146,12 @@ export function AiStudioWorkspace({
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
   const [aspect, setAspect] = useState<string>("auto");
   const [quality, setQuality] = useState<"sd" | "hd">("sd");
-  const [durationSec, setDurationSec] = useState(5);
 
   const fileRef = useRef<HTMLInputElement>(null);
   const promptRef = useRef<HTMLTextAreaElement>(null);
   const runIdRef = useRef(0);
   const lastSendAtRef = useRef(0);
+  const MAX_CHAT_MESSAGES = 40;
   const listRef = useRef<HTMLDivElement>(null);
 
   const isAdmin = isAdminEmail(profile?.email);
@@ -116,6 +164,7 @@ export function AiStudioWorkspace({
   const hasInput = refs.length > 0;
   const hasPromptContent = prompt.trim().length > 0 || refs.length > 0;
   const composing = promptFocused || hasPromptContent;
+  // Show Discover on first visit (empty). Hide when typed/uploaded or after messages.
   const showDiscover = !hasPromptContent && messages.length === 0;
 
   const muted = isDark ? "text-white/45" : "text-muted-foreground";
@@ -159,6 +208,18 @@ export function AiStudioWorkspace({
     listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: "smooth" });
   }, [messages]);
 
+  useEffect(() => {
+    const el = promptRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    const lineHeight = 20;
+    const maxHeight = lineHeight * 6 + 16;
+    const minHeight = composing ? lineHeight * 2 + 16 : 40;
+    const nextHeight = Math.min(Math.max(el.scrollHeight, minHeight), maxHeight);
+    el.style.height = `${nextHeight}px`;
+    el.style.overflowY = el.scrollHeight > maxHeight ? "auto" : "hidden";
+  }, [prompt, composing]);
+
   const clearRefs = () => {
     refs.forEach((r) => {
       if (r.preview.startsWith("blob:")) URL.revokeObjectURL(r.preview);
@@ -191,12 +252,12 @@ export function AiStudioWorkspace({
         kind: isVid ? "video" : "image",
       });
     }
+    // Image-only uploads must never flip to Video mode
+    if (sawVideo && !sawImage) setMode("video");
     if (next.length === 0) {
       toast.error("Please choose image or video files.");
       return;
     }
-    // Only switch to Video when user uploaded video (not when image-only).
-    if (sawVideo && !sawImage) setMode("video");
     setRefs((prev) => {
       const merged = [...prev, ...next].slice(0, 6);
       if (prev.length + next.length > 6) toast.message("Max 6 reference images.");
@@ -233,6 +294,28 @@ export function AiStudioWorkspace({
       toast.error("Enter a prompt or add a reference.");
       return;
     }
+
+    // Light agent replies for short greetings (no credit spend)
+    if (text && refs.length === 0 && !isVideo) {
+      const agent = tryAgentReply(text);
+      if (agent) {
+        setMessages((prev) =>
+          [
+            ...prev,
+            { id: uid(), role: "user", prompt: text },
+            {
+              id: uid(),
+              role: "ai",
+              status: "completed",
+              statusText: agent,
+            },
+          ].slice(-MAX_CHAT_MESSAGES),
+        );
+        setPrompt("");
+        return;
+      }
+    }
+
     if (!profile) {
       toast.error("Still loading your account… try again in a moment.");
       return;
@@ -271,7 +354,7 @@ export function AiStudioWorkspace({
       status: "preparing",
       statusText: isVideo ? "Understanding your request…" : "Understanding your image…",
     };
-    setMessages((prev) => [...prev, userMsg, aiMsg]);
+    setMessages((prev) => [...prev, userMsg, aiMsg].slice(-MAX_CHAT_MESSAGES));
     setPrompt("");
     startGeneration(isVideo ? "video" : "image", "/studio");
 
@@ -309,8 +392,6 @@ export function AiStudioWorkspace({
         else videoMode = "text";
       }
 
-      const clampedDuration = Math.min(10, Math.max(1, Math.round(durationSec)));
-
       const res = await generate({
         data: isVideo
           ? {
@@ -318,7 +399,6 @@ export function AiStudioWorkspace({
               prompt: text,
               mode: videoMode,
               mediaUrl,
-              duration: clampedDuration,
               studioTier,
             }
           : {
@@ -372,7 +452,12 @@ export function AiStudioWorkspace({
   };
 
   return (
-    <div className={cn("flex min-h-[100dvh] flex-col", isDark ? "bg-[#0E0C0A] text-[#F5F1EC]" : "bg-background text-foreground")}>
+    <div
+      className={cn(
+        "flex min-h-[100dvh] flex-col",
+        isDark ? "bg-[#0E0C0A] text-[#F5F1EC]" : "bg-background text-foreground",
+      )}
+    >
       <Header />
 
       <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-4 px-3 py-4 pb-8 sm:px-4">
@@ -449,7 +534,12 @@ export function AiStudioWorkspace({
         </div>
 
         {composerMode === "composer" && (
-          <div className={cn("flex flex-wrap gap-2 rounded-2xl border p-3", isDark ? "border-white/10 bg-white/[0.03]" : "border-border")}>
+          <div
+            className={cn(
+              "flex flex-wrap gap-2 rounded-2xl border p-3",
+              isDark ? "border-white/10 bg-white/[0.03]" : "border-border",
+            )}
+          >
             {!isVideo && (
               <>
                 <label className="text-xs">
@@ -457,7 +547,10 @@ export function AiStudioWorkspace({
                   <select
                     value={quality}
                     onChange={(e) => setQuality(e.target.value as "sd" | "hd")}
-                    className={cn("ml-1 rounded-lg border px-2 py-1 text-xs", isDark ? "border-white/15 bg-black/30" : "border-border bg-background")}
+                    className={cn(
+                      "ml-1 rounded-lg border px-2 py-1 text-xs",
+                      isDark ? "border-white/15 bg-black/30" : "border-border bg-background",
+                    )}
                   >
                     <option value="sd">SD</option>
                     <option value="hd">HD</option>
@@ -468,7 +561,10 @@ export function AiStudioWorkspace({
                   <select
                     value={aspect}
                     onChange={(e) => setAspect(e.target.value)}
-                    className={cn("ml-1 rounded-lg border px-2 py-1 text-xs", isDark ? "border-white/15 bg-black/30" : "border-border bg-background")}
+                    className={cn(
+                      "ml-1 rounded-lg border px-2 py-1 text-xs",
+                      isDark ? "border-white/15 bg-black/30" : "border-border bg-background",
+                    )}
                   >
                     <option value="auto">Auto</option>
                     <option value="1:1">1:1</option>
@@ -479,50 +575,31 @@ export function AiStudioWorkspace({
                 </label>
               </>
             )}
-            {isVideo && (
-              <label className="flex w-full max-w-sm items-center gap-3 text-xs">
-                <span className="shrink-0">Duration {durationSec}s</span>
-                <input
-                  type="range"
-                  min={1}
-                  max={10}
-                  step={1}
-                  value={durationSec}
-                  onChange={(e) => setDurationSec(Number(e.target.value))}
-                  className="w-full accent-[#FF6A1A]"
-                />
-              </label>
-            )}
-          </div>
-        )}
-
-        {isVideo && composerMode === "auto" && (
-          <div className={cn("rounded-2xl border px-3 py-2", isDark ? "border-white/10 bg-white/[0.03]" : "border-border")}>
-            <label className="flex items-center gap-3 text-xs">
-              <span className="shrink-0 font-medium">Duration {durationSec}s</span>
-              <input
-                type="range"
-                min={1}
-                max={10}
-                step={1}
-                value={durationSec}
-                onChange={(e) => setDurationSec(Number(e.target.value))}
-                className="w-full accent-[#FF6A1A]"
-              />
-            </label>
           </div>
         )}
 
         <div ref={listRef} className="flex min-h-[160px] flex-1 flex-col gap-3 overflow-y-auto">
           {messages.length === 0 && (
-            <div className={cn("rounded-2xl border p-4 text-sm", isDark ? "border-white/10 bg-white/[0.03] text-white/55" : "border-border text-muted-foreground")}>
+            <div
+              className={cn(
+                "rounded-2xl border p-4 text-sm",
+                isDark
+                  ? "border-white/10 bg-white/[0.03] text-white/55"
+                  : "border-border text-muted-foreground",
+              )}
+            >
               Write a prompt, optionally upload a photo or clip, then generate.
             </div>
           )}
           {messages.map((m) => (
             <div key={m.id} className="space-y-2">
               {m.role === "user" && (
-                <div className={cn("ml-auto max-w-[90%] rounded-2xl border px-3 py-2 text-sm", isDark ? "border-white/10 bg-white/10" : "border-border bg-secondary")}>
+                <div
+                  className={cn(
+                    "ml-auto max-w-[90%] rounded-2xl border px-3 py-2 text-sm",
+                    isDark ? "border-white/10 bg-white/10" : "border-border bg-secondary",
+                  )}
+                >
                   {m.mediaPreview && (
                     <div className="mb-2 overflow-hidden rounded-xl">
                       {m.mediaKind === "video" ? (
@@ -538,11 +615,26 @@ export function AiStudioWorkspace({
               {m.role === "ai" && (
                 <div className="max-w-[95%] space-y-2">
                   {m.status && m.status !== "completed" && m.status !== "error" && (
-                    <div className={cn("rounded-2xl border p-3", isDark ? "border-white/10 bg-black/30" : "border-border")}>
+                    <div
+                      className={cn(
+                        "rounded-2xl border p-3",
+                        isDark ? "border-white/10 bg-black/30" : "border-border",
+                      )}
+                    >
                       <PixelBlockProgress
                         mode={isVideo ? "video" : "image"}
                         statusText={m.statusText || "Working…"}
                       />
+                    </div>
+                  )}
+                  {m.status === "completed" && !m.resultUrl && m.statusText && (
+                    <div
+                      className={cn(
+                        "rounded-2xl border px-3 py-2 text-sm",
+                        isDark ? "border-white/10 bg-white/[0.06]" : "border-border bg-card",
+                      )}
+                    >
+                      {m.statusText}
                     </div>
                   )}
                   {m.status === "error" && (
@@ -557,7 +649,12 @@ export function AiStudioWorkspace({
                     </div>
                   )}
                   {m.status === "completed" && m.resultUrl && (
-                    <div className={cn("overflow-hidden rounded-2xl border shadow-lg", isDark ? "border-white/12 bg-black/40" : "border-border bg-card")}>
+                    <div
+                      className={cn(
+                        "overflow-hidden rounded-2xl border shadow-lg",
+                        isDark ? "border-white/12 bg-black/40" : "border-border bg-card",
+                      )}
+                    >
                       {m.resultKind === "video" ? (
                         <video
                           src={m.resultUrl}
@@ -569,11 +666,16 @@ export function AiStudioWorkspace({
                         <img
                           src={m.resultUrl}
                           alt="Generated"
-                          className="max-h-[420px] w-full object-contain cursor-zoom-in"
+                          className="max-h-[420px] w-full cursor-zoom-in object-contain"
                           onClick={() => setLightboxUrl(m.resultUrl!)}
                         />
                       )}
-                      <div className={cn("flex flex-wrap gap-2 border-t p-3", isDark ? "border-white/10" : "border-border")}>
+                      <div
+                        className={cn(
+                          "flex flex-wrap gap-2 border-t p-3",
+                          isDark ? "border-white/10" : "border-border",
+                        )}
+                      >
                         <Button
                           size="sm"
                           variant="secondary"
@@ -614,11 +716,19 @@ export function AiStudioWorkspace({
           ))}
         </div>
 
-        <div className={cn("sticky bottom-0 z-20 -mx-3 border-t px-3 py-3 backdrop-blur sm:-mx-4 sm:px-4", isDark ? "border-white/10 bg-[#0E0C0A]/95" : "border-border bg-background/95")}>
+        <div
+          className={cn(
+            "sticky bottom-0 z-20 -mx-3 border-t px-3 py-3 backdrop-blur sm:-mx-4 sm:px-4",
+            isDark ? "border-white/10 bg-[#0E0C0A]/95" : "border-border bg-background/95",
+          )}
+        >
           {refs.length > 0 && (
             <div className="mb-2 flex flex-wrap gap-2">
               {refs.map((r) => (
-                <div key={r.id} className="relative h-14 w-14 overflow-hidden rounded-xl border border-white/15">
+                <div
+                  key={r.id}
+                  className="relative h-14 w-14 overflow-hidden rounded-xl border border-white/15"
+                >
                   {r.kind === "video" ? (
                     <video src={r.preview} className="h-full w-full object-cover" muted />
                   ) : (
@@ -652,7 +762,10 @@ export function AiStudioWorkspace({
             <button
               type="button"
               onClick={() => fileRef.current?.click()}
-              className={cn("inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border", isDark ? "border-white/15 bg-white/5" : "border-border bg-secondary")}
+              className={cn(
+                "inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border",
+                isDark ? "border-white/15 bg-white/5" : "border-border bg-secondary",
+              )}
               aria-label="Upload image or video"
             >
               <Upload className="h-5 w-5 opacity-80" />
@@ -665,7 +778,9 @@ export function AiStudioWorkspace({
               onFocus={() => setPromptFocused(true)}
               onBlur={() => setPromptFocused(false)}
               rows={2}
-              placeholder={isVideo ? "Describe the video you want…" : "Describe the image or edit you want…"}
+              placeholder={
+                isVideo ? "Describe the video you want…" : "Describe the image or edit you want…"
+              }
               className={cn(
                 "min-h-[44px] flex-1 resize-none rounded-2xl border px-3 py-2.5 text-sm outline-none focus:border-[#FF6A1A]/50",
                 isDark
@@ -689,7 +804,11 @@ export function AiStudioWorkspace({
                 isVideo ? "bg-rose-600" : "bg-[#FF6A1A]",
               )}
             >
-              {generateBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
+              {generateBusy ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Sparkles className="h-4 w-4" />
+              )}
               {composing && <span>Generate</span>}
             </button>
           </div>
@@ -711,7 +830,7 @@ export function AiStudioWorkspace({
                   key={d.id}
                   type="button"
                   onClick={() => {
-                    // Image sample only — never force Video mode
+                    // Official image sample only — never force Video mode
                     setMode("image");
                     if (d.prompt) setPrompt(d.prompt);
                     setRefs((prev) => {
