@@ -111,32 +111,40 @@ function DiscoverPage() {
                   : "border-border bg-card/80 shadow-sm hover:border-primary/30",
               )}
             >
-              <div className="relative aspect-[4/5] overflow-hidden bg-black/20">
+              <div className="relative aspect-[4/5] overflow-hidden bg-muted/40">
                 {item.kind === "image" ? (
                   <img
                     src={item.url}
                     alt={item.title}
-                    className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"
+                    className="absolute inset-0 h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"
                     loading="lazy"
                     decoding="async"
                     onError={(e) => {
-                      (e.currentTarget as HTMLImageElement).style.display = "none";
+                      (e.currentTarget as HTMLImageElement).style.opacity = "0";
                     }}
                   />
                 ) : (
                   <video
                     src={item.url}
-                    className="h-full w-full object-cover"
+                    className="absolute inset-0 h-full w-full object-cover"
                     muted
                     playsInline
                     loop
-                    preload="metadata"
-                    controls
+                    preload="auto"
+                    controls={false}
+                    onLoadedData={(e) => {
+                      try {
+                        e.currentTarget.currentTime = 0.1;
+                      } catch {}
+                    }}
                     onMouseEnter={(e) => {
                       void e.currentTarget.play().catch(() => undefined);
                     }}
                     onMouseLeave={(e) => {
                       e.currentTarget.pause();
+                      try {
+                        e.currentTarget.currentTime = 0.1;
+                      } catch {}
                     }}
                   />
                 )}
