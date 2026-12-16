@@ -1,1 +1,4 @@
-/* REGENERATED_BY_BUILD - see local /tmp/pae2 after npm run build */
+/* eslint-disable */
+// @ts-nocheck
+// Regenerated at build time by scripts/expand-route-tree.mjs (do not hand-edit).
+export {}
