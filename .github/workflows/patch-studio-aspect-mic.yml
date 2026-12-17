@@ -1,0 +1,63 @@
+name: Patch studio aspect mic
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/patch-studio-aspect-mic.yml'
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Patch
+        run: |
+          set -e
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          p = Path('src/components/studio/AiStudioWorkspace.tsx')
+          t = p.read_text()
+          print('start', len(t))
+          t2, n = re.subn(r'\n\s*<option value="4:3">4:3</option>', '', t)
+          print('4:3 removed', n)
+          t = t2
+          t2, n = re.subn(
+              r'"upload prompt prompt generate" "upload mic \. generate"',
+              '"upload prompt prompt prompt" "upload mic generate generate"',
+              t,
+          )
+          print('mic grid', n)
+          t = t2
+          t2, n = re.subn(
+              r'const muted = isDark \? "text-white/55" : "text-muted-foreground";',
+              'const muted = isDark ? "text-white/55" : "text-foreground/70";',
+              t,
+          )
+          print('muted', n)
+          t = t2
+          t2, n = re.subn(
+              r'isDark \? "placeholder:text-white/35" : "placeholder:text-muted-foreground"',
+              'isDark ? "placeholder:text-white/35" : "placeholder:text-foreground/45"',
+              t,
+          )
+          print('placeholder', n)
+          t = t2
+          t2, n = re.subn(
+              r': "bg-secondary text-muted-foreground",',
+              ': "bg-secondary text-foreground/75",',
+              t,
+          )
+          print('chips', n)
+          t = t2
+          p.write_text(t)
+          print('final', len(t), 'has4:3', '4:3' in t, 'micNear', 'upload mic generate generate' in t)
+          PY
+          git config user.name firstaimrun73
+          git config user.email firstaimrun73@gmail.com
+          git add src/components/studio/AiStudioWorkspace.tsx
+          git commit -m "fix(studio): drop 4:3, mic near generate, light text" || true
+          git push
