@@ -14,63 +14,129 @@ jobs:
         with:
           fetch-depth: 0
           token: ${{ secrets.GITHUB_TOKEN }}
-      - name: Restore from known good commit and apply UX patches
+      - name: Restore from known good commit and apply light-UI patches
         run: |
           set -e
-          git show df447ee36a3e0e4ed60f30a862b7f55e5ca251dc:src/components/studio/AiStudioWorkspace.tsx > src/components/studio/AiStudioWorkspace.tsx
+          # Known good full file (pre-placeholder)
+          git show 11cc288c10a7d09978190b2f3382bda16a0b462b:src/components/studio/AiStudioWorkspace.tsx > src/components/studio/AiStudioWorkspace.tsx
 
           python3 << 'PY'
           from pathlib import Path
           text = Path("src/components/studio/AiStudioWorkspace.tsx").read_text()
 
-          if 'VoiceInputButton' not in text:
-              text = text.replace(
-                  'import { getDiscoverImageSamples } from "@/lib/discover-r2-samples";',
-                  'import { getDiscoverImageSamples } from "@/lib/discover-r2-samples";\nimport { VoiceInputButton } from "@/components/VoiceInputButton";'
-              )
+          # Light-mode Auto / Composer selected state
+          old_auto = """              className={cn(
+                "rounded-full px-3 py-1 text-xs font-semibold transition",
+                composerMode === "auto"
+                  ? "bg-white/20 text-white"
+                  : isDark
+                    ? "bg-white/5 text-white/55"
+                    : "bg-secondary text-muted-foreground",
+              )}
+            >
+              Auto
+            </button>
+            <button
+              type="button"
+              onClick={() => setComposerMode("composer")}
+              className={cn(
+                "rounded-full px-3 py-1 text-xs font-semibold transition",
+                composerMode === "composer"
+                  ? "bg-white/20 text-white"
+                  : isDark
+                    ? "bg-white/5 text-white/55"
+                    : "bg-secondary text-muted-foreground",
+              )}
+            >
+              Composer
+            </button>"""
+          new_auto = """              className={cn(
+                "rounded-full px-3 py-1 text-xs font-semibold transition",
+                composerMode === "auto"
+                  ? isDark
+                    ? "bg-white/20 text-white"
+                    : "bg-[#FF6A1A] text-white"
+                  : isDark
+                    ? "bg-white/5 text-white/55"
+                    : "bg-secondary text-muted-foreground",
+              )}
+            >
+              Auto
+            </button>
+            <button
+              type="button"
+              onClick={() => setComposerMode("composer")}
+              className={cn(
+                "rounded-full px-3 py-1 text-xs font-semibold transition",
+                composerMode === "composer"
+                  ? isDark
+                    ? "bg-white/20 text-white"
+                    : "bg-[#FF6A1A] text-white"
+                  : isDark
+                    ? "bg-white/5 text-white/55"
+                    : "bg-secondary text-muted-foreground",
+              )}
+            >
+              Composer
+            </button>"""
+          if old_auto in text:
+              text = text.replace(old_auto, new_auto)
+              print("patched auto/composer light")
+          else:
+              print("skip auto/composer")
 
-          old = '''  const composing = promptFocused || prompt.trim().length > 0;\n  const showDiscover = !composing && messages.length === 0;'''
-          new = '''  const hasPromptContent = prompt.trim().length > 0 || refs.length > 0;\n  const composing = promptFocused || hasPromptContent;\n  // Show Discover on first visit (empty). Hide when typed/uploaded or after messages.\n  const showDiscover = !hasPromptContent && messages.length === 0;'''
-          if old in text:
-              text = text.replace(old, new)
+          # Upload on the LEFT of the prompt bar
+          old_g = """              gridTemplateColumns: composing ? "1fr auto auto auto" : "1fr auto auto auto",
+              gridTemplateAreas: composing
+                ? '"prompt prompt prompt prompt" "upload mic . generate"'
+                : '"prompt upload mic generate"',"""
+          new_g = """              gridTemplateColumns: "auto 1fr auto auto",
+              gridTemplateAreas: composing
+                ? '"upload prompt prompt generate" "upload mic . generate"'
+                : '"upload prompt mic generate"',"""
+          if old_g in text:
+              text = text.replace(old_g, new_g)
+              print("patched grid")
+          else:
+              print("skip grid")
 
-          old = '''                    "ml-auto max-w-[90%] rounded-2xl border px-3 py-2 text-sm",'''
-          new = '''                    "ml-auto w-fit max-w-[85%] rounded-2xl border px-3 py-1.5 text-sm",'''
-          if old in text:
-              text = text.replace(old, new)
+          # Reorder DOM: upload button before textarea
+          ta_start = text.find("<textarea\n              ref={promptRef}")
+          upload_start = text.find('<button\n              type="button"\n              style={{ gridArea: "upload" }}')
+          if ta_start > 0 and upload_start > ta_start:
+              ta_end = text.find("/>", ta_start) + 2
+              while ta_end < len(text) and text[ta_end] in "\n ":
+                  ta_end += 1
+              upload_end = text.find("</button>", upload_start) + len("</button>")
+              while upload_end < len(text) and text[upload_end] in "\n ":
+                  upload_end += 1
+              up_block = text[upload_start:upload_end]
+              t2 = text[:upload_start] + text[upload_end:]
+              ta_start2 = t2.find("<textarea\n              ref={promptRef}")
+              ta_end2 = t2.find("/>", ta_start2) + 2
+              while ta_end2 < len(t2) and t2[ta_end2] in "\n ":
+                  ta_end2 += 1
+              text = t2[:ta_start2] + up_block + "\n\n            " + t2[ta_start2:ta_end2] + t2[ta_end2:]
+              print("reordered upload left")
+          else:
+              print("skip reorder", ta_start, upload_start)
 
-          old = '''          <p className={cn("mt-1.5 text-[11px]", muted)}>\n            {isVideo\n              ? "Video generation uses credits from your plan."\n              : "Credits are charged on the server when generation starts."}{" "}\n            {!user && "Sign in required to generate."}\n            {user && profile && (\n              <span className="ml-1 font-medium">\n                · {profile.credits ?? 0} credits\n              </span>\n            )}\n            {refs.length > 0 && ` · References ${refs.length}/6`}\n          </p>'''
-          new = '''          {(refs.length > 0 || !user) && (\n            <p className={cn("mt-1.5 text-[11px]", muted)}>\n              {!user && "Sign in required to generate."}\n              {refs.length > 0 && `${!user ? " · " : ""}References ${refs.length}/6`}\n            </p>\n          )}'''
-          if old in text:
-              text = text.replace(old, new)
+          # Photos label (not References)
+          if "References ${refs.length}/6" in text:
+              text = text.replace("References ${refs.length}/6", "Photos ${refs.length}/6")
+              print("patched Photos label")
 
-          old = '''          <div\n            className="grid items-end gap-2"\n            style={{\n              gridTemplateColumns: composing ? "1fr auto auto" : "1fr auto auto",\n              gridTemplateAreas: composing\n                ? '"prompt prompt prompt" "upload . generate"'\n                : '"prompt upload generate"',\n            }}\n          >'''
-          new = '''          <div\n            className="grid items-end gap-2"\n            style={{\n              gridTemplateColumns: composing ? "1fr auto auto auto" : "1fr auto auto auto",\n              gridTemplateAreas: composing\n                ? '"prompt prompt prompt prompt" "upload mic . generate"'\n                : '"prompt upload mic generate"',\n            }}\n          >'''
-          if old in text:
-              text = text.replace(old, new)
+          # Light glass
+          if "bg-card/90 backdrop-blur-xl shadow-sm" in text:
+              text = text.replace("bg-card/90 backdrop-blur-xl shadow-sm", "bg-card backdrop-blur-xl shadow-sm")
+              print("patched glass")
 
-          old = '''              <Upload className="h-4.5 w-4.5" />\n            </button>\n\n            <button\n              type="button"\n              style={{\n                gridArea: "generate",'''
-          new = '''              <Upload className="h-4.5 w-4.5" />\n            </button>\n\n            <div style={{ gridArea: "mic" }} className="flex items-center justify-center">\n              <VoiceInputButton\n                disabled={generateBusy}\n                onTranscript={(t) => {\n                  setPrompt((prev) => (prev ? `${prev.trim()} ${t}` : t));\n                  setPromptFocused(true);\n                }}\n              />\n            </div>\n\n            <button\n              type="button"\n              style={{\n                gridArea: "generate",'''
-          if old in text:
-              text = text.replace(old, new)
-
-          old = '''                  <img src={d.url} alt={d.info} className="aspect-square w-full object-cover" loading="lazy" />'''
-          new = '''                  <img\n                    src={d.url}\n                    alt={d.info}\n                    className="aspect-square h-full w-full object-cover"\n                    loading="lazy"\n                    onError={(e) => {\n                      const el = e.currentTarget;\n                      el.style.display = "none";\n                      const parent = el.parentElement;\n                      if (parent) parent.style.display = "none";\n                    }}\n                  />'''
-          if old in text:
-              text = text.replace(old, new)
-
-          old = '''            <p className={cn("text-center text-[11px]", muted)}>\n              Results can vary. Review before sharing. Generations use credits on your plan.\n            </p>'''
-          new = '''            <p className={cn("text-center text-[11px]", muted)}>\n              Results can vary. Review before sharing.\n            </p>'''
-          if old in text:
-              text = text.replace(old, new)
-
-          text = text.replace("  Mic,\n", "")
           Path("src/components/studio/AiStudioWorkspace.tsx").write_text(text)
-          print("patched", len(text))
+          print("final", len(text))
           PY
 
           git config user.name "firstaimrun73"
           git config user.email "firstaimrun73@gmail.com"
           git add src/components/studio/AiStudioWorkspace.tsx
-          git commit -m "fix: restore AiStudioWorkspace + UX (Discover, mic, bubbles, no client credits)" || echo "no change"
+          git commit -m "fix(studio): restore full workspace + light UI, upload left, Photos label" || echo "no change"
           git push
