@@ -14,137 +14,11 @@ jobs:
         with:
           fetch-depth: 0
           token: ${{ secrets.GITHUB_TOKEN }}
-      - name: Restore and patch
+      - name: Restore auth and patch studio
         run: |
           set -e
-          git show 51c87db63b92ca3f45442a163e2cfc8ce444d050:src/routes/discover.tsx > src/routes/discover.tsx
-
-          python3 << 'PY'
-          from pathlib import Path
-          t = Path("src/routes/discover.tsx").read_text()
-          old = '''              <div className="relative aspect-[4/5] overflow-hidden bg-muted/40">
-                {item.kind === "image" ? (
-                  <img
-                    src={item.url}
-                    alt={item.title}
-                    className="absolute inset-0 h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"
-                    loading="lazy"
-                    decoding="async"
-                    onError={(e) => {
-                      (e.currentTarget as HTMLImageElement).style.opacity = "0";
-                    }}
-                  />
-                ) : (
-                  <video
-                    src={item.url}
-                    className="absolute inset-0 h-full w-full object-cover"
-                    muted
-                    playsInline
-                    loop
-                    preload="auto"
-                    controls={false}
-                    onLoadedData={(e) => {
-                      try {
-                        e.currentTarget.currentTime = 0.1;
-                      } catch {}
-                    }}
-                    onMouseEnter={(e) => {
-                      void e.currentTarget.play().catch(() => undefined);
-                    }}
-                    onMouseLeave={(e) => {
-                      e.currentTarget.pause();
-                      try {
-                        e.currentTarget.currentTime = 0.1;
-                      } catch {}
-                    }}
-                  />
-                )}'''
-          old2 = '''              <div className="relative aspect-[4/5] overflow-hidden bg-black/20">
-                {item.kind === "image" ? (
-                  <img
-                    src={item.url}
-                    alt={item.title}
-                    className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"
-                    loading="lazy"
-                    decoding="async"
-                    onError={(e) => {
-                      (e.currentTarget as HTMLImageElement).style.display = "none";
-                    }}
-                  />
-                ) : (
-                  <video
-                    src={item.url}
-                    className="h-full w-full object-cover"
-                    muted
-                    playsInline
-                    loop
-                    preload="metadata"
-                    controls
-                    onMouseEnter={(e) => {
-                      void e.currentTarget.play().catch(() => undefined);
-                    }}
-                    onMouseLeave={(e) => {
-                      e.currentTarget.pause();
-                    }}
-                  />
-                )}'''
-          new = '''              <div
-                className={cn(
-                  "relative w-full overflow-hidden",
-                  isDark ? "bg-black/40" : "bg-zinc-200",
-                )}
-                style={{ aspectRatio: "3 / 4" }}
-              >
-                {item.kind === "image" ? (
-                  <img
-                    src={item.url}
-                    alt={item.title}
-                    className="h-full w-full object-cover object-center transition duration-300 group-hover:scale-[1.03]"
-                    loading="lazy"
-                    decoding="async"
-                    onError={(e) => {
-                      (e.currentTarget as HTMLImageElement).style.opacity = "0.15";
-                    }}
-                  />
-                ) : (
-                  <video
-                    src={item.url}
-                    className="h-full w-full object-cover object-center"
-                    muted
-                    playsInline
-                    loop
-                    preload="metadata"
-                    controls={false}
-                    onLoadedData={(e) => {
-                      try {
-                        const v = e.currentTarget;
-                        if (v.currentTime < 0.05) v.currentTime = 0.12;
-                      } catch {}
-                    }}
-                    onMouseEnter={(e) => {
-                      void e.currentTarget.play().catch(() => undefined);
-                    }}
-                    onMouseLeave={(e) => {
-                      e.currentTarget.pause();
-                      try {
-                        e.currentTarget.currentTime = 0.12;
-                      } catch {}
-                    }}
-                  />
-                )}'''
-          if old in t:
-              t = t.replace(old, new)
-              print("discover patched variant1")
-          elif old2 in t:
-              t = t.replace(old2, new)
-              print("discover patched variant2")
-          else:
-              print("discover block not matched")
-          Path("src/routes/discover.tsx").write_text(t)
-          print("discover final", len(t), "aspectRatio" in t)
-          PY
-
-          git show c1060df2cf:src/routes/auth.tsx > src/routes/auth.tsx 2>/dev/null || git show 11cc288c10a7d09978190b2f3382bda16a0b462b:src/routes/auth.tsx > src/routes/auth.tsx
+          # Restore full auth from last good commit
+          git show c1060df2cf:src/routes/auth.tsx > src/routes/auth.tsx
 
           python3 << 'PY'
           from pathlib import Path
@@ -165,7 +39,7 @@ jobs:
                   t = t[:start] + "{/* Date of birth removed */}" + t[end:]
                   print("dob field removed")
           Path("src/routes/auth.tsx").write_text(t)
-          print("auth", len(t), "birth-date" in t)
+          print("auth", len(t), "has birth-date id", 'id="birth-date"' in t)
           PY
 
           python3 << 'PY'
@@ -216,11 +90,14 @@ jobs:
           text = text2
 
           p.write_text(text)
-          print("studio", len(text), "4:3" in text, "upload mic generate generate" in text)
+          print("studio", len(text))
+          print("MARK 4:3", "4:3" in text)
+          print("MARK mic", "upload mic generate generate" in text)
           PY
 
           git config user.name "firstaimrun73"
           git config user.email "firstaimrun73@gmail.com"
-          git add src/routes/discover.tsx src/routes/auth.tsx src/components/studio/AiStudioWorkspace.tsx
-          git commit -m "fix(ui): Discover 3:4 fill, no DOB required, drop 4:3, mic near generate, light text" || echo nochange
+          git add src/routes/auth.tsx src/components/studio/AiStudioWorkspace.tsx
+          git status
+          git commit -m "fix(ui): restore auth (no DOB), drop 4:3, mic near generate, light text" || echo nochange
           git push
