@@ -1,0 +1,64 @@
+name: Force gen button and starter
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/force-gen-btn.yml'
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - run: |
+          set -e
+          # plans
+          sed -i 's/name: "Instant Photoshopper"/name: "Starter"/' src/lib/plans.ts
+          sed -i 's/Fast Standard image & video — Instant Photoshopper pack./Standard mode only — everyday image \& short video./' src/lib/plans.ts
+
+          # generate button: remove var(--accent)
+          python3 - <<'PY'
+          from pathlib import Path
+          st = Path('src/components/studio/AiStudioWorkspace.tsx').read_text()
+          st = st.replace('backgroundColor: "var(--accent)",\n              ', '')
+          needle = '"inline-flex h-10 shrink-0 items-center justify-center gap-1 rounded-full text-sm font-semibold text-white transition active:scale-[0.98] disabled:opacity-60",
+                composing ? "px-4" : "w-10",'
+          insert = '"inline-flex h-10 shrink-0 items-center justify-center gap-1 rounded-full text-sm font-semibold text-white shadow-sm transition active:scale-[0.98] disabled:opacity-60",
+                composing ? "px-4" : "w-10",
+                isVideo
+                  ? "bg-[#E11D48] hover:bg-[#BE123C]"
+                  : hasPromptContent || composing
+                    ? "bg-[#FF6A1A] hover:bg-[#E55F15]"
+                    : "bg-[#FF6A1A]/90 hover:bg-[#FF6A1A]",'
+          if needle in st and 'E11D48' not in st:
+              st = st.replace(needle, insert, 1)
+              print('btn classes added')
+          elif 'E11D48' in st:
+              print('btn already solid')
+          else:
+              print('needle miss')
+          Path('src/components/studio/AiStudioWorkspace.tsx').write_text(st)
+
+          # header
+          h = Path('src/components/Header.tsx').read_text()
+          if 'Instant Photoshopper' not in h:
+              h = h.replace(
+                  '<DrawerLink icon={Sparkles} label="AI Studio" onClick={() => go("/studio")} />',
+                  '<DrawerLink icon={Sparkles} label="AI Studio" onClick={() => go("/studio")} />\n              <DrawerLink icon={Wand2} label="Instant Photoshopper" onClick={() => go("/instant-photoshopper")} />',
+                  1,
+              )
+              print('header updated')
+          else:
+              print('header ok')
+          Path('src/components/Header.tsx').write_text(h)
+          print('Starter', 'name: "Starter"' in Path('src/lib/plans.ts').read_text())
+          print('E11D48', 'E11D48' in Path('src/components/studio/AiStudioWorkspace.tsx').read_text())
+          PY
+          git config user.name firstaimrun73
+          git config user.email firstaimrun73@gmail.com
+          git add src/lib/plans.ts src/components/studio/AiStudioWorkspace.tsx src/components/Header.tsx
+          git commit -m "fix: Generate solid orange/red; Starter plan name; Instant Photoshopper menu" || true
+          git push
