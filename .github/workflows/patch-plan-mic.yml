@@ -13,58 +13,38 @@ jobs:
       - uses: actions/checkout@v4
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
-      - name: Patch plans + studio mic
+      - name: Apply patches
         run: |
-          set -e
-          python3 - <<'PY'
+          set -euo pipefail
+          python3 << 'PY'
           from pathlib import Path
           import re
 
-          # plans: rename Starter -> Instant Photoshopper
           p = Path('src/lib/plans.ts')
           t = p.read_text()
-          t2, n = re.subn(
-              r'(id: "starter",\s*\n\s*name: ")Starter(")',
-              r'\1Instant Photoshopper\2',
-              t,
-              count=1,
-          )
-          print('rename plan', n)
-          t = t2
-          t2, n = re.subn(
+          t, n1 = re.subn(r'(id: "starter",\s*\n\s*name: ")Starter(")', r'\1Instant Photoshopper\2', t, count=1)
+          t, n2 = re.subn(
               r'positioning: "Standard mode only — everyday image & short video\."',
               'positioning: "Fast Standard image & video — Instant Photoshopper pack."',
-              t,
-              count=1,
-          )
-          print('positioning', n)
-          t = t2
+              t, count=1)
           p.write_text(t)
+          print('plan', n1, n2)
 
-          # studio: single-row mic always
           s = Path('src/components/studio/AiStudioWorkspace.tsx')
           st = s.read_text()
-          st2, n = re.subn(
-              r'gridTemplateAreas:\s*composing\s*\n\s*\?[^\n]+\n\s*:[^,]+,',
-              'gridTemplateAreas: \'"upload prompt mic generate"\',',
-              st,
-              count=1,
-          )
-          print('mic grid', n)
-          st = st2
-          # also try exact old composing block
-          old = '''gridTemplateAreas: composing\n                ? \'"upload prompt prompt prompt" "upload mic generate generate"\'\n                : \'"upload prompt mic generate"\','''
-          if old in st:
-              st = st.replace(old, 'gridTemplateAreas: \'"upload prompt mic generate"\',')
-              print('mic exact replaced')
-          st2, n = re.subn(r'\n\s*<option value="4:3">4:3</option>', '', st)
-          print('4:3', n)
-          st = st2
+          st, n3 = re.subn(
+              r"gridTemplateAreas: composing\n                \? '\"upload prompt prompt prompt\" \"upload mic generate generate\"'\n                : '\"upload prompt mic generate\"',",
+              "gridTemplateAreas: '\"upload prompt mic generate\"',",
+              st, count=1)
+          print('mic', n3)
+          st, n4 = re.subn(r'\n\s*<option value="4:3">4:3</option>', '', st)
+          print('4:3', n4)
           s.write_text(st)
-          print('studio', len(st), 'Instant' in t)
+          print('done', 'Instant Photoshopper' in t, n3)
           PY
           git config user.name firstaimrun73
           git config user.email firstaimrun73@gmail.com
           git add src/lib/plans.ts src/components/studio/AiStudioWorkspace.tsx
-          git commit -m "feat: Instant Photoshopper plan; studio mic single-row, no 4:3" || true
+          git status --short
+          git commit -m "feat: Instant Photoshopper plan; mic single-row next to Generate" || echo nochange
           git push
