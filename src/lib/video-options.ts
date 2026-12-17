@@ -9,7 +9,8 @@ import {
 } from "./video-pricing";
 
 export type VideoDuration = VideoDurationSec;
-export type VideoAspectRatio = "16:9" | "9:16" | "1:1" ;
+/** Only ratios backed by live video models (see video-capability-registry). */
+export type VideoAspectRatio = "16:9" | "9:16" | "1:1";
 export type VideoModelTier = "standard" | "pro" | "master";
 
 export const VIDEO_DURATIONS: VideoDuration[] = [5, 10, 15];
