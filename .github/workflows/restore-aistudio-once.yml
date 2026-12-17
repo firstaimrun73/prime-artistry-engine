@@ -14,93 +14,77 @@ jobs:
         with:
           fetch-depth: 0
           token: ${{ secrets.GITHUB_TOKEN }}
-      - name: Restore from known good commit and apply light-UI patches
+      - name: Surgical light-UI patches on current AiStudioWorkspace
         run: |
           set -e
-          # Known good full file (pre-placeholder)
-          git show 11cc288c10a7d09978190b2f3382bda16a0b462b:src/components/studio/AiStudioWorkspace.tsx > src/components/studio/AiStudioWorkspace.tsx
-
           python3 << 'PY'
           from pathlib import Path
-          text = Path("src/components/studio/AiStudioWorkspace.tsx").read_text()
+          import re
+          p = Path("src/components/studio/AiStudioWorkspace.tsx")
+          text = p.read_text()
+          if len(text) < 1000:
+              import subprocess
+              with open(p, "w") as out:
+                  subprocess.check_call(
+                      ["git", "show", "11cc288c10a7d09978190b2f3382bda16a0b462b:src/components/studio/AiStudioWorkspace.tsx"],
+                      stdout=out,
+                  )
+              text = p.read_text()
+              print("restored base", len(text))
 
-          # Light-mode Auto / Composer selected state
-          old_auto = """              className={cn(
-                "rounded-full px-3 py-1 text-xs font-semibold transition",
-                composerMode === "auto"
-                  ? "bg-white/20 text-white"
-                  : isDark
-                    ? "bg-white/5 text-white/55"
-                    : "bg-secondary text-muted-foreground",
-              )}
-            >
-              Auto
-            </button>
-            <button
-              type="button"
-              onClick={() => setComposerMode("composer")}
-              className={cn(
-                "rounded-full px-3 py-1 text-xs font-semibold transition",
-                composerMode === "composer"
-                  ? "bg-white/20 text-white"
-                  : isDark
-                    ? "bg-white/5 text-white/55"
-                    : "bg-secondary text-muted-foreground",
-              )}
-            >
-              Composer
-            </button>"""
-          new_auto = """              className={cn(
-                "rounded-full px-3 py-1 text-xs font-semibold transition",
-                composerMode === "auto"
-                  ? isDark
-                    ? "bg-white/20 text-white"
-                    : "bg-[#FF6A1A] text-white"
-                  : isDark
-                    ? "bg-white/5 text-white/55"
-                    : "bg-secondary text-muted-foreground",
-              )}
-            >
-              Auto
-            </button>
-            <button
-              type="button"
-              onClick={() => setComposerMode("composer")}
-              className={cn(
-                "rounded-full px-3 py-1 text-xs font-semibold transition",
-                composerMode === "composer"
-                  ? isDark
-                    ? "bg-white/20 text-white"
-                    : "bg-[#FF6A1A] text-white"
-                  : isDark
-                    ? "bg-white/5 text-white/55"
-                    : "bg-secondary text-muted-foreground",
-              )}
-            >
-              Composer
-            </button>"""
-          if old_auto in text:
-              text = text.replace(old_auto, new_auto)
-              print("patched auto/composer light")
-          else:
-              print("skip auto/composer")
+          text2, n = re.subn(
+              r'(composerMode === "auto"\s*\n\s*\? )"bg-white/20 text-white"',
+              r'\1isDark\n                    ? "bg-white/20 text-white"\n                    : "bg-[#FF6A1A] text-white"',
+              text,
+              count=1,
+          )
+          print("auto selected", n)
+          text = text2
 
-          # Upload on the LEFT of the prompt bar
-          old_g = """              gridTemplateColumns: composing ? "1fr auto auto auto" : "1fr auto auto auto",
-              gridTemplateAreas: composing
-                ? '"prompt prompt prompt prompt" "upload mic . generate"'
-                : '"prompt upload mic generate"',"""
-          new_g = """              gridTemplateColumns: "auto 1fr auto auto",
-              gridTemplateAreas: composing
-                ? '"upload prompt prompt generate" "upload mic . generate"'
-                : '"upload prompt mic generate"',"""
-          if old_g in text:
-              text = text.replace(old_g, new_g)
-              print("patched grid")
-          else:
-              print("skip grid")
+          text2, n = re.subn(
+              r'(composerMode === "composer"\s*\n\s*\? )"bg-white/20 text-white"',
+              r'\1isDark\n                    ? "bg-white/20 text-white"\n                    : "bg-[#FF6A1A] text-white"',
+              text,
+              count=1,
+          )
+          print("composer selected", n)
+          text = text2
 
-          # Reorder DOM: upload button before textarea
+          text2, n = re.subn(
+              r'gridTemplateColumns:\s*composing \? "1fr auto auto auto" : "1fr auto auto auto"',
+              'gridTemplateColumns: "auto 1fr auto auto"',
+              text,
+              count=1,
+          )
+          print("grid columns", n)
+          text = text2
+
+          text2, n = re.subn(
+              r'"prompt prompt prompt prompt" "upload mic \. generate"',
+              '"upload prompt prompt generate" "upload mic . generate"',
+              text,
+              count=1,
+          )
+          print("grid areas composing", n)
+          text = text2
+
+          text2, n = re.subn(
+              r": '\"prompt upload mic generate\"'",
+              ": '\"upload prompt mic generate\"'",
+              text,
+              count=1,
+          )
+          print("grid areas default", n)
+          text = text2
+
+          text2, n = re.subn(r"References \$\{refs\.length\}/6", "Photos ${refs.length}/6", text)
+          print("photos", n)
+          text = text2
+
+          text2, n = re.subn(r"bg-card/90 backdrop-blur-xl shadow-sm", "bg-card backdrop-blur-xl shadow-sm", text)
+          print("glass", n)
+          text = text2
+
           ta_start = text.find("<textarea\n              ref={promptRef}")
           upload_start = text.find('<button\n              type="button"\n              style={{ gridArea: "upload" }}')
           if ta_start > 0 and upload_start > ta_start:
@@ -117,26 +101,17 @@ jobs:
               while ta_end2 < len(t2) and t2[ta_end2] in "\n ":
                   ta_end2 += 1
               text = t2[:ta_start2] + up_block + "\n\n            " + t2[ta_start2:ta_end2] + t2[ta_end2:]
-              print("reordered upload left")
+              print("reordered upload")
           else:
-              print("skip reorder", ta_start, upload_start)
+              print("order ok or not found", ta_start, upload_start)
 
-          # Photos label (not References)
-          if "References ${refs.length}/6" in text:
-              text = text.replace("References ${refs.length}/6", "Photos ${refs.length}/6")
-              print("patched Photos label")
-
-          # Light glass
-          if "bg-card/90 backdrop-blur-xl shadow-sm" in text:
-              text = text.replace("bg-card/90 backdrop-blur-xl shadow-sm", "bg-card backdrop-blur-xl shadow-sm")
-              print("patched glass")
-
-          Path("src/components/studio/AiStudioWorkspace.tsx").write_text(text)
+          p.write_text(text)
           print("final", len(text))
+          print("MARK", "upload prompt mic generate" in text, text.count("bg-[#FF6A1A] text-white"), "Photos" in text)
           PY
 
           git config user.name "firstaimrun73"
           git config user.email "firstaimrun73@gmail.com"
           git add src/components/studio/AiStudioWorkspace.tsx
-          git commit -m "fix(studio): restore full workspace + light UI, upload left, Photos label" || echo "no change"
+          git commit -m "fix(studio): light Auto/Composer, upload left grid, Photos label" || echo "no change"
           git push
