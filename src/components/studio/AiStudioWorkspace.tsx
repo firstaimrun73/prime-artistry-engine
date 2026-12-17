@@ -540,7 +540,7 @@ export function AiStudioWorkspace({
   void forceAuthShell;
 
   const shellBg = isDark ? "bg-[#0E0C0A] text-[#F5F1EC]" : "bg-background text-foreground";
-  const muted = isDark ? "text-white/55" : "text-muted-foreground";
+  const muted = isDark ? "text-white/55" : "text-foreground/70";
   const glass = isDark
     ? "border-white/10 bg-black/40 backdrop-blur-xl"
     : "border-border bg-card backdrop-blur-xl shadow-sm";
@@ -565,7 +565,7 @@ export function AiStudioWorkspace({
                   ? "bg-[#FF6A1A] text-white"
                   : isDark
                     ? "bg-white/10 text-white/70"
-                    : "bg-secondary text-muted-foreground",
+                    : "bg-secondary text-foreground/75",
               )}
             >
               Standard
@@ -585,7 +585,7 @@ export function AiStudioWorkspace({
                   ? "bg-[#FF6A1A] text-white"
                   : isDark
                     ? "bg-white/10 text-white/70"
-                    : "bg-secondary text-muted-foreground",
+                    : "bg-secondary text-foreground/75",
               )}
             >
               Premium{!hasPremium ? " 🔒" : ""}
@@ -601,7 +601,7 @@ export function AiStudioWorkspace({
                     : "bg-[#FF6A1A] text-white"
                   : isDark
                     ? "bg-white/5 text-white/55"
-                    : "bg-secondary text-muted-foreground",
+                    : "bg-secondary text-foreground/75",
               )}
             >
               Auto
@@ -617,7 +617,7 @@ export function AiStudioWorkspace({
                     : "bg-[#FF6A1A] text-white"
                   : isDark
                     ? "bg-white/5 text-white/55"
-                    : "bg-secondary text-muted-foreground",
+                    : "bg-secondary text-foreground/75",
               )}
             >
               Composer
@@ -639,7 +639,6 @@ export function AiStudioWorkspace({
               <option value="1:1">1:1</option>
               <option value="16:9">16:9</option>
               <option value="9:16">9:16</option>
-              <option value="4:3">4:3</option>
             </select>
             {!isVideo && (
               <select
@@ -838,7 +837,7 @@ export function AiStudioWorkspace({
             style={{
               gridTemplateColumns: "auto 1fr auto auto",
               gridTemplateAreas: composing
-                ? '"upload prompt prompt generate" "upload mic . generate"'
+                ? '"upload prompt prompt prompt" "upload mic generate generate"'
                 : '"upload prompt mic generate"',
             }}
           >
@@ -869,7 +868,7 @@ export function AiStudioWorkspace({
               className={cn(
                 "w-full resize-none rounded-xl border-0 bg-transparent px-2 py-2 text-sm outline-none",
                 composing ? "whitespace-pre-wrap" : "whitespace-nowrap text-ellipsis overflow-hidden",
-                isDark ? "placeholder:text-white/35" : "placeholder:text-muted-foreground",
+                isDark ? "placeholder:text-white/35" : "placeholder:text-foreground/45",
               )}
               onKeyDown={(e) => {
                 if (e.key === "Enter" && !e.shiftKey) {
