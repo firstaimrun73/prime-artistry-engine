@@ -836,9 +836,7 @@ export function AiStudioWorkspace({
             className="grid items-end gap-2"
             style={{
               gridTemplateColumns: "auto 1fr auto auto",
-              gridTemplateAreas: composing
-                ? '"upload prompt prompt prompt" "upload mic generate generate"'
-                : '"upload prompt mic generate"',
+              gridTemplateAreas: '"upload prompt mic generate"',
             }}
           >
             <button

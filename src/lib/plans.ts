@@ -171,7 +171,7 @@ export const PLANS: Plan[] = [
   },
   {
     id: "starter",
-    name: "Starter",
+    name: "Instant Photoshopper",
     credits: 350,
     video: true,
     priority: false,
@@ -182,7 +182,7 @@ export const PLANS: Plan[] = [
     publicOffer: true,
     monthlyImageGenerations: 35,
     monthlyVideoGenerations: 2,
-    positioning: "Standard mode only — everyday image & short video.",
+    positioning: "Fast Standard image & video — Instant Photoshopper pack.",
     features: [
       "350 monthly credits",
       "Standard image & video",
