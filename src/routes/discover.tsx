@@ -114,34 +114,37 @@ function DiscoverPage() {
               <div
                 className={cn(
                   "relative w-full overflow-hidden",
-                  isDark ? "bg-black/40" : "bg-zinc-200",
+                  isDark ? "bg-black/50" : "bg-zinc-200",
                 )}
-                style={{ aspectRatio: "3 / 4" }}
+                style={{
+                  aspectRatio: item.kind === "video" ? "9 / 16" : "1 / 1",
+                  minHeight: 140,
+                }}
               >
                 {item.kind === "image" ? (
                   <img
                     src={item.url}
                     alt={item.title}
-                    className="h-full w-full object-cover object-center transition duration-300 group-hover:scale-[1.03]"
+                    className="absolute inset-0 h-full w-full object-cover object-center transition duration-300 group-hover:scale-[1.03]"
                     loading="lazy"
                     decoding="async"
                     onError={(e) => {
-                      (e.currentTarget as HTMLImageElement).style.opacity = "0.15";
+                      (e.currentTarget as HTMLImageElement).style.opacity = "0.2";
                     }}
                   />
                 ) : (
                   <video
                     src={item.url}
-                    className="h-full w-full object-cover object-center"
+                    className="absolute inset-0 h-full w-full object-cover object-center"
                     muted
                     playsInline
                     loop
-                    preload="metadata"
+                    preload="auto"
                     controls={false}
                     onLoadedData={(e) => {
                       try {
                         const v = e.currentTarget;
-                        if (v.currentTime < 0.05) v.currentTime = 0.12;
+                        if (v.readyState >= 2 && v.currentTime < 0.05) v.currentTime = 0.15;
                       } catch {}
                     }}
                     onMouseEnter={(e) => {
@@ -150,14 +153,14 @@ function DiscoverPage() {
                     onMouseLeave={(e) => {
                       e.currentTarget.pause();
                       try {
-                        e.currentTarget.currentTime = 0.12;
+                        e.currentTarget.currentTime = 0.15;
                       } catch {}
                     }}
                   />
                 )}
                 <span
                   className={cn(
-                    "absolute left-2 top-2 rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide",
+                    "absolute left-2 top-2 z-10 rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide",
                     isDark ? "bg-black/55 text-white/90" : "bg-background/90 text-foreground",
                   )}
                 >
