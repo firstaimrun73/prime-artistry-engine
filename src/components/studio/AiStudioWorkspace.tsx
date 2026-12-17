@@ -596,7 +596,9 @@ export function AiStudioWorkspace({
               className={cn(
                 "rounded-full px-3 py-1 text-xs font-semibold transition",
                 composerMode === "auto"
-                  ? "bg-white/20 text-white"
+                  ? isDark
+                    ? "bg-white/20 text-white"
+                    : "bg-[#FF6A1A] text-white"
                   : isDark
                     ? "bg-white/5 text-white/55"
                     : "bg-secondary text-muted-foreground",
@@ -610,7 +612,9 @@ export function AiStudioWorkspace({
               className={cn(
                 "rounded-full px-3 py-1 text-xs font-semibold transition",
                 composerMode === "composer"
-                  ? "bg-white/20 text-white"
+                  ? isDark
+                    ? "bg-white/20 text-white"
+                    : "bg-[#FF6A1A] text-white"
                   : isDark
                     ? "bg-white/5 text-white/55"
                     : "bg-secondary text-muted-foreground",
@@ -832,10 +836,10 @@ export function AiStudioWorkspace({
           <div
             className="grid items-end gap-2"
             style={{
-              gridTemplateColumns: composing ? "1fr auto auto auto" : "1fr auto auto auto",
+              gridTemplateColumns: "auto 1fr auto auto",
               gridTemplateAreas: composing
-                ? '"prompt prompt prompt prompt" "upload mic . generate"'
-                : '"prompt upload mic generate"',
+                ? '"upload prompt prompt generate" "upload mic . generate"'
+                : '"upload prompt mic generate"',
             }}
           >
             <button
