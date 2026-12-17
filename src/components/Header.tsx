@@ -21,6 +21,7 @@ import {
   ShieldCheck,
   Compass,
   Wand2,
+  Aperture,
 } from "lucide-react";
 
 /**
@@ -75,39 +76,30 @@ export function Header() {
 
           <div className="flex shrink-0 items-center">
             {user ? (
-              <button
-                type="button"
-                onClick={() => navigate({ to: "/profile" })}
-                className="relative flex flex-col items-center gap-0.5 rounded-xl px-1 py-0.5 transition hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                aria-label="Profile"
-                title="Profile"
+              <Link
+                to="/profile"
+                className="flex items-center gap-2 rounded-full border border-border/60 bg-secondary/40 py-1 pl-1 pr-2.5 transition hover:bg-secondary"
+                aria-label="Profile and credits"
               >
-                <span className="relative">
-                  <Avatar className="h-9 w-9 border border-border">
-                    <AvatarImage src={avatarSrc} alt="" />
-                    <AvatarFallback className="bg-secondary text-xs font-semibold">
-                      {(profile?.display_name || profile?.email || "U").slice(0, 1).toUpperCase()}
-                    </AvatarFallback>
-                  </Avatar>
-                  {isPaidPlan(profile?.plan) && (
-                    <span className="pointer-events-none absolute -right-1 -top-1">
-                      <CrownBadge plan={(profile?.plan as PlanId) ?? "free"} />
-                    </span>
-                  )}
-                </span>
-                {credits !== null && (
+                <Avatar className="h-8 w-8 border border-border/50">
+                  <AvatarImage src={avatarSrc} alt="" />
+                  <AvatarFallback className="text-xs">
+                    {(profile?.display_name || profile?.email || "U").slice(0, 1).toUpperCase()}
+                  </AvatarFallback>
+                </Avatar>
+                <div className="flex flex-col items-start leading-none">
                   <span className="text-[10px] font-semibold leading-none text-[#FF6A1A] tabular-nums">
-                    {credits}
+                    {credits != null ? credits : "—"}
                   </span>
-                )}
-              </button>
+                  <span className="mt-0.5 text-[9px] text-muted-foreground">Credits</span>
+                </div>
+                {paid && <CrownBadge className="ml-0.5" />}
+              </Link>
             ) : (
               <Button
                 size="sm"
-                className="h-9 rounded-full px-3 text-sm font-semibold"
-                onClick={() =>
-                  navigate({ to: "/auth", search: { mode: "signin", redirect: "/studio" } })
-                }
+                className="rounded-full px-4"
+                onClick={() => navigate({ to: "/auth", search: { mode: "signin", redirect: "/studio" } })}
               >
                 Sign in
               </Button>
@@ -117,25 +109,23 @@ export function Header() {
       </header>
 
       {open && (
-        <div className="fixed inset-0 z-50">
+        <div className="fixed inset-0 z-50 flex">
           <button
             type="button"
             className="absolute inset-0 bg-black/50 backdrop-blur-sm"
             aria-label="Close menu"
             onClick={close}
           />
-          <aside className="absolute left-0 top-0 flex h-full w-[min(20rem,88vw)] flex-col border-r border-border bg-background shadow-2xl">
+          <aside className="relative z-10 flex h-full w-[min(100%,20rem)] flex-col border-r border-border bg-background shadow-xl">
             <div className="flex items-center justify-between border-b border-border px-4 py-3">
-              <span className="text-sm font-bold tracking-tight">
-                Motio<span className="text-orange-500">2</span>edit
-              </span>
+              <span className="text-sm font-semibold">Menu</span>
               <button
                 type="button"
                 onClick={close}
-                className="inline-flex h-9 w-9 items-center justify-center rounded-lg hover:bg-secondary"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-xl hover:bg-secondary"
                 aria-label="Close"
               >
-                <X className="h-5 w-5" />
+                <X className="h-4 w-4" />
               </button>
             </div>
 
@@ -146,6 +136,11 @@ export function Header() {
             <nav className="flex flex-1 flex-col gap-0.5 overflow-y-auto px-2 py-3">
               <DrawerLink icon={Sparkles} label="AI Studio" onClick={() => go("/studio")} />
               <DrawerLink icon={Compass} label="Discover" onClick={() => go("/discover")} />
+              <DrawerLink
+                icon={Aperture}
+                label="Instant Photoshopper"
+                onClick={() => go("/instant-photoshopper")}
+              />
               <DrawerLink icon={Crown} label="Pricing & upgrade" onClick={() => go("/pricing")} />
               <DrawerLink
                 icon={User}
