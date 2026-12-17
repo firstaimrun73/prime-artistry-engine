@@ -1,0 +1,35 @@
+name: Restore auth simple
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/restore-auth-simple.yml'
+jobs:
+  restore:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Restore auth
+        run: |
+          set -euo pipefail
+          git show c1060df2cf:src/routes/auth.tsx > src/routes/auth.tsx
+          wc -c src/routes/auth.tsx
+          # Soft-remove DOB requirement with sed
+          python3 -c "
+from pathlib import Path
+t = Path('src/routes/auth.tsx').read_text()
+t = t.replace('const dobErr = validateBirthDate(birthDate);\n      if (dobErr) return toast.error(dobErr);', '// DOB optional')
+t = t.replace('date_of_birth: birthDate,', 'date_of_birth: birthDate || null,')
+Path('src/routes/auth.tsx').write_text(t)
+print(len(t))
+"
+          git config user.name firstaimrun73
+          git config user.email firstaimrun73@gmail.com
+          git add src/routes/auth.tsx
+          git commit -m 'fix(auth): restore full auth page, DOB optional' || true
+          git push
