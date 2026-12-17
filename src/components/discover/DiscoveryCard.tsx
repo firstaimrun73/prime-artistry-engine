@@ -29,12 +29,25 @@ export function DiscoveryCard({ item, onSelect, className, size = "md" }: Props)
         onClick={() => onSelect(item)}
         aria-label={`${item.title} — ${item.badge}`}
       >
-        <div className="relative aspect-[4/5] overflow-hidden bg-secondary">
+        <div
+          className={cn(
+            "relative overflow-hidden bg-secondary",
+            item.aspectRatio === "16:9"
+              ? "aspect-video"
+              : item.aspectRatio === "9:16"
+                ? "aspect-[9/16]"
+                : item.aspectRatio === "1:1"
+                  ? "aspect-square"
+                  : item.aspectRatio === "3:4"
+                    ? "aspect-[3/4]"
+                    : "aspect-[4/5]",
+          )}
+        >
           <img
             src={item.previewUrl}
             alt=""
             loading="lazy"
-            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+            className="h-full w-full object-contain object-center transition-transform duration-500 group-hover:scale-105"
           />
           <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/65 via-black/10 to-transparent" />
 
