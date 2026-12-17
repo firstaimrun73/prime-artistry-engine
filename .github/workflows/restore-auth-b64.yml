@@ -1,0 +1,28 @@
+name: Restore auth from b64
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/restore-auth-b64.yml'
+      - 'scripts/auth-restore.b64.1'
+      - 'scripts/auth-restore.b64.2'
+jobs:
+  restore:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Decode and write auth
+        run: |
+          set -e
+          cat scripts/auth-restore.b64.1 scripts/auth-restore.b64.2 | base64 -d > src/routes/auth.tsx
+          wc -c src/routes/auth.tsx
+          head -c 80 src/routes/auth.tsx; echo
+          git config user.name firstaimrun73
+          git config user.email firstaimrun73@gmail.com
+          git add src/routes/auth.tsx
+          git commit -m "fix(auth): restore full auth, DOB optional" || true
+          git push
