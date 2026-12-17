@@ -1,0 +1,121 @@
+name: Fix generate and Instant Photoshopper
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/fix-generate-ip.yml'
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Apply fixes
+        run: |
+          set -euo pipefail
+          python3 << 'PY'
+          from pathlib import Path
+          import re
+
+          # 1) Revert Instant Photoshopper plan name -> Starter
+          p = Path('src/lib/plans.ts')
+          t = p.read_text()
+          t = t.replace('name: "Instant Photoshopper"', 'name: "Starter"', 1)
+          t = t.replace(
+              'positioning: "Fast Standard image & video — Instant Photoshopper pack."',
+              'positioning: "Standard mode only — everyday image & short video."',
+              1,
+          )
+          p.write_text(t)
+          print('plans Starter', 'name: "Starter"' in t, 'Instant plan', 'name: "Instant Photoshopper"' in t)
+
+          # 2) Generate button solid colors
+          s = Path('src/components/studio/AiStudioWorkspace.tsx')
+          st = s.read_text()
+          old = '''            <button
+              type="button"
+              style={{
+                gridArea: "generate",
+                backgroundColor: "var(--accent)",
+              }}
+              disabled={generateBusy}
+              onClick={() => void runGenerate()}
+              aria-label="Generate"
+              className={cn(
+                "inline-flex h-10 shrink-0 items-center justify-center gap-1 rounded-full text-sm font-semibold text-white transition active:scale-[0.98] disabled:opacity-60",
+                composing ? "px-4" : "w-10",
+              )}
+            >'''
+          new = '''            <button
+              type="button"
+              style={{ gridArea: "generate" }}
+              disabled={generateBusy}
+              onClick={() => void runGenerate()}
+              aria-label="Generate"
+              className={cn(
+                "inline-flex h-10 shrink-0 items-center justify-center gap-1 rounded-full text-sm font-semibold text-white shadow-sm transition active:scale-[0.98] disabled:opacity-60",
+                composing ? "px-4" : "w-10",
+                isVideo
+                  ? "bg-[#E11D48] hover:bg-[#BE123C]"
+                  : hasPromptContent || composing
+                    ? "bg-[#FF6A1A] hover:bg-[#E55F15]"
+                    : "bg-[#FF6A1A]/85 hover:bg-[#FF6A1A]",
+              )}
+            >'''
+          if old in st:
+              st = st.replace(old, new)
+              print('generate btn patched')
+          else:
+              # softer match: replace var(--accent) on generate button
+              st2, n = re.subn(
+                  r'gridArea: "generate",\s*backgroundColor: "var\(--accent\)",',
+                  'gridArea: "generate",',
+                  st,
+                  count=1,
+              )
+              print('removed accent style', n)
+              st = st2
+              st2, n = re.subn(
+                  r'("inline-flex h-10 shrink-0 items-center justify-center gap-1 rounded-full text-sm font-semibold text-white transition active:scale-\[0\.98\] disabled:opacity-60",\s*composing \? "px-4" : "w-10",)',
+                  r'\1\n                isVideo\n                  ? "bg-[#E11D48] hover:bg-[#BE123C]"\n                  : hasPromptContent || composing\n                    ? "bg-[#FF6A1A] hover:bg-[#E55F15]"\n                    : "bg-[#FF6A1A]/85 hover:bg-[#FF6A1A]",',
+                  st,
+                  count=1,
+              )
+              print('added solid classes', n)
+              st = st2
+          s.write_text(st)
+
+          # 3) Header link
+          h = Path('src/components/Header.tsx')
+          ht = h.read_text()
+          if 'Instant Photoshopper' not in ht:
+              oldh = '''              <DrawerLink icon={Sparkles} label="AI Studio" onClick={() => go("/studio")} />
+              <DrawerLink icon={Compass} label="Discover" onClick={() => go("/discover")} />'''
+              newh = '''              <DrawerLink icon={Sparkles} label="AI Studio" onClick={() => go("/studio")} />
+              <DrawerLink icon={Wand2} label="Instant Photoshopper" onClick={() => go("/instant-photoshopper")} />
+              <DrawerLink icon={Compass} label="Discover" onClick={() => go("/discover")} />'''
+              if oldh in ht:
+                  ht = ht.replace(oldh, newh)
+                  print('header link added')
+              else:
+                  print('header pattern miss')
+          else:
+              print('header already has link')
+          h.write_text(ht)
+          print('done')
+          PY
+
+          # Write Instant Photoshopper route if missing
+          if [ ! -f src/routes/instant-photoshopper.tsx ]; then
+            echo "route file will be committed from repo push separately"
+          fi
+
+          git config user.name firstaimrun73
+          git config user.email firstaimrun73@gmail.com
+          git add src/lib/plans.ts src/components/studio/AiStudioWorkspace.tsx src/components/Header.tsx
+          git status --short
+          git commit -m "fix: solid Generate colors (orange/red); Starter plan name; IP nav link" || true
+          git push
