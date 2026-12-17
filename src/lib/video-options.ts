@@ -9,7 +9,7 @@ import {
 } from "./video-pricing";
 
 export type VideoDuration = VideoDurationSec;
-export type VideoAspectRatio = "16:9" | "9:16" | "1:1" | "4:3";
+export type VideoAspectRatio = "16:9" | "9:16" | "1:1" ;
 export type VideoModelTier = "standard" | "pro" | "master";
 
 export const VIDEO_DURATIONS: VideoDuration[] = [5, 10, 15];
@@ -48,7 +48,6 @@ export const VIDEO_ASPECT_RATIOS: { id: VideoAspectRatio; label: string; icon: s
   { id: "16:9", label: "Landscape", icon: "▭" },
   { id: "9:16", label: "Portrait", icon: "▯" },
   { id: "1:1", label: "Square", icon: "▢" },
-  { id: "4:3", label: "Classic", icon: "▤" },
 ];
 
 export function planRequiredForDuration(seconds: number): string {

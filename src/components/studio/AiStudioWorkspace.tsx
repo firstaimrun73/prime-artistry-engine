@@ -876,7 +876,8 @@ export function AiStudioWorkspace({
               }}
             />
 
-            <div style={{ gridArea: "mic" }} className="flex items-center justify-center">
+            {/* items-end keeps mic next to Generate when the prompt grows multi-line */}
+            <div style={{ gridArea: "mic" }} className="flex items-end justify-center self-end">
               <VoiceInputButton
                 disabled={generateBusy}
                 onTranscript={(t) => {
@@ -890,13 +891,14 @@ export function AiStudioWorkspace({
               type="button"
               style={{
                 gridArea: "generate",
-                backgroundColor: "var(--accent)",
+                // Solid brand orange in both light + dark (CSS --accent is washed out in white mode)
+                backgroundColor: "#FF6A1A",
               }}
               disabled={generateBusy}
               onClick={() => void runGenerate()}
               aria-label="Generate"
               className={cn(
-                "inline-flex h-10 shrink-0 items-center justify-center gap-1 rounded-full text-sm font-semibold text-white transition active:scale-[0.98] disabled:opacity-60",
+                "inline-flex h-10 shrink-0 items-center justify-center gap-1 rounded-full text-sm font-semibold text-white shadow-sm transition active:scale-[0.98] disabled:opacity-60",
                 composing ? "px-4" : "w-10",
               )}
             >
@@ -917,6 +919,26 @@ export function AiStudioWorkspace({
           )}
         </div>
 
+        {/* Instant Photoshopper - human edit entry (pre-login + signed-in) */}
+        <div
+          className={cn(
+            "mt-3 rounded-2xl border p-4",
+            isDark ? "border-white/10 bg-white/[0.04]" : "border-border bg-secondary/40",
+          )}
+        >
+          <p className="text-sm font-semibold">Instant Photoshopper</p>
+          <p className={cn("mt-1 text-xs leading-relaxed", muted)}>
+            Real human photo and video editing. Chat with an expert - admin confirms price before
+            work.
+          </p>
+          <Link
+            to="/instant-photoshopper"
+            className="mt-3 inline-flex rounded-xl bg-[#FF6A1A] px-3 py-2 text-xs font-semibold text-white"
+          >
+            Open Instant Photoshopper
+          </Link>
+        </div>
+
         {showDiscover && (
           <div className="mt-3 space-y-2">
             <p className={cn("text-xs font-medium uppercase tracking-wide", muted)}>Discover</p>
@@ -934,18 +956,20 @@ export function AiStudioWorkspace({
                     isDark ? "border-white/10" : "border-border",
                   )}
                 >
-                  <img
-                    src={d.url}
-                    alt={d.info}
-                    className="aspect-square h-full w-full object-cover"
-                    loading="lazy"
-                    onError={(e) => {
-                      const el = e.currentTarget;
-                      el.style.display = "none";
-                      const parent = el.parentElement;
-                      if (parent) parent.style.display = "none";
-                    }}
-                  />
+                  <div className="relative aspect-square w-full">
+                    <img
+                      src={d.url}
+                      alt={d.info}
+                      className="absolute inset-0 h-full w-full object-contain object-center"
+                      loading="lazy"
+                      onError={(e) => {
+                        const el = e.currentTarget;
+                        el.style.display = "none";
+                        const parent = el.closest("button");
+                        if (parent) parent.style.display = "none";
+                      }}
+                    />
+                  </div>
                 </button>
               ))}
             </div>
