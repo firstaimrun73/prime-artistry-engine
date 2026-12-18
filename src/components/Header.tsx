@@ -22,6 +22,7 @@ import {
   Compass,
   Wand2,
   Aperture,
+  MessageSquare,
 } from "lucide-react";
 
 /**
@@ -148,6 +149,7 @@ export function Header() {
               <DrawerLink icon={Sparkles} label="AI Studio" onClick={() => go("/studio")} />
               <DrawerLink icon={Compass} label="Discover" onClick={() => go("/discover")} />
               <DrawerLink icon={Aperture} label="Instant Photoshopper" onClick={() => go("/photoshopper")} />
+              <DrawerLink icon={MessageSquare} label="Instant Prompt" onClick={() => go("/instant-prompt")} />
               <DrawerLink icon={Crown} label="Pricing & upgrade" onClick={() => go("/pricing")} />
               <DrawerLink
                 icon={User}
