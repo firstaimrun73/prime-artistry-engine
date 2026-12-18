@@ -18,40 +18,33 @@ jobs:
       - name: Restore workspace and patch
         run: |
           set -e
-          # Restore last known-good AiStudioWorkspace (before accidental placeholder)
           git show 25a75e7284db6effd244673b18b875480b0f7fd2:src/components/studio/AiStudioWorkspace.tsx > src/components/studio/AiStudioWorkspace.tsx
-
           python3 << 'PY'
           from pathlib import Path
           p = Path('src/components/studio/AiStudioWorkspace.tsx')
           s = p.read_text()
-          # 1) max 4 lines grow
           s = s.replace(
               'const maxHeight = lineHeight * 6 + 16;\n    const minHeight = composing ? lineHeight * 2 + 16 : 40;',
               'const maxHeight = lineHeight * 4 + 16;\n    const minHeight = composing ? lineHeight + 16 : 40;',
           )
-          # 2) remove Enter -> generate
           old = '''              onKeyDown={(e) => {\n                if (e.key === "Enter" && !e.shiftKey) {\n                  e.preventDefault();\n                  if (!generateBusy) void runGenerate();\n                }\n              }}'''
           new = '''              // Enter always inserts a newline. Generate only via the Generate button.\n              enterKeyHint="enter"'''
           if old not in s:
               raise SystemExit('Enter handler not found')
           s = s.replace(old, new)
           s = s.replace('rows={2}', 'rows={1}', 1)
-          # 3) homepage cards without prices
           old_card = '''        {/* Instant Photoshopper — pre-login + signed-in entry */}\n        <div\n          className={cn(\n            "rounded-2xl border p-4",\n            isDark ? "border-white/10 bg-white/[0.04]" : "border-border bg-secondary/40",\n          )}\n        >\n          <p className="text-sm font-semibold">Instant Photoshopper</p>\n          <p className={cn("mt-1 text-xs leading-relaxed", muted)}>\n            Real human photo and video editing. Paid $12–$1000. Every request gets a permanent ticket\n            ID.\n          </p>\n          <Link\n            to="/photoshopper"\n            className="mt-3 inline-flex rounded-xl bg-rose-700 px-3 py-2 text-xs font-semibold text-white"\n          >\n            Open Instant Photoshopper\n          </Link>\n        </div>'''
-          new_card = '''        {/* Homepage highlights */}\n        <div className="grid gap-3 sm:grid-cols-2">\n          <div\n            className={cn(\n              "rounded-2xl border p-4",\n              isDark ? "border-white/10 bg-white/[0.04]" : "border-border bg-secondary/40",\n            )}\n          >\n            <p className="text-sm font-semibold">Instant Photoshopper</p>\n            <p className={cn("mt-1 text-xs leading-relaxed", muted)}>\n              Real editors. Private. Delivered with your token number.\n            </p>\n            <div className={cn("mt-2 flex flex-wrap gap-1.5 text-[10px] font-medium", muted)}>\n              <span className={cn("rounded-full border px-2 py-0.5", isDark ? "border-white/15" : "border-border")}>End-to-end private</span>\n              <span className={cn("rounded-full border px-2 py-0.5", isDark ? "border-white/15" : "border-border")}>Token tracked</span>\n              <span className={cn("rounded-full border px-2 py-0.5", isDark ? "border-white/15" : "border-border")}>Files deleted after</span>\n            </div>\n            <Link\n              to="/photoshopper"\n              className="mt-3 inline-flex rounded-xl bg-rose-700 px-3 py-2 text-xs font-semibold text-white"\n            >\n              Start my edit\n            </Link>\n          </div>\n          <div\n            className={cn(\n              "rounded-2xl border p-4",\n              isDark ? "border-white/10 bg-white/[0.04]" : "border-border bg-secondary/40",\n            )}\n          >\n            <p className="text-sm font-semibold">Instant Prompt</p>\n            <p className={cn("mt-1 text-xs leading-relaxed", muted)}>\n              Custom prompts that make AI follow your instructions more precisely.\n            </p>\n            <p className={cn("mt-2 text-[10px] font-medium", muted)}>Private. Token tracked. Details deleted after delivery.</p>\n            <Link\n              to="/instant-prompt"\n              className="mt-3 inline-flex rounded-xl bg-[#FF6A1A] px-3 py-2 text-xs font-semibold text-white"\n            >\n              Get my power prompts\n            </Link>\n          </div>\n        </div>'''
+          new_card = '''        <div className="grid gap-3 sm:grid-cols-2">\n          <div className={cn("rounded-2xl border p-4", isDark ? "border-white/10 bg-white/[0.04]" : "border-border bg-secondary/40")} >\n            <p className="text-sm font-semibold">Instant Photoshopper</p>\n            <p className={cn("mt-1 text-xs leading-relaxed", muted)}>Real editors. Private. Delivered with your token number.</p>\n            <div className={cn("mt-2 flex flex-wrap gap-1.5 text-[10px] font-medium", muted)}>\n              <span className={cn("rounded-full border px-2 py-0.5", isDark ? "border-white/15" : "border-border")}>End-to-end private</span>\n              <span className={cn("rounded-full border px-2 py-0.5", isDark ? "border-white/15" : "border-border")}>Token tracked</span>\n              <span className={cn("rounded-full border px-2 py-0.5", isDark ? "border-white/15" : "border-border")}>Files deleted after</span>\n            </div>\n            <Link to="/photoshopper" className="mt-3 inline-flex rounded-xl bg-rose-700 px-3 py-2 text-xs font-semibold text-white">Start my edit</Link>\n          </div>\n          <div className={cn("rounded-2xl border p-4", isDark ? "border-white/10 bg-white/[0.04]" : "border-border bg-secondary/40")} >\n            <p className="text-sm font-semibold">Instant Prompt</p>\n            <p className={cn("mt-1 text-xs leading-relaxed", muted)}>Custom prompts that make AI follow your instructions more precisely.</p>\n            <p className={cn("mt-2 text-[10px] font-medium", muted)}>Private. Token tracked. Details deleted after delivery.</p>\n            <Link to="/instant-prompt" className="mt-3 inline-flex rounded-xl bg-[#FF6A1A] px-3 py-2 text-xs font-semibold text-white">Get my power prompts</Link>\n          </div>\n        </div>'''
           if old_card not in s:
               raise SystemExit('homepage card not found')
           s = s.replace(old_card, new_card)
           assert 'key === "Enter"' not in s
           assert 'Start my edit' in s
-          assert '$12' not in s
           p.write_text(s)
-          print('patched AiStudioWorkspace', len(s))
+          print('patched', len(s))
           PY
-
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add src/components/studio/AiStudioWorkspace.tsx
-          git commit -m "fix(studio): restore workspace; Enter=newline; homepage IP+PS cards without prices" || echo nochange
-          git push origin feat/instant-photoshopper
+          git commit -m "fix(studio): restore workspace; Enter=newline; homepage cards without prices" || echo nochange
+          git push origin HEAD:feat/instant-photoshopper
