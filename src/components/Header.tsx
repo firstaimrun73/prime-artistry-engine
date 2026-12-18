@@ -76,7 +76,7 @@ export function Header() {
 
           <div className="flex shrink-0 items-center">
             {user ? (
-            <Link
+           <Link
   to="/profile"
   className="flex shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl px-2 py-1 transition hover:bg-secondary"
   aria-label="Profile and credits"
@@ -93,9 +93,7 @@ export function Header() {
   <span className="text-[11px] font-bold leading-none text-[#FF6A1A] tabular-nums">
     {credits != null ? credits : "—"}
   </span>
-
-  {paid && <CrownBadge />}
-</Link> 
+</Link>
             ) : (
               <Button
                 size="sm"
