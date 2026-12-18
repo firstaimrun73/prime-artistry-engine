@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "node scripts/decode-demo-video.mjs && vite dev",
-    "build": "node scripts/decode-demo-video.mjs && vite build",
+    "build": "node scripts/assemble-ai-studio.mjs && node scripts/decode-demo-video.mjs && vite build",
     "build:dev": "vite build --mode development",
     "preview": "vite preview",
     "lint": "eslint .",
