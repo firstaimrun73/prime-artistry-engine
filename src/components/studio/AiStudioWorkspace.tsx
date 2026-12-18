@@ -1,3 +1,4 @@
+   
 /**
  * Motio2edit AI Studio — guests + signed-in. generateMedia backend.
  * Theme-aware (light/dark), agent-style replies, multi-ref UI, compact prompt bar.
@@ -180,8 +181,9 @@ export function AiStudioWorkspace({
   const hasInput = refs.length > 0;
   const hasPromptContent = prompt.trim().length > 0 || refs.length > 0;
   const composing = promptFocused || hasPromptContent;
-  // Show Discover on first visit (empty). Hide when typed/uploaded or after messages.
-  const showDiscover = !hasPromptContent && messages.length === 0;
+
+  // Keep Discover visible while the user types. It disappears after a chat message is sent.
+  const showDiscover = messages.length === 0;
 
   const imageCost = useMemo(() => {
     try {
@@ -222,13 +224,17 @@ export function AiStudioWorkspace({
     listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: "smooth" });
   }, [messages]);
 
+  // Smoothly resize the prompt from one line to a maximum of four visible lines.
   useEffect(() => {
     const el = promptRef.current;
     if (!el) return;
+
+    const lineHeight = 22;
+    const verticalPadding = 16;
+    const minHeight = lineHeight + verticalPadding;
+    const maxHeight = lineHeight * 4 + verticalPadding;
+
     el.style.height = "auto";
-    const lineHeight = 20;
-    const maxHeight = lineHeight * 6 + 16;
-    const minHeight = composing ? lineHeight * 2 + 16 : 40;
     const nextHeight = Math.min(Math.max(el.scrollHeight, minHeight), maxHeight);
     el.style.height = `${nextHeight}px`;
     el.style.overflowY = el.scrollHeight > maxHeight ? "auto" : "hidden";
@@ -348,6 +354,8 @@ export function AiStudioWorkspace({
         prompt: text,
         mediaPreview: refs[0]?.preview ?? null,
         mediaKind: refs[0]?.kind ?? null,
+      };
+
       };
       const aiId = uid();
       setMessages((prev) =>
@@ -658,9 +666,34 @@ export function AiStudioWorkspace({
 
         <div ref={listRef} className="min-h-0 flex-1 space-y-3 overflow-y-auto pb-3">
           {messages.length === 0 && (
-            <div className={cn("rounded-2xl border px-4 py-6 text-center text-sm", glass, muted)}>
-              Describe an image or video, or upload a reference to begin.
-            </div>
+            <>
+              <div className={cn("rounded-2xl border px-4 py-6 text-center text-sm", glass, muted)}>
+                Describe an image or video, or upload a reference to begin.
+              </div>
+
+              {/* Guest-facing Instant Photoshopper option stays inside the chat, not a promo card. */}
+              {!user && (
+                <div
+                  className={cn(
+                    "max-w-[95%] rounded-2xl border px-3 py-3 text-sm",
+                    isDark
+                      ? "border-white/10 bg-black/30 text-white/85"
+                      : "border-border bg-secondary/60 text-foreground",
+                  )}
+                >
+                  <p className="font-semibold">Need a professional photo edit?</p>
+                  <p className={cn("mt-1 text-xs leading-relaxed", muted)}>
+                    Ask a human editing expert to help with your photo or video.
+                  </p>
+                  <Link
+                    to="/instant-photoshopper"
+                    className="mt-2 inline-flex rounded-full bg-[#FF6A1A] px-3 py-2 text-xs font-semibold text-white"
+                  >
+                    Ask Instant Photoshopper
+                  </Link>
+                </div>
+              )}
+            </>
           )}
 
           {messages.map((m) => (
@@ -740,6 +773,7 @@ export function AiStudioWorkspace({
                       </Link>
                     </div>
                   )}
+
                   {m.status === "completed" && m.resultUrl && (
                     <div
                       className={cn(
@@ -776,7 +810,9 @@ export function AiStudioWorkspace({
                           onClick={() =>
                             triggerBrowserDownload(
                               m.resultUrl!,
-                              m.resultKind === "video" ? "motio2edit-video.mp4" : "motio2edit-image.png",
+                              m.resultKind === "video"
+                                ? "motio2edit-video.mp4"
+                                : "motio2edit-image.png",
                             )
                           }
                         >
@@ -793,6 +829,29 @@ export function AiStudioWorkspace({
                           Full
                         </Button>
                       </div>
+
+                      {/* Human editing option appears as a message below the generated output. */}
+                      <div
+                        className={cn(
+                          "mx-2 mb-2 rounded-xl border p-3",
+                          isDark
+                            ? "border-white/10 bg-white/[0.04]"
+                            : "border-border bg-secondary/50",
+                        )}
+                      >
+                        <p className="text-sm font-semibold">
+                          Not happy with your result?
+                        </p>
+                        <p className={cn("mt-1 text-xs leading-relaxed", muted)}>
+                          Ask our human editing experts to improve your photo or video.
+                        </p>
+                        <Link
+                          to="/instant-photoshopper"
+                          className="mt-2 inline-flex rounded-full bg-[#FF6A1A] px-3 py-2 text-xs font-semibold text-white"
+                        >
+                          Ask Instant Photoshopper
+                        </Link>
+                      </div>
                     </div>
                   )}
                 </div>
@@ -804,7 +863,10 @@ export function AiStudioWorkspace({
         {refs.length > 0 && (
           <div className="mb-2 flex gap-2 overflow-x-auto pb-1">
             {refs.map((r) => (
-              <div key={r.id} className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl border border-white/15">
+              <div
+                key={r.id}
+                className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl border border-white/15"
+              >
                 {r.kind === "video" ? (
                   <video src={r.preview} className="h-full w-full object-cover" muted />
                 ) : (
@@ -823,7 +885,7 @@ export function AiStudioWorkspace({
           </div>
         )}
 
-        <div className={cn("rounded-2xl border p-2", glass)}>
+        <div className={cn("rounded-2xl border p-2 transition-all duration-200 ease-out", glass)}>
           <input
             ref={fileRef}
             type="file"
@@ -832,10 +894,11 @@ export function AiStudioWorkspace({
             className="hidden"
             onChange={(e) => onPickFiles(e.target.files)}
           />
+
           <div
             className="grid items-end gap-2"
             style={{
-              gridTemplateColumns: "auto 1fr auto auto",
+              gridTemplateColumns: "auto minmax(0, 1fr) auto auto",
               gridTemplateAreas: '"upload prompt mic generate"',
             }}
           >
@@ -852,8 +915,6 @@ export function AiStudioWorkspace({
               <Upload className="h-4.5 w-4.5" />
             </button>
 
-            
-
             <textarea
               ref={promptRef}
               value={prompt}
@@ -862,22 +923,26 @@ export function AiStudioWorkspace({
               onBlur={() => setPromptFocused(false)}
               placeholder={isVideo ? "Describe your video…" : "Describe your image…"}
               rows={1}
-              style={{ gridArea: "prompt" }}
-              className={cn(
-                "w-full resize-none rounded-xl border-0 bg-transparent px-2 py-2 text-sm outline-none",
-                composing ? "whitespace-pre-wrap" : "whitespace-nowrap text-ellipsis overflow-hidden",
-                isDark ? "placeholder:text-white/35" : "placeholder:text-foreground/45",
-              )}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && !e.shiftKey) {
-                  e.preventDefault();
-                  if (!generateBusy) void runGenerate();
-                }
+              style={{
+                gridArea: "prompt",
+                minHeight: "38px",
+                maxHeight: "104px",
+                transition: "height 180ms ease",
               }}
+              className={cn(
+                "w-full min-w-0 resize-none overflow-y-hidden rounded-xl border-0 bg-transparent px-2 py-2 text-sm leading-[22px] outline-none",
+                "whitespace-pre-wrap break-words",
+                "focus-visible:ring-0 focus-visible:ring-offset-0",
+                isDark
+                  ? "text-white placeholder:text-white/35"
+                  : "text-foreground placeholder:text-foreground/45",
+              )}
             />
 
-            {/* items-end keeps mic next to Generate when the prompt grows multi-line */}
-            <div style={{ gridArea: "mic" }} className="flex items-end justify-center self-end">
+            <div
+              style={{ gridArea: "mic" }}
+              className="flex items-end justify-center self-end"
+            >
               <VoiceInputButton
                 disabled={generateBusy}
                 onTranscript={(t) => {
@@ -887,18 +952,18 @@ export function AiStudioWorkspace({
               />
             </div>
 
+            {/* Generation is triggered ONLY by this button. Enter inserts a new line. */}
             <button
               type="button"
               style={{
                 gridArea: "generate",
-                // Solid brand orange in both light + dark (CSS --accent is washed out in white mode)
                 backgroundColor: "#FF6A1A",
               }}
               disabled={generateBusy}
               onClick={() => void runGenerate()}
               aria-label="Generate"
               className={cn(
-                "inline-flex h-10 shrink-0 items-center justify-center gap-1 rounded-full text-sm font-semibold text-white shadow-sm transition active:scale-[0.98] disabled:opacity-60",
+                "inline-flex h-10 shrink-0 items-center justify-center gap-1 rounded-full text-sm font-semibold text-white shadow-sm transition-all duration-200 active:scale-[0.98] disabled:opacity-60",
                 composing ? "px-4" : "w-10",
               )}
             >
@@ -919,29 +984,12 @@ export function AiStudioWorkspace({
           )}
         </div>
 
-        {/* Instant Photoshopper - human edit entry (pre-login + signed-in) */}
-        <div
-          className={cn(
-            "mt-3 rounded-2xl border p-4",
-            isDark ? "border-white/10 bg-white/[0.04]" : "border-border bg-secondary/40",
-          )}
-        >
-          <p className="text-sm font-semibold">Instant Photoshopper</p>
-          <p className={cn("mt-1 text-xs leading-relaxed", muted)}>
-            Real human photo and video editing. Chat with an expert - admin confirms price before
-            work.
-          </p>
-          <Link
-            to="/instant-photoshopper"
-            className="mt-3 inline-flex rounded-xl bg-[#FF6A1A] px-3 py-2 text-xs font-semibold text-white"
-          >
-            Open Instant Photoshopper
-          </Link>
-        </div>
-
+        {/* Discover stays visible while typing; expanding the prompt pushes it down smoothly. */}
         {showDiscover && (
-          <div className="mt-3 space-y-2">
-            <p className={cn("text-xs font-medium uppercase tracking-wide", muted)}>Discover</p>
+          <div className="mt-3 space-y-2 transition-all duration-200 ease-out">
+            <p className={cn("text-xs font-medium uppercase tracking-wide", muted)}>
+              Discover
+            </p>
             <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
               {DISCOVER_ITEMS.map((d) => (
                 <button
@@ -950,9 +998,10 @@ export function AiStudioWorkspace({
                   onClick={() => {
                     if (d.prompt) setPrompt(d.prompt);
                     setPromptFocused(true);
+                    promptRef.current?.focus();
                   }}
                   className={cn(
-                    "overflow-hidden rounded-xl border text-left",
+                    "overflow-hidden rounded-xl border text-left transition-all duration-200 hover:scale-[1.02]",
                     isDark ? "border-white/10" : "border-border",
                   )}
                 >
@@ -974,7 +1023,7 @@ export function AiStudioWorkspace({
               ))}
             </div>
             <p className={cn("text-center text-[11px]", muted)}>
-              Results can vary. Review before sharing.
+              Results can vary. Review before sharing. Generations use credits on your plan.
             </p>
           </div>
         )}
