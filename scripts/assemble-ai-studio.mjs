@@ -1,24 +1,10 @@
-/**
- * Assembles AiStudioWorkspace from parts (avoids oversized single-file git push).
- * Run from repo root: node scripts/assemble-ai-studio.mjs
- */
-import { readFileSync, writeFileSync, existsSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+import { gunzipSync } from "node:zlib";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const partsDir = join(root, "src/components/studio/_parts");
-const out = join(root, "src/components/studio/AiStudioWorkspace.tsx");
-
-const parts = ["aws_part_0.txt", "aws_part_1.txt", "aws_part_2.txt", "aws_part_3.txt"];
-let body = "";
-for (const p of parts) {
-  const fp = join(partsDir, p);
-  if (!existsSync(fp)) {
-    console.error("Missing part", fp);
-    process.exit(1);
-  }
-  body += readFileSync(fp, "utf8");
-}
-writeFileSync(out, body);
-console.log("Assembled AiStudioWorkspace.tsx", body.length, "chars");
+const b64 = readFileSync(join(root, "src/components/studio/_parts/AiStudioWorkspace.tsx.gz.b64"), "utf8").trim();
+const buf = gunzipSync(Buffer.from(b64, "base64"));
+writeFileSync(join(root, "src/components/studio/AiStudioWorkspace.tsx"), buf);
+console.log("Assembled AiStudioWorkspace.tsx", buf.length, "bytes");
