@@ -39,8 +39,6 @@ export const Route = createFileRoute("/_authenticated/admin")({
   component: AdminRoute,
 });
 
-// Client-side lock: only the configured admin account renders the dashboard.
-// The server functions behind it enforce the same rule authoritatively.
 function AdminRoute() {
   return (
     <AdminGate>
@@ -99,9 +97,14 @@ function AdminPage() {
       >
         Manage refund requests →
       </Link>
+      <Link
+        to="/admin/photoshopper"
+        className="mt-2 ml-4 inline-block text-sm font-medium text-primary hover:underline"
+      >
+        Instant Photoshopper inbox →
+      </Link>
 
       <PopupControl />
-
 
       {/* Realtime */}
       <h2 className="mt-8 text-sm font-semibold uppercase tracking-wide text-muted-foreground">Real-time</h2>
@@ -113,7 +116,6 @@ function AdminPage() {
         <StatCard icon={Users} label="Total users" value={String(users.total)} />
       </div>
 
-      {/* Users + Storage */}
       <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard icon={Users} label="Free plan users" value={String(users.free)} />
         <StatCard icon={Users} label="Paid plan users" value={String(users.paid)} />
@@ -124,7 +126,6 @@ function AdminPage() {
         <StatCard icon={HardDrive} label="Storage used (approx)" value={`${storage.usedGb} GB`} />
       </div>
 
-      {/* Charts */}
       <div className="mt-8 grid gap-6 lg:grid-cols-2">
         <div className="rounded-xl border border-border bg-card p-5">
           <h3 className="text-sm font-semibold">Daily revenue (₹, 14d)</h3>
@@ -180,7 +181,6 @@ function AdminPage() {
         </div>
       </div>
 
-      {/* Purchases */}
       <h2 className="mt-10 text-sm font-semibold uppercase tracking-wide text-muted-foreground">Purchases</h2>
       <div className="mt-3 overflow-x-auto rounded-xl border border-border">
         <table className="w-full min-w-[820px] text-left text-sm">
@@ -315,28 +315,16 @@ function AdminFeedbackSection() {
       </div>
 
       <div className="mt-4 flex flex-wrap gap-3">
-        <select
-          value={catFilter}
-          onChange={(e) => setCatFilter(e.target.value)}
-          className="rounded-lg border border-border bg-background p-2 text-sm"
-        >
+        <select value={catFilter} onChange={(e) => setCatFilter(e.target.value)} className="rounded-lg border border-border bg-background p-2 text-sm">
           <option value="all">All categories</option>
           {categories.map((c) => (
-            <option key={c} value={c}>
-              {c}
-            </option>
+            <option key={c} value={c}>{c}</option>
           ))}
         </select>
-        <select
-          value={ratingFilter}
-          onChange={(e) => setRatingFilter(e.target.value)}
-          className="rounded-lg border border-border bg-background p-2 text-sm"
-        >
+        <select value={ratingFilter} onChange={(e) => setRatingFilter(e.target.value)} className="rounded-lg border border-border bg-background p-2 text-sm">
           <option value="all">All ratings</option>
           {[5, 4, 3, 2, 1].map((r) => (
-            <option key={r} value={String(r)}>
-              {r} stars
-            </option>
+            <option key={r} value={String(r)}>{r} stars</option>
           ))}
         </select>
       </div>
@@ -349,17 +337,7 @@ function AdminFeedbackSection() {
               <div className="flex items-center gap-2">
                 <span>{"⭐".repeat(f.rating)}</span>
                 <span className="rounded-full bg-accent px-2 py-0.5 text-xs">{f.category}</span>
-                <span
-                  className={
-                    f.status === "resolved"
-                      ? "rounded-full bg-green-500/15 px-2 py-0.5 text-xs font-semibold text-green-500"
-                      : f.status === "read"
-                        ? "rounded-full bg-blue-500/15 px-2 py-0.5 text-xs font-semibold text-blue-500"
-                        : "rounded-full bg-yellow-500/15 px-2 py-0.5 text-xs font-semibold text-yellow-500"
-                  }
-                >
-                  {f.status}
-                </span>
+                <span className={f.status === "resolved" ? "rounded-full bg-green-500/15 px-2 py-0.5 text-xs font-semibold text-green-500" : f.status === "read" ? "rounded-full bg-blue-500/15 px-2 py-0.5 text-xs font-semibold text-blue-500" : "rounded-full bg-yellow-500/15 px-2 py-0.5 text-xs font-semibold text-yellow-500"}>{f.status}</span>
               </div>
               <span className="text-xs text-muted-foreground">{new Date(f.createdAt).toLocaleString()}</span>
             </div>
@@ -370,25 +348,10 @@ function AdminFeedbackSection() {
               {f.pageUrl && <span className="truncate">· {f.pageUrl}</span>}
             </div>
             <div className="mt-3 flex gap-2">
-              <button
-                onClick={() => setStatus(f.id, "read")}
-                className="rounded-md border border-border px-3 py-1 text-xs font-medium"
-              >
-                Mark read
-              </button>
-              <button
-                onClick={() => setStatus(f.id, "resolved")}
-                className="rounded-md border border-border px-3 py-1 text-xs font-medium"
-              >
-                Mark resolved
-              </button>
+              <button onClick={() => setStatus(f.id, "read")} className="rounded-md border border-border px-3 py-1 text-xs font-medium">Mark read</button>
+              <button onClick={() => setStatus(f.id, "resolved")} className="rounded-md border border-border px-3 py-1 text-xs font-medium">Mark resolved</button>
               {f.userEmail && (
-                <a
-                  href={`mailto:${f.userEmail}?subject=Re: your Motio2Edit feedback`}
-                  className="rounded-md bg-primary px-3 py-1 text-xs font-semibold text-primary-foreground"
-                >
-                  Reply
-                </a>
+                <a href={`mailto:${f.userEmail}?subject=Re: your Motio2Edit feedback`} className="rounded-md bg-primary px-3 py-1 text-xs font-semibold text-primary-foreground">Reply</a>
               )}
             </div>
           </div>
@@ -398,7 +361,6 @@ function AdminFeedbackSection() {
   );
 }
 
-/** Admin-controlled site popup: enable, edit copy and pick the audience. */
 function PopupControl() {
   const load = useServerFn(getAdminPopup);
   const save = useServerFn(saveAdminPopup);
@@ -450,49 +412,25 @@ function PopupControl() {
           <input type="checkbox" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} />
           Popup enabled
         </label>
-        <select
-          value={target}
-          onChange={(e) => setTarget(e.target.value as PopupTarget)}
-          className="rounded-lg border border-border bg-background p-2 text-sm"
-        >
+        <select value={target} onChange={(e) => setTarget(e.target.value as PopupTarget)} className="rounded-lg border border-border bg-background p-2 text-sm">
           <option value="all">All users</option>
           <option value="free">Free plan users</option>
           <option value="paid">Paid plan users</option>
           <option value="low_credits">Users with low credits (&lt; 25)</option>
         </select>
-        <input
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          placeholder="Popup title"
-          maxLength={120}
-          className="rounded-lg border border-border bg-background p-2 text-sm sm:col-span-2"
-        />
-        <textarea
-          value={message}
-          onChange={(e) => setMessage(e.target.value)}
-          placeholder="Popup message"
-          rows={3}
-          maxLength={600}
-          className="rounded-lg border border-border bg-background p-2 text-sm sm:col-span-2"
-        />
-        <input
-          value={buttonText}
-          onChange={(e) => setButtonText(e.target.value)}
-          placeholder="Button text"
-          maxLength={40}
-          className="rounded-lg border border-border bg-background p-2 text-sm"
-        />
+      </div>
+
+      <div className="mt-3 grid gap-3">
+        <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Title" className="rounded-lg border border-border bg-background p-2 text-sm" />
+        <textarea value={message} onChange={(e) => setMessage(e.target.value)} placeholder="Message" rows={3} className="rounded-lg border border-border bg-background p-2 text-sm" />
+        <input value={buttonText} onChange={(e) => setButtonText(e.target.value)} placeholder="Button text" className="rounded-lg border border-border bg-background p-2 text-sm" />
       </div>
 
       <div className="mt-4 flex items-center gap-3">
-        <button
-          onClick={submit}
-          disabled={saving || !title.trim() || !message.trim() || !buttonText.trim()}
-          className="rounded-md bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground disabled:opacity-50"
-        >
+        <button onClick={submit} disabled={saving} className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-60">
           {saving ? "Saving…" : "Save popup"}
         </button>
-        {saved && <span className="text-xs font-medium text-green-500">Saved</span>}
+        {saved && <span className="text-xs text-green-500">Saved</span>}
       </div>
     </section>
   );
