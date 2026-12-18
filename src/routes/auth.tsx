@@ -1,13 +1,14 @@
 import { createFileRoute, useNavigate, useSearch, Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 
 import { useAuth } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Eye, EyeOff } from "lucide-react";
+import { Check, Eye, EyeOff, X } from "lucide-react";
 import { toast } from "sonner";
+import { cn } from "@/lib/utils";
 
 function parseAuthMode(raw: unknown): "signin" | "signup" | "otp" | undefined {
   if (raw === "signin" || raw === "login") return "signin";
@@ -24,8 +25,42 @@ export const Route = createFileRoute("/auth")({
   component: AuthPage,
 });
 
-const glassInput =
-  "rounded-xl border-border/60 bg-white/80 shadow-sm backdrop-blur-sm dark:bg-zinc-950/50";
+/** Password rules: 8+ chars, upper, lower, number, symbol */
+function passwordChecks(pw: string) {
+  return {
+    length: pw.length >= 8,
+    upper: /[A-Z]/.test(pw),
+    lower: /[a-z]/.test(pw),
+    number: /[0-9]/.test(pw),
+    symbol: /[^A-Za-z0-9]/.test(pw),
+  };
+}
+
+function isStrongPassword(pw: string) {
+  const c = passwordChecks(pw);
+  return c.length && c.upper && c.lower && c.number && c.symbol;
+}
+
+function RuleRow({ ok, label }: { ok: boolean; label: string }) {
+  return (
+    <li
+      className={cn(
+        "flex items-center gap-2 text-[11px] transition-colors duration-200",
+        ok ? "text-emerald-600" : "text-zinc-400",
+      )}
+    >
+      <span
+        className={cn(
+          "flex h-4 w-4 items-center justify-center rounded-full transition-all duration-200",
+          ok ? "bg-emerald-500 text-white scale-100" : "bg-zinc-200 text-zinc-400 scale-95",
+        )}
+      >
+        {ok ? <Check className="h-2.5 w-2.5" strokeWidth={3} /> : <X className="h-2.5 w-2.5" strokeWidth={3} />}
+      </span>
+      {label}
+    </li>
+  );
+}
 
 function AuthPage() {
   const navigate = useNavigate();
@@ -36,14 +71,19 @@ function AuthPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-  const [displayName, setDisplayName] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [otpSent, setOtpSent] = useState(false);
   const [otpCode, setOtpCode] = useState("");
+  const [mounted, setMounted] = useState(false);
 
-  // Default first page after login: Studio (pre + post login entry)
   const redirectTo = search.redirect || "/studio";
+  const checks = useMemo(() => passwordChecks(password), [password]);
+  const strong = useMemo(() => isStrongPassword(password), [password]);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   useEffect(() => {
     if (user) {
@@ -61,22 +101,18 @@ function AuthPage() {
     setLoading(true);
     try {
       if (mode === "signup") {
-        if (password !== confirmPassword) {
-          toast.error("Passwords do not match.");
+        if (!strong) {
+          toast.error("Use a strong password: 8+ characters with upper, lower, number, and symbol.");
           return;
         }
-        if (displayName.trim().length < 2) {
-          toast.error("Please enter your full name.");
+        if (password !== confirmPassword) {
+          toast.error("Passwords do not match.");
           return;
         }
         const { data, error } = await supabase.auth.signUp({
           email: email.trim(),
           password,
           options: {
-            data: {
-              full_name: displayName.trim(),
-              display_name: displayName.trim(),
-            },
             emailRedirectTo: `${window.location.origin}/studio`,
           },
         });
@@ -86,7 +122,6 @@ function AuthPage() {
           setMode("signin");
           setPassword("");
           setConfirmPassword("");
-          setDisplayName("");
           return;
         }
         toast.success("Account created!");
@@ -162,26 +197,72 @@ function AuthPage() {
     }
   };
 
+  const inputClass =
+    "h-11 rounded-xl border border-zinc-200 bg-white px-3 text-sm text-zinc-900 shadow-sm outline-none transition focus:border-orange-400 focus:ring-2 focus:ring-orange-200 placeholder:text-zinc-400";
+
   return (
-    <div className="relative flex min-h-[100dvh] flex-col items-center justify-center overflow-hidden bg-background px-4 py-10">
+    /* Force light (white) theme for auth only — site default can stay dark */
+    <div
+      className="light relative flex min-h-[100dvh] flex-col items-center justify-center overflow-hidden px-4 py-10"
+      style={{
+        colorScheme: "light",
+        background:
+          "linear-gradient(165deg, #fff7ed 0%, #ffffff 38%, #eff6ff 72%, #fdf2f8 100%)",
+      }}
+    >
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-orange-500/10 via-transparent to-transparent"
+        className="pointer-events-none absolute -left-24 -top-24 h-72 w-72 rounded-full bg-orange-300/30 blur-3xl"
+        style={{ animation: "authFloat 8s ease-in-out infinite" }}
       />
-      {/* No site Header — auth is a focused page without Sign in / Get started chrome */}
-      <div className="relative z-10 w-full max-w-md space-y-6">
+      <div
+        aria-hidden
+        className="pointer-events-none absolute -bottom-28 -right-20 h-80 w-80 rounded-full bg-sky-300/25 blur-3xl"
+        style={{ animation: "authFloat 10s ease-in-out infinite reverse" }}
+      />
+      <div
+        aria-hidden
+        className="pointer-events-none absolute right-1/4 top-1/3 h-40 w-40 rounded-full bg-pink-300/20 blur-2xl"
+        style={{ animation: "authFloat 12s ease-in-out infinite" }}
+      />
+
+      <style>{`
+        @keyframes authFloat {
+          0%, 100% { transform: translate(0, 0) scale(1); }
+          50% { transform: translate(12px, -18px) scale(1.05); }
+        }
+        @keyframes authIn {
+          from { opacity: 0; transform: translateY(16px) scale(0.98); }
+          to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+      `}</style>
+
+      <div
+        className={cn(
+          "relative z-10 w-full max-w-md space-y-5",
+          mounted ? "opacity-100" : "opacity-0",
+        )}
+        style={
+          mounted
+            ? { animation: "authIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) both" }
+            : undefined
+        }
+      >
         <div className="text-center">
-          <Link to="/" className="text-xl font-bold tracking-tight">
+          <Link
+            to="/"
+            className="inline-block bg-gradient-to-r from-orange-500 via-rose-500 to-sky-500 bg-clip-text text-xl font-bold tracking-tight text-transparent"
+          >
             Motio2edit
           </Link>
-          <h1 className="mt-3 text-2xl font-semibold tracking-tight">
+          <h1 className="mt-3 text-2xl font-semibold tracking-tight text-zinc-900">
             {mode === "otp"
               ? "Sign in with a code"
               : mode === "signup"
                 ? "Create account"
                 : "Welcome back"}
           </h1>
-          <p className="mt-1.5 text-sm text-muted-foreground">
+          <p className="mt-1.5 text-sm text-zinc-500">
             {mode === "otp"
               ? "We will email you a one-time code."
               : mode === "signup"
@@ -190,129 +271,145 @@ function AuthPage() {
           </p>
         </div>
 
-        <div className="rounded-2xl border border-border/60 bg-card/80 p-5 shadow-lg backdrop-blur-md sm:p-6">
+        <div className="rounded-3xl border border-white/80 bg-white/90 p-5 shadow-[0_20px_50px_-20px_rgba(249,115,22,0.35)] backdrop-blur-xl sm:p-6">
           {mode === "otp" ? (
             <form onSubmit={otpSent ? handleOtpVerify : handleOtpRequest} className="space-y-4">
-              <div>
-                <Label htmlFor="otp-email">Email</Label>
+              <div className="space-y-1.5">
+                <Label htmlFor="otp-email" className="text-zinc-700">
+                  Email
+                </Label>
                 <Input
                   id="otp-email"
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   required
-                  className={glassInput}
+                  className={inputClass}
                   autoComplete="email"
                   placeholder="you@email.com"
                 />
               </div>
               {otpSent && (
-                <div>
-                  <Label htmlFor="otp-code">One-time code</Label>
+                <div className="space-y-1.5">
+                  <Label htmlFor="otp-code" className="text-zinc-700">
+                    One-time code
+                  </Label>
                   <Input
                     id="otp-code"
                     inputMode="numeric"
                     value={otpCode}
                     onChange={(e) => setOtpCode(e.target.value)}
                     required
-                    className={glassInput}
+                    className={inputClass}
                     placeholder="123456"
                   />
                 </div>
               )}
-              <Button type="submit" className="w-full rounded-xl font-semibold" disabled={loading}>
+              <Button
+                type="submit"
+                disabled={loading}
+                className="h-11 w-full rounded-full bg-gradient-to-r from-orange-500 to-rose-500 text-sm font-semibold text-white shadow-md shadow-orange-500/25 transition hover:from-orange-600 hover:to-rose-600 active:scale-[0.98]"
+              >
                 {loading ? "Please wait…" : otpSent ? "Verify code" : "Send code"}
               </Button>
             </form>
           ) : (
             <form onSubmit={handleEmailAuth} className="space-y-4">
-              <div>
-                <Label htmlFor="email">Email</Label>
+              <div className="space-y-1.5">
+                <Label htmlFor="email" className="text-zinc-700">
+                  Email
+                </Label>
                 <Input
                   id="email"
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   required
-                  className={glassInput}
+                  className={inputClass}
                   autoComplete="email"
                   placeholder="you@email.com"
                 />
               </div>
-              <div>
-                <Label htmlFor="password">Password</Label>
-                <div className="relative mt-1.5">
+
+              <div className="space-y-1.5">
+                <Label htmlFor="password" className="text-zinc-700">
+                  Password
+                </Label>
+                <div className="relative">
                   <Input
                     id="password"
                     type={showPassword ? "text" : "password"}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     required
-                    minLength={6}
-                    className="rounded-xl border-border/60 bg-white/80 pr-10 shadow-sm backdrop-blur-sm dark:bg-zinc-950/50"
+                    minLength={mode === "signup" ? 8 : 6}
+                    className={cn(inputClass, "pr-10")}
                     autoComplete={mode === "signup" ? "new-password" : "current-password"}
+                    placeholder={mode === "signup" ? "Create a strong password" : "••••••••"}
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword((s) => !s)}
                     aria-label={showPassword ? "Hide password" : "Show password"}
-                    className="absolute inset-y-0 right-0 flex items-center px-3 text-muted-foreground hover:text-foreground"
+                    className="absolute inset-y-0 right-0 flex items-center px-3 text-zinc-400 hover:text-zinc-700"
                   >
                     {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                   </button>
                 </div>
+
+                {mode === "signup" && (
+                  <ul className="mt-2 space-y-1 rounded-xl bg-zinc-50 px-3 py-2.5">
+                    <RuleRow ok={checks.length} label="At least 8 characters" />
+                    <RuleRow ok={checks.upper} label="One capital letter (A–Z)" />
+                    <RuleRow ok={checks.lower} label="One lowercase letter (a–z)" />
+                    <RuleRow ok={checks.number} label="One number (0–9)" />
+                    <RuleRow ok={checks.symbol} label="One symbol (!@#$…)" />
+                  </ul>
+                )}
               </div>
+
               {mode === "signup" && (
-                <>
-                  <div>
-                    <Label htmlFor="confirm-password">Confirm password</Label>
-                    <Input
-                      id="confirm-password"
-                      type={showPassword ? "text" : "password"}
-                      value={confirmPassword}
-                      onChange={(e) => setConfirmPassword(e.target.value)}
-                      required
-                      minLength={6}
-                      className={glassInput}
-                      autoComplete="new-password"
-                    />
-                    {confirmPassword.length > 0 && confirmPassword !== password && (
-                      <p className="mt-1.5 text-xs text-destructive">Passwords do not match.</p>
-                    )}
-                  </div>
-                  <div>
-                    <Label htmlFor="display-name">Full name</Label>
-                    <Input
-                      id="display-name"
-                      type="text"
-                      value={displayName}
-                      onChange={(e) => setDisplayName(e.target.value)}
-                      required
-                      minLength={2}
-                      maxLength={80}
-                      autoComplete="name"
-                      placeholder="Your full name"
-                      className={glassInput}
-                    />
-                  </div>
-                </>
+                <div className="space-y-1.5">
+                  <Label htmlFor="confirm-password" className="text-zinc-700">
+                    Confirm password
+                  </Label>
+                  <Input
+                    id="confirm-password"
+                    type={showPassword ? "text" : "password"}
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    required
+                    minLength={8}
+                    className={inputClass}
+                    autoComplete="new-password"
+                    placeholder="Repeat password"
+                  />
+                  {confirmPassword.length > 0 && confirmPassword !== password && (
+                    <p className="text-xs text-rose-500">Passwords do not match.</p>
+                  )}
+                </div>
               )}
-              <Button type="submit" className="w-full rounded-xl font-semibold" disabled={loading}>
+
+              <Button
+                type="submit"
+                disabled={loading || (mode === "signup" && !strong)}
+                className="h-11 w-full rounded-full bg-gradient-to-r from-orange-500 to-rose-500 text-sm font-semibold text-white shadow-md shadow-orange-500/25 transition hover:from-orange-600 hover:to-rose-600 active:scale-[0.98] disabled:opacity-50"
+              >
                 {loading ? "Please wait…" : mode === "signin" ? "Sign in" : "Create account"}
               </Button>
             </form>
           )}
 
-          <div className="my-5 flex items-center gap-3 text-xs text-muted-foreground">
-            <div className="h-px flex-1 bg-border" /> or <div className="h-px flex-1 bg-border" />
+          <div className="my-5 flex items-center gap-3 text-xs text-zinc-400">
+            <div className="h-px flex-1 bg-zinc-200" /> or <div className="h-px flex-1 bg-zinc-200" />
           </div>
 
-          <div className="space-y-2">
+          <div className="space-y-2.5">
             <button
               type="button"
               onClick={handleGoogle}
               disabled={loading}
-              className="flex w-full items-center justify-center gap-3 rounded-xl border border-[#dadce0] bg-white px-4 py-2.5 text-sm font-medium text-[#3c4043] shadow-sm transition hover:shadow-md dark:border-white/15 dark:bg-white"
+              className="flex h-11 w-full items-center justify-center gap-3 rounded-full border border-zinc-200 bg-white px-4 text-sm font-medium text-zinc-700 shadow-sm transition hover:border-zinc-300 hover:shadow-md active:scale-[0.98] disabled:opacity-60"
             >
               <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
                 <path
@@ -335,9 +432,9 @@ function AuthPage() {
               <span>Continue with Google</span>
             </button>
 
-            <Button
-              variant="ghost"
-              className="w-full rounded-xl"
+            <button
+              type="button"
+              className="w-full rounded-full py-2.5 text-sm font-medium text-zinc-500 transition hover:bg-zinc-50 hover:text-zinc-800"
               onClick={() => {
                 setMode(mode === "otp" ? "signin" : "otp");
                 setOtpSent(false);
@@ -345,15 +442,19 @@ function AuthPage() {
               }}
             >
               {mode === "otp" ? "Use email & password" : "Email me a one-time code"}
-            </Button>
+            </button>
           </div>
 
           {mode !== "otp" && (
-            <p className="mt-4 text-center text-sm text-muted-foreground">
+            <p className="mt-4 text-center text-sm text-zinc-500">
               <button
                 type="button"
-                className="font-semibold text-foreground underline-offset-4 hover:underline"
-                onClick={() => setMode(mode === "signin" ? "signup" : "signin")}
+                className="font-semibold text-orange-600 underline-offset-4 transition hover:text-orange-700 hover:underline"
+                onClick={() => {
+                  setMode(mode === "signin" ? "signup" : "signin");
+                  setPassword("");
+                  setConfirmPassword("");
+                }}
               >
                 {mode === "signin" ? "Create account" : "Have an account? Sign in"}
               </button>
@@ -361,8 +462,8 @@ function AuthPage() {
           )}
         </div>
 
-        <p className="text-center text-xs text-muted-foreground">
-          <Link to="/studio" className="underline-offset-4 hover:underline">
+        <p className="text-center text-xs text-zinc-400">
+          <Link to="/studio" className="underline-offset-4 transition hover:text-zinc-600 hover:underline">
             Back to Studio
           </Link>
         </p>
