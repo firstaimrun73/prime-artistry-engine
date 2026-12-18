@@ -171,7 +171,7 @@ export const PLANS: Plan[] = [
   },
   {
     id: "starter",
-    name: "Instant Photoshopper",
+    name: "Starter",
     credits: 350,
     video: true,
     priority: false,
