@@ -1,6 +1,6 @@
 /**
- * Instant Photoshopper — paid human-assisted edit chat.
- * User messages reach the admin team; an expert replies manually.
+ * Instant Photoshopper — personal human Photoshopper chat.
+ * Connect with a professional who respects your edits.
  */
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -19,7 +19,7 @@ export const Route = createFileRoute("/instant-photoshopper")({
     pageHead({
       title: `Instant Photoshopper — ${SITE_NAME}`,
       description:
-        "Chat with a Motio2edit Photoshop expert for paid manual edits. Upload references and get human-assisted results.",
+        "Connect with a personal Motio2edit Photoshopper. Describe your edit, share a photo, and get human-assisted results.",
       path: "/instant-photoshopper",
     }),
   component: InstantPhotoshopperPage,
@@ -56,7 +56,7 @@ function InstantPhotoshopperPage() {
     {
       id: "welcome",
       role: "system",
-      text: "Instant Photoshopper connects you with a human edit expert. Describe the change, attach a photo if needed, and our team will reply. This is a paid manual service — pricing is confirmed in chat before work starts.",
+      text: "Welcome to Instant Photoshopper. Connect with a personal Photoshopper who respects your edits. Describe what you need, attach a photo if helpful, and we will take care of the rest. Some edits may be free — we will guide you in chat.",
       at: Date.now(),
     },
   ]);
@@ -105,7 +105,7 @@ function InstantPhotoshopperPage() {
 
       const ticketBody = [
         `Instant Photoshopper request`,
-        `Expert display name: ${expert}`,
+        `Photoshopper: ${expert}`,
         `User: ${profile?.email || user.email || user.id}`,
         "",
         body,
@@ -131,11 +131,11 @@ function InstantPhotoshopperPage() {
         {
           id: `e-${Date.now()}`,
           role: "expert",
-          text: `Thanks — ${expert} received your request. An admin will review and reply here or by email with the edit plan and price before any charge.`,
+          text: `Thanks — ${expert} received your request. Your personal Photoshopper will reply here soon. We respect your edits — some requests may be free.`,
           at: Date.now(),
         },
       ]);
-      toast.success("Request sent to the Photoshopper team");
+      toast.success("Sent to your Photoshopper — we will reply here.");
     } catch (e: any) {
       toast.error(e?.message || "Could not send. Try Support tickets.");
     } finally {
@@ -156,11 +156,14 @@ function InstantPhotoshopperPage() {
         <div className="mb-4 flex items-start justify-between gap-3">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wide text-[#FF6A1A]">
-              Paid human edit
+              Personal Photoshopper
             </p>
-            <h1 className="text-xl font-bold tracking-tight sm:text-2xl">Instant Photoshopper</h1>
+            <h1 className="text-xl font-bold tracking-tight sm:text-2xl">
+              <span className="text-[#FF6A1A]">Instant</span>{" "}
+              <span className={isDark ? "text-[#F5F1EC]" : "text-foreground"}>Photoshopper</span>
+            </h1>
             <p className={cn("mt-1 text-sm", isDark ? "text-white/55" : "text-muted-foreground")}>
-              Chat with an edit expert. Admin reviews every request and replies manually.
+              Connect with a personal Photoshopper. We respect your edits.
             </p>
           </div>
           <div
@@ -181,9 +184,9 @@ function InstantPhotoshopperPage() {
               isDark ? "border-white/10 bg-white/[0.04]" : "border-border bg-card",
             )}
           >
-            <p className="font-medium">Sign in to start a Photoshopper chat</p>
+            <p className="font-medium">Sign in to chat with your Photoshopper</p>
             <p className={cn("mt-1 text-xs", isDark ? "text-white/50" : "text-muted-foreground")}>
-              Your messages and uploads go to the admin team for a paid manual edit.
+              Share your photo and the change you want — a personal Photoshopper will help.
             </p>
             <Button
               className="mt-3 rounded-full bg-[#FF6A1A] hover:bg-[#E55F15]"
@@ -287,7 +290,7 @@ function InstantPhotoshopperPage() {
         </div>
 
         <p className={cn("mt-2 text-center text-[11px]", isDark ? "text-white/40" : "text-muted-foreground")}>
-          Human-assisted · Admin confirms price before work ·{" "}
+          Personal Photoshopper · We respect your edits · Some edits may be free ·{" "}
           <Link to="/studio" className="underline">
             Back to AI Studio
           </Link>
