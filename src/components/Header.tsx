@@ -76,25 +76,26 @@ export function Header() {
 
           <div className="flex shrink-0 items-center">
             {user ? (
-              <Link
-                to="/profile"
-                className="flex items-center gap-2 rounded-full border border-border/60 bg-secondary/40 py-1 pl-1 pr-2.5 transition hover:bg-secondary"
-                aria-label="Profile and credits"
-              >
-                <Avatar className="h-8 w-8 border border-border/50">
-                  <AvatarImage src={avatarSrc} alt="" />
-                  <AvatarFallback className="text-xs">
-                    {(profile?.display_name || profile?.email || "U").slice(0, 1).toUpperCase()}
-                  </AvatarFallback>
-                </Avatar>
-                <div className="flex flex-col items-start leading-none">
-                  <span className="text-[10px] font-semibold leading-none text-[#FF6A1A] tabular-nums">
-                    {credits != null ? credits : "—"}
-                  </span>
-                  <span className="mt-0.5 text-[9px] text-muted-foreground">Credits</span>
-                </div>
-                {paid && <CrownBadge className="ml-0.5" />}
-              </Link>
+            <Link
+  to="/profile"
+  className="flex shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl px-2 py-1 transition hover:bg-secondary"
+  aria-label="Profile and credits"
+>
+  <Avatar className="h-9 w-9 border border-border/50">
+    <AvatarImage src={avatarSrc} alt="" />
+    <AvatarFallback className="text-xs">
+      {(profile?.display_name || profile?.email || "U")
+        .slice(0, 1)
+        .toUpperCase()}
+    </AvatarFallback>
+  </Avatar>
+
+  <span className="text-[11px] font-bold leading-none text-[#FF6A1A] tabular-nums">
+    {credits != null ? credits : "—"}
+  </span>
+
+  {paid && <CrownBadge />}
+</Link> 
             ) : (
               <Button
                 size="sm"
