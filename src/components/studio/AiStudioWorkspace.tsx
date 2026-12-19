@@ -498,28 +498,38 @@ export function AiStudioWorkspace({
             </div>
             <div className="flex gap-2 overflow-x-auto pb-0.5">
               {refs.map((r) => (
-                <div key={r.id} className="relative shrink-0">
+                <div key={r.id} className="relative h-[72px] w-[72px] shrink-0 overflow-hidden rounded-xl border border-[#FF6A1A]/30">
                   {r.kind === "video" ? (
-                    <video src={r.preview} className="h-16 w-16 rounded-xl object-cover" muted playsInline />
+                    <video src={r.preview} className="h-full w-full object-cover" muted playsInline />
                   ) : (
-                    <img src={r.preview} alt="" className="h-16 w-16 rounded-xl object-cover" />
+                    <img src={r.preview} alt="Reference" className="h-full w-full object-cover" />
                   )}
                   <button
                     type="button"
                     onClick={() => removeRef(r.id)}
-                    className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-black/70 text-[10px] text-white"
-                    aria-label="Remove"
+                    className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-black/80 text-xs font-bold text-white"
+                    aria-label="Remove reference"
                   >
                     ×
                   </button>
                 </div>
               ))}
+              {!isVideo && refs.length < MAX_IMAGE_REFS && (
+                <button
+                  type="button"
+                  onClick={requestUpload}
+                  className="flex h-[72px] w-[72px] shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl border-2 border-dashed border-[#FF6A1A]/50 text-[11px] font-semibold text-[#FF6A1A]"
+                >
+                  <span className="text-lg leading-none">+</span>
+                  Add
+                </button>
+              )}
             </div>
           </div>
         )}
 
         <PromptBar
-          ref={textareaRef}
+          textareaRef={textareaRef}
           value={prompt}
           onChange={(v) => {
             setPrompt(v);
