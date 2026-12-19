@@ -71,12 +71,20 @@ export function DiscoverGrid({
                       loading="lazy"
                       decoding="async"
                       className="h-full w-full object-cover"
+                      onError={(e) => {
+                        const el = e.currentTarget;
+                        el.style.display = "none";
+                        const fallback = el.nextElementSibling as HTMLElement | null;
+                        if (fallback) fallback.hidden = false;
+                      }}
                     />
-                  ) : (
-                    <span className="flex h-full w-full items-center justify-center px-2 text-[10px] text-foreground/40">
-                      {t.title || "Sample"}
-                    </span>
-                  )}
+                  ) : null}
+                  <span
+                    className="flex h-full w-full items-center justify-center px-2 text-[10px] text-foreground/40"
+                    hidden={Boolean(src)}
+                  >
+                    {t.title || "Sample"}
+                  </span>
                 </button>
               </li>
             );
