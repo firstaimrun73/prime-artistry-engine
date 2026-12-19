@@ -538,14 +538,12 @@ export function AiStudioWorkspace({
           onChange={(v) => {
             setPrompt(v);
           }}
-          onSubmit={runGenerate}
-          generating={generating}
-          isGuest={isGuest}
-          accent={accent}
-          onUpload={requestUpload}
-          onMic={onMic}
-          voiceListening={voice.listening}
-          suggestions={isVideo ? VIDEO_SUGGESTIONS : IMAGE_SUGGESTIONS}
+          onSubmit={() => void runGenerate()}
+          busy={generating}
+          isVideo={isVideo}
+          listening={voice.listening}
+          onUploadClick={requestUpload}
+          onMicClick={onMic}
           onFocusChange={setPromptFocused}
         />
         <input ref={fileRef} type="file" accept={isVideo ? "image/*,video/*" : "image/*"} multiple={!isVideo} className="hidden" onChange={onFile} />
