@@ -208,59 +208,57 @@ export function AiStudioWorkspace({
   const requestUpload = () => fileRef.current?.click();
 
   const onFile = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const list = e.target.files;
-    e.target.value = "";
-    if (!list?.length) return;
+    const input = e.currentTarget;
+    const incoming = Array.from(input.files ?? []); // copy FIRST
+    input.value = ""; // then reset
+    if (incoming.length === 0) return;
 
-    const incoming = Array.from(list);
-    setRefs((prev) => {
-      let next = [...prev];
-      for (const file of incoming) {
-        const isImg = file.type.startsWith("image/");
-        const isVid = file.type.startsWith("video/");
-        if (isVideo) {
-          if (!isImg && !isVid) {
-            toast.error("Upload an image or a video for Video mode.", { id: T.upload });
-            continue;
-          }
-          if (file.size > 80 * 1024 * 1024) {
-            toast.error("File is too large (max 80 MB).", { id: T.upload });
-            continue;
-          }
-          next.forEach((r) => {
-            if (r.preview.startsWith("blob:")) {
-              try {
-                URL.revokeObjectURL(r.preview);
-                blobUrls.current.delete(r.preview);
-              } catch {
-                /* ignore */
-              }
-            }
-          });
-          const url = URL.createObjectURL(file);
-          blobUrls.current.add(url);
-          next = [{ id: uid(), preview: url, kind: isVid ? "video" : "image", file }];
-          break;
-        } else {
-          if (!isImg) {
-            toast.error("Image Studio accepts images only.", { id: T.upload });
-            continue;
-          }
-          if (file.size > 80 * 1024 * 1024) {
-            toast.error("File is too large (max 80 MB).", { id: T.upload });
-            continue;
-          }
-          if (next.length >= MAX_IMAGE_REFS) {
-            toast.error(`Up to ${MAX_IMAGE_REFS} reference images.`, { id: T.upload });
-            break;
-          }
-          const url = URL.createObjectURL(file);
-          blobUrls.current.add(url);
-          next.push({ id: uid(), preview: url, kind: "image", file });
-        }
+    const revoke = (u: string) => {
+      if (!u.startsWith("blob:")) return;
+      try {
+        URL.revokeObjectURL(u);
+        blobUrls.current.delete(u);
+      } catch {
+        /* ignore */
       }
-      return next;
-    });
+    };
+    const looksImage = (f: File) =>
+      f.type.startsWith("image/") || /\.(jpe?g|png|webp|gif|heic|heif|avif)$/i.test(f.name);
+    const looksVideo = (f: File) =>
+      f.type.startsWith("video/") || /\.(mp4|mov|m4v|webm)$/i.test(f.name);
+
+    let next = [...refs];
+    for (const file of incoming) {
+      const isImg = looksImage(file);
+      const isVid = !isImg && looksVideo(file);
+      if (file.size > 80 * 1024 * 1024) {
+        toast.error("File is too large (max 80 MB).", { id: T.upload });
+        continue;
+      }
+      if (isVideo) {
+        if (!isImg && !isVid) {
+          toast.error("Upload an image or a video for Video mode.", { id: T.upload });
+          continue;
+        }
+        next.forEach((r) => revoke(r.preview));
+        const url = URL.createObjectURL(file);
+        blobUrls.current.add(url);
+        next = [{ id: uid(), preview: url, kind: isVid ? "video" : "image", file }];
+        break;
+      }
+      if (!isImg) {
+        toast.error("Image Studio accepts images only.", { id: T.upload });
+        continue;
+      }
+      if (next.length >= MAX_IMAGE_REFS) {
+        toast.error(`Up to ${MAX_IMAGE_REFS} reference images.`, { id: T.upload });
+        break;
+      }
+      const url = URL.createObjectURL(file);
+      blobUrls.current.add(url);
+      next.push({ id: uid(), preview: url, kind: "image", file });
+    }
+    setRefs(next);
   };
 
   const updateAiMessage = (id: string, patch: Partial<StudioMessage>) =>
@@ -493,48 +491,35 @@ export function AiStudioWorkspace({
               <button
                 type="button"
                 onClick={clearInput}
-                className="rounded-full border border-white/20 bg-black/30 px-2.5 py-1 text-[11px] font-semibold text-white/80"
+                className="rounded-full px-2 py-0.5 text-[11px] font-medium text-[#FF6A1A]/80 hover:bg-[#FF6A1A]/15"
               >
                 Clear all
               </button>
             </div>
             <div className="flex gap-2 overflow-x-auto pb-0.5">
               {refs.map((r) => (
-                <div
-                  key={r.id}
-                  className="relative h-[72px] w-[72px] shrink-0 overflow-hidden rounded-xl border-2 border-white/25 bg-black/40 shadow-md"
-                >
+                <div key={r.id} className="relative shrink-0">
                   {r.kind === "video" ? (
-                    <video src={r.preview} className="h-full w-full object-cover" muted playsInline />
+                    <video src={r.preview} className="h-16 w-16 rounded-xl object-cover" muted playsInline />
                   ) : (
-                    <img src={r.preview} alt="Reference" className="h-full w-full object-cover" />
+                    <img src={r.preview} alt="" className="h-16 w-16 rounded-xl object-cover" />
                   )}
                   <button
                     type="button"
                     onClick={() => removeRef(r.id)}
-                    className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-black/80 text-xs font-bold text-white"
-                    aria-label="Remove reference"
+                    className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-black/70 text-[10px] text-white"
+                    aria-label="Remove"
                   >
                     ×
                   </button>
                 </div>
               ))}
-              {!isVideo && refs.length < MAX_IMAGE_REFS && (
-                <button
-                  type="button"
-                  onClick={requestUpload}
-                  className="flex h-[72px] w-[72px] shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl border-2 border-dashed border-[#FF6A1A]/50 text-[11px] font-semibold text-[#FF6A1A]"
-                >
-                  <span className="text-lg leading-none">+</span>
-                  Add
-                </button>
-              )}
             </div>
           </div>
         )}
 
         <PromptBar
-          textareaRef={textareaRef}
+          ref={textareaRef}
           value={prompt}
           onChange={(v) => {
             setPrompt(v);
