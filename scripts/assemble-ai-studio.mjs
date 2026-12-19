@@ -1,10 +1,36 @@
+/**
+ * Historically reassembled AiStudioWorkspace from gzipped parts.
+ * The source of truth is now the modular file + composer/PromptBar.tsx.
+ * Only rebuild from parts if the real workspace is missing or is a stub.
+ */
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { gunzipSync } from "node:zlib";
-import { spawnSync } from "node:child_process";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+const target = join(root, "src/components/studio/AiStudioWorkspace.tsx");
+
+function isRealWorkspace(src) {
+  return (
+    src.includes("composer/PromptBar") ||
+    (src.includes("PromptBar") && src.includes("ComposerControls")) ||
+    (src.length > 8000 && src.includes("export function AiStudioWorkspace"))
+  );
+}
+
+if (existsSync(target)) {
+  const cur = readFileSync(target, "utf8");
+  if (isRealWorkspace(cur)) {
+    console.log(
+      "assemble-ai-studio: keeping real AiStudioWorkspace.tsx (" +
+        cur.length +
+        " bytes) — not overwriting with parts",
+    );
+    process.exit(0);
+  }
+}
+
 const dir = join(root, "src/components/studio/_parts");
 const GOOD_COMMIT = "ccef73d36d2c4252a466790c084c94c20b5686c2";
 
@@ -45,11 +71,5 @@ try {
   buf = tryGunzip(good);
   console.log("Assembled from known-good commit", buf.length, "bytes");
 }
-
-writeFileSync(join(root, "src/components/studio/AiStudioWorkspace.tsx"), buf);
-
-const patch = join(root, "scripts/patch-prompt-bar.mjs");
-if (existsSync(patch)) {
-  const r = spawnSync(process.execPath, [patch], { stdio: "inherit" });
-  if (r.status !== 0) process.exit(r.status || 1);
-}
+writeFileSync(target, buf);
+console.log("Wrote stub recovery AiStudioWorkspace.tsx");
