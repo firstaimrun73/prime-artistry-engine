@@ -38,6 +38,7 @@ import {
   type ComposerSettings,
   type Intelligence,
 } from "./composer/studioOptions";
+import { getDiscoverImageSamples } from "@/lib/discover-r2-samples";
 
 const IMAGE_SUGGESTIONS = [
   "Make this cinematic with dramatic lighting",
@@ -65,15 +66,15 @@ type RefItem = {
 };
 const MAX_IMAGE_REFS = 6;
 
-/** Fallback Discover tiles when route does not pass items */
-const DEFAULT_DISCOVER: DiscoverItem[] = [
-  { id: "d1", title: "Cinematic", prompt: "Make this cinematic with dramatic lighting", imageUrl: "/demo/discover/1.jpg" },
-  { id: "d2", title: "Portrait", prompt: "Enhance portrait detail and skin tones", imageUrl: "/demo/discover/2.jpg" },
-  { id: "d3", title: "Product", prompt: "Convert to a clean product shot", imageUrl: "/demo/discover/3.jpg" },
-  { id: "d4", title: "BG remove", prompt: "Remove the background cleanly", imageUrl: "/demo/discover/4.jpg" },
-  { id: "d5", title: "Push-in", prompt: "Gentle camera push-in, natural motion", imageUrl: "/demo/discover/5.jpg" },
-  { id: "d6", title: "Slow pan", prompt: "Cinematic slow pan with soft light", imageUrl: "/demo/discover/6.jpg" },
-];
+/** Fallback Discover tiles from live R2 samples (local /demo/discover/* paths 404). */
+const DEFAULT_DISCOVER: DiscoverItem[] = getDiscoverImageSamples()
+  .slice(0, 12)
+  .map((s) => ({
+    id: s.id,
+    title: s.title,
+    prompt: s.prompt ?? s.title,
+    imageUrl: s.url,
+  }));
 
 // One toast id per kind → a repeated message replaces itself instead of stacking.
 const T = { validation: "studio-validation", upload: "studio-upload", voice: "studio-voice" } as const;
