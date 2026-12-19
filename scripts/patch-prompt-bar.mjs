@@ -124,7 +124,7 @@ t = t.replace(
 
 t = t.replace(
   `placeholder={isVideo ? "Describe your video…" : "Describe your image…"}`,
-  `placeholder={isVideo ? "Describe your video… (Enter = new line)" : "Describe your image… (Enter = new line)"}`,
+  `placeholder={isVideo ? "Describe your video… " : "Describe your image…"}`,
 );
 
 // --- 3) Stacked full-width + controls under text + script mode ---
@@ -166,7 +166,7 @@ if (t.includes('data-prompt-layout="stacked"')) {
             onChange={(e) => setPrompt(e.target.value.slice(0, 50000))}
             onFocus={() => setPromptFocused(true)}
             onBlur={() => setPromptFocused(false)}
-            placeholder={isVideo ? "Describe your video… (Enter = new line)" : "Describe your image… (Enter = new line)"}
+            placeholder={isVideo ? "Describe your video..." : "Describe your image… "}
             rows={1}
             maxLength={50000}
             className={cn(
