@@ -208,11 +208,10 @@ export function AiStudioWorkspace({
   const requestUpload = () => fileRef.current?.click();
 
   const onFile = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const list = e.target.files;
+    const incoming = Array.from(e.target.files ?? []);
     e.target.value = "";
-    if (!list?.length) return;
 
-    const incoming = Array.from(list);
+    if (!incoming.length) return;
     setRefs((prev) => {
       let next = [...prev];
       for (const file of incoming) {
@@ -493,56 +492,43 @@ export function AiStudioWorkspace({
               <button
                 type="button"
                 onClick={clearInput}
-                className="rounded-full border border-white/20 bg-black/30 px-2.5 py-1 text-[11px] font-semibold text-white/80"
+                className="rounded-lg px-2 py-1 text-[11px] font-medium text-[#FF6A1A]/80 hover:bg-[#FF6A1A]/15 hover:text-[#FF6A1A]"
               >
-                Clear all
+                Clear
               </button>
             </div>
-            <div className="flex gap-2 overflow-x-auto pb-0.5">
+            <div className="flex flex-wrap gap-2">
               {refs.map((r) => (
-                <div
-                  key={r.id}
-                  className="relative h-[72px] w-[72px] shrink-0 overflow-hidden rounded-xl border-2 border-white/25 bg-black/40 shadow-md"
-                >
+                <div key={r.id} className="relative h-16 w-16 overflow-hidden rounded-xl border border-[#FF6A1A]/25 bg-black/20">
                   {r.kind === "video" ? (
-                    <video src={r.preview} className="h-full w-full object-cover" muted playsInline />
+                    <video src={r.preview} className="h-full w-full object-cover" muted playsInline preload="metadata" />
                   ) : (
-                    <img src={r.preview} alt="Reference" className="h-full w-full object-cover" />
+                    <img src={r.preview} alt="" className="h-full w-full object-cover" />
                   )}
                   <button
                     type="button"
                     onClick={() => removeRef(r.id)}
-                    className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-black/80 text-xs font-bold text-white"
+                    className="absolute right-0.5 top-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-black/70 text-[10px] text-white hover:bg-black"
                     aria-label="Remove reference"
                   >
                     ×
                   </button>
                 </div>
               ))}
-              {!isVideo && refs.length < MAX_IMAGE_REFS && (
-                <button
-                  type="button"
-                  onClick={requestUpload}
-                  className="flex h-[72px] w-[72px] shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl border-2 border-dashed border-[#FF6A1A]/50 text-[11px] font-semibold text-[#FF6A1A]"
-                >
-                  <span className="text-lg leading-none">+</span>
-                  Add
-                </button>
-              )}
             </div>
           </div>
         )}
 
         <PromptBar
+          prompt={prompt}
+          onPromptChange={setPrompt}
+          suggestions={isVideo ? VIDEO_SUGGESTIONS : IMAGE_SUGGESTIONS}
+          accent={accent}
+          generating={generating}
+          isGuest={isGuest}
+          voiceListening={voice.listening}
           textareaRef={textareaRef}
-          value={prompt}
-          onChange={(v) => {
-            setPrompt(v);
-          }}
-          onSubmit={() => void runGenerate()}
-          busy={generating}
-          isVideo={isVideo}
-          listening={voice.listening}
+          onGenerate={runGenerate}
           onUploadClick={requestUpload}
           onMicClick={onMic}
           onFocusChange={setPromptFocused}
@@ -585,13 +571,6 @@ export function AiStudioWorkspace({
           </p>
         )}
 
-        <nav className="flex flex-wrap items-center justify-center gap-3 text-xs text-foreground/40" aria-label="Studio links">
-          <Link to="/pricing" className="hover:text-foreground/70">Pricing</Link>
-          <span aria-hidden>·</span>
-          <Link to={user ? "/dashboard" : "/auth"} className="hover:text-foreground/70">Profile</Link>
-          <span aria-hidden>·</span>
-          <Link to="/support" className="hover:text-foreground/70">Support</Link>
-        </nav>
       </main>
     </div>
   );
