@@ -67,12 +67,12 @@ const MAX_IMAGE_REFS = 6;
 
 /** Fallback Discover tiles when route does not pass items */
 const DEFAULT_DISCOVER: DiscoverItem[] = [
-  { id: "d1", title: "Cinematic", prompt: "Make this cinematic with dramatic lighting", imageUrl: "/demo/discover/1.jpg" },
-  { id: "d2", title: "Portrait", prompt: "Enhance portrait detail and skin tones", imageUrl: "/demo/discover/2.jpg" },
-  { id: "d3", title: "Product", prompt: "Convert to a clean product shot", imageUrl: "/demo/discover/3.jpg" },
-  { id: "d4", title: "BG remove", prompt: "Remove the background cleanly", imageUrl: "/demo/discover/4.jpg" },
-  { id: "d5", title: "Push-in", prompt: "Gentle camera push-in, natural motion", imageUrl: "/demo/discover/5.jpg" },
-  { id: "d6", title: "Slow pan", prompt: "Cinematic slow pan with soft light", imageUrl: "/demo/discover/6.jpg" },
+  { id: "d1", title: "Cinematic", prompt: "Make this cinematic with dramatic lighting", imageUrl: "https://images.unsplash.com/photo-1515694346937-94d85e41e6f0?auto=format&fit=crop&w=400&q=80" },
+  { id: "d2", title: "Portrait", prompt: "Enhance portrait detail and skin tones", imageUrl: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80" },
+  { id: "d3", title: "Product", prompt: "Convert to a clean product shot", imageUrl: "https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=400&q=80" },
+  { id: "d4", title: "BG remove", prompt: "Remove the background cleanly", imageUrl: "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?auto=format&fit=crop&w=400&q=80" },
+  { id: "d5", title: "Push-in", prompt: "Gentle camera push-in, natural motion", imageUrl: "https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?auto=format&fit=crop&w=400&q=80" },
+  { id: "d6", title: "Slow pan", prompt: "Cinematic slow pan with soft light", imageUrl: "https://images.unsplash.com/photo-1469474968028-56623f02e42e?auto=format&fit=crop&w=400&q=80" },
 ];
 
 // One toast id per kind → a repeated message replaces itself instead of stacking.
@@ -208,59 +208,57 @@ export function AiStudioWorkspace({
   const requestUpload = () => fileRef.current?.click();
 
   const onFile = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const list = e.target.files;
-    e.target.value = "";
-    if (!list?.length) return;
+    const input = e.currentTarget;
+    const incoming = Array.from(input.files ?? []); // copy FIRST
+    input.value = ""; // then reset
+    if (incoming.length === 0) return;
 
-    const incoming = Array.from(list);
-    setRefs((prev) => {
-      let next = [...prev];
-      for (const file of incoming) {
-        const isImg = file.type.startsWith("image/");
-        const isVid = file.type.startsWith("video/");
-        if (isVideo) {
-          if (!isImg && !isVid) {
-            toast.error("Upload an image or a video for Video mode.", { id: T.upload });
-            continue;
-          }
-          if (file.size > 80 * 1024 * 1024) {
-            toast.error("File is too large (max 80 MB).", { id: T.upload });
-            continue;
-          }
-          next.forEach((r) => {
-            if (r.preview.startsWith("blob:")) {
-              try {
-                URL.revokeObjectURL(r.preview);
-                blobUrls.current.delete(r.preview);
-              } catch {
-                /* ignore */
-              }
-            }
-          });
-          const url = URL.createObjectURL(file);
-          blobUrls.current.add(url);
-          next = [{ id: uid(), preview: url, kind: isVid ? "video" : "image", file }];
-          break;
-        } else {
-          if (!isImg) {
-            toast.error("Image Studio accepts images only.", { id: T.upload });
-            continue;
-          }
-          if (file.size > 80 * 1024 * 1024) {
-            toast.error("File is too large (max 80 MB).", { id: T.upload });
-            continue;
-          }
-          if (next.length >= MAX_IMAGE_REFS) {
-            toast.error(`Up to ${MAX_IMAGE_REFS} reference images.`, { id: T.upload });
-            break;
-          }
-          const url = URL.createObjectURL(file);
-          blobUrls.current.add(url);
-          next.push({ id: uid(), preview: url, kind: "image", file });
-        }
+    const revoke = (u: string) => {
+      if (!u.startsWith("blob:")) return;
+      try {
+        URL.revokeObjectURL(u);
+        blobUrls.current.delete(u);
+      } catch {
+        /* ignore */
       }
-      return next;
-    });
+    };
+    const looksImage = (f: File) =>
+      f.type.startsWith("image/") || /\.(jpe?g|png|webp|gif|heic|heif|avif)$/i.test(f.name);
+    const looksVideo = (f: File) =>
+      f.type.startsWith("video/") || /\.(mp4|mov|m4v|webm)$/i.test(f.name);
+
+    let next = [...refs];
+    for (const file of incoming) {
+      const isImg = looksImage(file);
+      const isVid = !isImg && looksVideo(file);
+      if (file.size > 80 * 1024 * 1024) {
+        toast.error("File is too large (max 80 MB).", { id: T.upload });
+        continue;
+      }
+      if (isVideo) {
+        if (!isImg && !isVid) {
+          toast.error("Upload an image or a video for Video mode.", { id: T.upload });
+          continue;
+        }
+        next.forEach((r) => revoke(r.preview));
+        const url = URL.createObjectURL(file);
+        blobUrls.current.add(url);
+        next = [{ id: uid(), preview: url, kind: isVid ? "video" : "image", file }];
+        break;
+      }
+      if (!isImg) {
+        toast.error("Image Studio accepts images only.", { id: T.upload });
+        continue;
+      }
+      if (next.length >= MAX_IMAGE_REFS) {
+        toast.error(`Up to ${MAX_IMAGE_REFS} reference images.`, { id: T.upload });
+        break;
+      }
+      const url = URL.createObjectURL(file);
+      blobUrls.current.add(url);
+      next.push({ id: uid(), preview: url, kind: "image", file });
+    }
+    setRefs(next);
   };
 
   const updateAiMessage = (id: string, patch: Partial<StudioMessage>) =>
@@ -565,16 +563,16 @@ export function AiStudioWorkspace({
           </button>
         )}
 
-        <p className="text-center text-[11px] leading-snug text-foreground/40">
-          Motion2Ai can do mistakes. Please double-check responses.
-        </p>
-
         {showAds && (
-          <div>
+          <div className="min-h-[70px] md:min-h-[110px]" data-ad-slot="studio-bottom">
             <div className="mb-1 text-[10px] font-medium uppercase tracking-wider text-foreground/30">Ads</div>
             <AdsterraResponsiveBanner placement="studio-guest-bottom" />
           </div>
         )}
+
+        <p className="text-center text-[11px] leading-snug text-foreground/40">
+          Motion2Ai can do mistakes. Please double-check responses.
+        </p>
 
         {isGuest && (
           <p className="text-center text-xs text-foreground/40">
