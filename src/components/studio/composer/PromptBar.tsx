@@ -1,4 +1,3 @@
- 
 import {
   useCallback,
   useEffect,
@@ -25,7 +24,7 @@ type PromptBarProps = {
 const LINE_HEIGHT = 22;
 const PAD_TOP = 16;
 const PAD_BOTTOM = 64;
-const MAX_LINES = 3;
+const MAX_LINES = 5;
 
 const MIN_H = LINE_HEIGHT + PAD_TOP + PAD_BOTTOM;
 const MAX_H = LINE_HEIGHT * MAX_LINES + PAD_TOP + PAD_BOTTOM;
@@ -95,7 +94,7 @@ const Spinner = () => (
   />
 );
 
-export default function PromptBar({
+function PromptBar({
   value,
   onChange,
   onSubmit,
@@ -141,7 +140,6 @@ export default function PromptBar({
     setThumb({ show: true, top, height: h });
   }, [ref]);
 
-  // Grow the text area while keeping the button area reserved.
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
@@ -160,7 +158,6 @@ export default function PromptBar({
     updateThumb();
   }, [value, ref, updateThumb]);
 
-  // Enter always inserts a new line. It never generates.
   const handleKeyDown = useCallback(
     (e: KeyboardEvent<HTMLTextAreaElement>) => {
       if (e.key === "Enter") {
@@ -241,7 +238,6 @@ export default function PromptBar({
         className="relative w-full overflow-hidden rounded-[28px] border border-white/10"
         style={{ background: BAR_BG }}
       >
-        {/* Full-width text area with invisible reserved button space */}
         <textarea
           ref={ref}
           value={value}
@@ -260,14 +256,13 @@ export default function PromptBar({
             paddingTop: PAD_TOP,
             paddingBottom: PAD_BOTTOM,
             paddingLeft: 64,
-            paddingRight: 12,
+            paddingRight: 168,
             minHeight: MIN_H,
             maxHeight: MAX_H,
             boxSizing: "border-box",
           }}
         />
 
-        {/* Scroll indicator */}
         {thumb.show && (
           <div
             aria-hidden="true"
@@ -281,7 +276,6 @@ export default function PromptBar({
           />
         )}
 
-        {/* Invisible fade behind bottom buttons */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute bottom-0 right-0 transition-opacity duration-300"
@@ -304,7 +298,6 @@ export default function PromptBar({
           }}
         />
 
-        {/* Upload button */}
         <button
           type="button"
           onClick={onUploadClick}
@@ -314,7 +307,6 @@ export default function PromptBar({
           <UploadIcon />
         </button>
 
-        {/* Microphone and Generate buttons */}
         <div className="absolute bottom-[7px] right-2 flex items-center gap-2">
           {hasText && (
             <button
@@ -366,7 +358,6 @@ export default function PromptBar({
         </div>
       </div>
 
-      {/* Script mode */}
       {scriptOpen &&
         typeof document !== "undefined" &&
         createPortal(
@@ -435,3 +426,6 @@ export default function PromptBar({
     </>
   );
 }
+
+export default PromptBar;
+export { PromptBar };
