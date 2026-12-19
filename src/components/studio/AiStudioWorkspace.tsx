@@ -54,6 +54,17 @@ const VIDEO_SUGGESTIONS = [
 
 const uid = () => `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
 
+/** Local reference media (image edit / i2v / v2v). Max 6 images; video mode uses 1 media. */
+type RefItem = {
+  id: string;
+  preview: string;
+  kind: "image" | "video";
+  file?: File;
+  /** Already-hosted https URL (e.g. continue-from-result) */
+  remoteUrl?: string;
+};
+const MAX_IMAGE_REFS = 6;
+
 // One toast id per kind → a repeated message replaces itself instead of stacking.
 const T = { validation: "studio-validation", upload: "studio-upload", voice: "studio-voice" } as const;
 
@@ -81,9 +92,7 @@ export function AiStudioWorkspace({
   const [settings, setSettings] = useState<ComposerSettings>(DEFAULT_SETTINGS);
   const [prompt, setPrompt] = useState("");
   const [messages, setMessages] = useState<StudioMessage[]>([]);
-  const [inputPreview, setInputPreview] = useState<string | null>(null);
-  const [inputFile, setInputFile] = useState<File | null>(null);
-  const [inputKind, setInputKind] = useState<"image" | "video" | null>(null);
+  const [refs, setRefs] = useState<RefItem[]>([]);
   const [generating, setGenerating] = useState(false);
 
   const accent = studioAccent(mode);
@@ -102,12 +111,12 @@ export function AiStudioWorkspace({
   }, []);
 
   const imageCost = useMemo(() => {
-    const hasImage = !!inputPreview || !!inputFile;
+    const hasImage = refs.some((r) => r.kind === "image");
     return quoteStandardCredits({
       mode: hasImage ? "image_to_image" : "text_to_image",
       imageQuality: settings.imageQuality,
     }).credits;
-  }, [inputPreview, inputFile, settings.imageQuality]);
+  }, [refs, settings.imageQuality]);
 
   const msgCount = messages.length;
   useEffect(() => {
@@ -152,33 +161,94 @@ export function AiStudioWorkspace({
   const onMic = () => (isGuest ? goAuth() : voice.toggle());
 
   const clearInput = () => {
-    setInputPreview(null);
-    setInputFile(null);
-    setInputKind(null);
+    setRefs((prev) => {
+      prev.forEach((r) => {
+        if (r.preview.startsWith("blob:")) {
+          try {
+            URL.revokeObjectURL(r.preview);
+            blobUrls.current.delete(r.preview);
+          } catch {
+            /* ignore */
+          }
+        }
+      });
+      return [];
+    });
     if (fileRef.current) fileRef.current.value = "";
   };
+
+  const removeRef = (id: string) => {
+    setRefs((prev) => {
+      const hit = prev.find((r) => r.id === id);
+      if (hit?.preview.startsWith("blob:")) {
+        try {
+          URL.revokeObjectURL(hit.preview);
+          blobUrls.current.delete(hit.preview);
+        } catch {
+          /* ignore */
+        }
+      }
+      return prev.filter((r) => r.id !== id);
+    });
+  };
+
   const requestUpload = () => (isGuest ? goAuth() : fileRef.current?.click());
 
   const onFile = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
+    const list = e.target.files;
     e.target.value = "";
-    if (!file) return;
+    if (!list?.length) return;
     if (isGuest) return goAuth();
-    const isImg = file.type.startsWith("image/");
-    const isVid = file.type.startsWith("video/");
-    if (isVideo ? !isImg && !isVid : !isImg) {
-      toast.error(isVideo ? "Upload an image or a video for Video mode." : "Image Studio accepts images only.", { id: T.upload });
-      return;
-    }
-    if (file.size > 80 * 1024 * 1024) {
-      toast.error("File is too large (max 80 MB).", { id: T.upload });
-      return;
-    }
-    const url = URL.createObjectURL(file);
-    blobUrls.current.add(url);
-    setInputPreview(url);
-    setInputFile(file);
-    setInputKind(isVid ? "video" : "image");
+
+    const incoming = Array.from(list);
+    setRefs((prev) => {
+      let next = [...prev];
+      for (const file of incoming) {
+        const isImg = file.type.startsWith("image/");
+        const isVid = file.type.startsWith("video/");
+        if (isVideo) {
+          if (!isImg && !isVid) {
+            toast.error("Upload an image or a video for Video mode.", { id: T.upload });
+            continue;
+          }
+          if (file.size > 80 * 1024 * 1024) {
+            toast.error("File is too large (max 80 MB).", { id: T.upload });
+            continue;
+          }
+          next.forEach((r) => {
+            if (r.preview.startsWith("blob:")) {
+              try {
+                URL.revokeObjectURL(r.preview);
+                blobUrls.current.delete(r.preview);
+              } catch {
+                /* ignore */
+              }
+            }
+          });
+          const url = URL.createObjectURL(file);
+          blobUrls.current.add(url);
+          next = [{ id: uid(), preview: url, kind: isVid ? "video" : "image", file }];
+          break;
+        } else {
+          if (!isImg) {
+            toast.error("Image Studio accepts images only.", { id: T.upload });
+            continue;
+          }
+          if (file.size > 80 * 1024 * 1024) {
+            toast.error("File is too large (max 80 MB).", { id: T.upload });
+            continue;
+          }
+          if (next.length >= MAX_IMAGE_REFS) {
+            toast.error(`Up to ${MAX_IMAGE_REFS} reference images.`, { id: T.upload });
+            break;
+          }
+          const url = URL.createObjectURL(file);
+          blobUrls.current.add(url);
+          next.push({ id: uid(), preview: url, kind: "image", file });
+        }
+      }
+      return next;
+    });
   };
 
   const updateAiMessage = (id: string, patch: Partial<StudioMessage>) =>
@@ -188,7 +258,7 @@ export function AiStudioWorkspace({
     const text = prompt.trim();
     if (isGuest) return goAuth({ prompt: text });
     const warn = (m: string) => toast.error(m, { id: T.validation });
-    if (!text && !inputFile && !inputPreview) return warn("Add a prompt or upload media first.");
+    if (!text && refs.length === 0) return warn("Add a prompt or upload media first.");
     if (!text) return warn("Enter a short prompt describing what you want.");
     if (!profile) return warn("Still loading your account… try again in a moment.");
     if (isVideo && !videoOk && !isAdmin) return warn("Video generation requires a paid plan.");
@@ -209,7 +279,13 @@ export function AiStudioWorkspace({
     const aiId = uid();
     setMessages((prev) => [
       ...prev,
-      { id: uid(), role: "user", prompt: text, mediaPreview: inputPreview, mediaKind: inputKind },
+      {
+        id: uid(),
+        role: "user",
+        prompt: text,
+        mediaPreview: refs[0]?.preview ?? null,
+        mediaKind: refs[0]?.kind ?? null,
+      },
       {
         id: aiId,
         role: "ai",
@@ -223,12 +299,19 @@ export function AiStudioWorkspace({
 
     try {
       updateAiMessage(aiId, { status: "submitting", statusText: "Preparing your creative edit…" });
-      let mediaUrl: string | undefined;
-      if (inputFile) {
-        mediaUrl = await uploadToStorageUtil(inputFile, profile.id);
-        if (!mediaUrl?.startsWith("https://")) throw new Error("Upload failed. Please re-upload and try again.");
-      } else if (inputPreview?.startsWith("https://")) {
-        mediaUrl = inputPreview;
+      const uploaded: { url: string; kind: "image" | "video" }[] = [];
+      for (const r of refs) {
+        if (r.remoteUrl?.startsWith("https://")) {
+          uploaded.push({ url: r.remoteUrl, kind: r.kind });
+          continue;
+        }
+        if (r.file) {
+          const u = await uploadToStorageUtil(r.file, profile.id);
+          if (!u?.startsWith("https://")) throw new Error("Upload failed. Please re-upload and try again.");
+          uploaded.push({ url: u, kind: r.kind });
+        } else if (r.preview.startsWith("https://")) {
+          uploaded.push({ url: r.preview, kind: r.kind });
+        }
       }
       if (runId !== runIdRef.current) return;
 
@@ -240,18 +323,22 @@ export function AiStudioWorkspace({
       const studioTier = intelligence === "premium" ? ("pro" as const) : ("standard" as const);
       const workspaceMode = customized ? ("composer" as const) : ("auto" as const);
 
+      const primary = uploaded[0];
       let videoMode: "text" | "image" | "video" = "text";
       if (isVideo) {
-        if (inputKind === "video") videoMode = "video";
-        else if (inputKind === "image" || mediaUrl) videoMode = "image";
+        if (primary?.kind === "video") videoMode = "video";
+        else if (primary?.kind === "image") videoMode = "image";
       }
+
+      const imageUrls = uploaded.filter((u) => u.kind === "image").map((u) => u.url);
+      const primaryUrl = primary?.url ?? null;
 
       const res = await generate({
         data: isVideo
           ? {
               type: "video" as const,
               prompt: text,
-              imageUrl: mediaUrl ?? null,
+              imageUrl: primaryUrl,
               videoMode,
               videoProductMode: intelligence,
               videoDuration: settings.videoDuration,
@@ -263,7 +350,9 @@ export function AiStudioWorkspace({
           : {
               type: "image" as const,
               prompt: text,
-              imageUrl: mediaUrl ?? null,
+              imageUrl: imageUrls[0] ?? null,
+              referenceImageUrls: imageUrls.length > 1 ? imageUrls.slice(1) : null,
+              imageUrls: imageUrls.length ? imageUrls : null,
               aspectRatio: imageAspectRatio,
               imageQuality: settings.imageQuality,
               studioTier,
@@ -364,30 +453,61 @@ export function AiStudioWorkspace({
           isGuest={isGuest}
           endRef={chatEndRef}
           onContinue={(m) => {
-            setInputPreview(m.resultUrl!);
-            setInputFile(null);
-            setInputKind(m.resultKind === "video" ? "video" : "image");
+            if (!m.resultUrl) return;
+            const kind = m.resultKind === "video" ? "video" : "image";
+            setRefs([{ id: uid(), preview: m.resultUrl, kind, remoteUrl: m.resultUrl }]);
           }}
           onReusePrompt={focusPrompt}
         />
 
-        {inputPreview && inputKind && (
-          <div className="flex items-center gap-2 rounded-2xl border border-white/10 bg-white/[0.03] p-2">
-            <div className="h-14 w-14 shrink-0 overflow-hidden rounded-xl border border-white/10">
-              {inputKind === "video" ? (
-                <video src={inputPreview} className="h-full w-full object-cover" muted playsInline />
-              ) : (
-                <img src={inputPreview} alt="" className="h-full w-full object-cover" />
+        {refs.length > 0 && (
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-[11px] font-medium uppercase tracking-wide text-foreground/45">
+                {isVideo
+                  ? refs[0]?.kind === "video"
+                    ? "Video → video"
+                    : "Image → video"
+                  : refs.length > 1
+                    ? `References (${refs.length})`
+                    : "Image edit"}
+              </p>
+              <button
+                type="button"
+                onClick={clearInput}
+                className="text-[11px] font-semibold text-foreground/50 hover:text-foreground"
+              >
+                Clear
+              </button>
+            </div>
+            <div className="flex gap-2 overflow-x-auto pb-1">
+              {refs.map((r) => (
+                <div key={r.id} className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl border border-white/15">
+                  {r.kind === "video" ? (
+                    <video src={r.preview} className="h-full w-full object-cover" muted playsInline />
+                  ) : (
+                    <img src={r.preview} alt="" className="h-full w-full object-cover" />
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => removeRef(r.id)}
+                    className="absolute right-0.5 top-0.5 rounded-full bg-black/70 px-1.5 text-[10px] font-bold text-white"
+                    aria-label="Remove reference"
+                  >
+                    ×
+                  </button>
+                </div>
+              ))}
+              {!isVideo && refs.length < MAX_IMAGE_REFS && (
+                <button
+                  type="button"
+                  onClick={requestUpload}
+                  className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl border border-dashed border-white/20 text-xs text-foreground/50"
+                >
+                  + Add
+                </button>
               )}
             </div>
-            <div className="min-w-0 flex-1 text-xs text-foreground/60">Reference ready</div>
-            <button
-              type="button"
-              onClick={clearInput}
-              className="rounded-full border border-white/15 px-3 py-1.5 text-xs font-semibold text-foreground/80"
-            >
-              Remove
-            </button>
           </div>
         )}
 
@@ -402,7 +522,7 @@ export function AiStudioWorkspace({
           onUploadClick={requestUpload}
           onMicClick={onMic}
         />
-        <input ref={fileRef} type="file" accept={isVideo ? "image/*,video/*" : "image/*"} className="hidden" onChange={onFile} />
+        <input ref={fileRef} type="file" accept={isVideo ? "image/*,video/*" : "image/*"} multiple={!isVideo} className="hidden" onChange={onFile} />
 
         {isVideo && !videoOk && signedIn && !isAdmin && (
           <p className="text-center text-xs">
