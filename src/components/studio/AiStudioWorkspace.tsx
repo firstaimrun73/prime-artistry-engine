@@ -1,4 +1,4 @@
- /**
+/**
  * Motio2edit AI Studio — one workspace for guests and signed-in users.
  * Backend (generateMedia, credits, plans, auth) is untouched; this file only
  * changes the prompt/composer UX and the request fields it sends.
@@ -26,7 +26,7 @@ import { uploadToStorage as uploadToStorageUtil } from "@/lib/editor/editor.util
 import { startGeneration, endGeneration } from "@/lib/generation-status";
 import { ComposerControls } from "./composer/ComposerControls";
 import { DiscoverGrid, type DiscoverItem } from "./composer/DiscoverGrid";
-import { PromptBar } from "./composer/PromptBar";
+import PromptBar from "./composer/PromptBar";
 import { StudioChat, type StudioMessage } from "./composer/StudioChat";
 import { useVoiceInput } from "./composer/useVoiceInput";
 import {
@@ -109,14 +109,11 @@ export function AiStudioWorkspace({
     }).credits;
   }, [inputPreview, inputFile, settings.imageQuality]);
 
-  // Scroll the chat only when a message is appended — never on keystrokes,
-  // never while the user is just browsing Discover.
   const msgCount = messages.length;
   useEffect(() => {
     if (msgCount > 0) chatEndRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }, [msgCount]);
 
-  // cancel in-flight run + free blob URLs on unmount
   useEffect(() => {
     const urls = blobUrls.current;
     return () => {
@@ -148,14 +145,12 @@ export function AiStudioWorkspace({
 
   const goPricing = useCallback(() => void navigate({ to: "/pricing" }), [navigate]);
 
-  // ---- voice -------------------------------------------------------------
   const voice = useVoiceInput({
     onTranscript: (text) => setPrompt((p) => (p.trim() ? `${p.trimEnd()} ${text}` : text)),
     onError: (m) => toast.error(m, { id: T.voice }),
   });
   const onMic = () => (isGuest ? goAuth() : voice.toggle());
 
-  // ---- upload ------------------------------------------------------------
   const clearInput = () => {
     setInputPreview(null);
     setInputFile(null);
@@ -186,7 +181,6 @@ export function AiStudioWorkspace({
     setInputKind(isVid ? "video" : "image");
   };
 
-  // ---- generate (ONLY called from the Generate button) -------------------
   const updateAiMessage = (id: string, patch: Partial<StudioMessage>) =>
     setMessages((prev) => prev.map((m) => (m.id === id ? { ...m, ...patch } : m)));
 
@@ -199,7 +193,6 @@ export function AiStudioWorkspace({
     if (!profile) return warn("Still loading your account… try again in a moment.");
     if (isVideo && !videoOk && !isAdmin) return warn("Video generation requires a paid plan.");
 
-    // resolve the aspect ratio that will be sent
     let imageAspectRatio = settings.imageAspect;
     if (!isVideo && settings.imageAspect === CUSTOM_ASPECT) {
       if (!premiumOk) return warn("Custom aspect ratio is a Premium feature.");
@@ -263,7 +256,7 @@ export function AiStudioWorkspace({
               videoProductMode: intelligence,
               videoDuration: settings.videoDuration,
               videoResolution: intelligence === "premium" ? "720p" : "480p",
-              videoAspect: settings.videoAspect, // 16:9 | 9:16 | 1:1
+              videoAspect: settings.videoAspect,
               videoGenerateAudio: false,
               workspaceMode,
             }
@@ -272,7 +265,7 @@ export function AiStudioWorkspace({
               prompt: text,
               imageUrl: mediaUrl ?? null,
               aspectRatio: imageAspectRatio,
-              imageQuality: settings.imageQuality, // "sd" | "hd"
+              imageQuality: settings.imageQuality,
               studioTier,
               workspaceMode,
               keepWatermark: (profile.plan === "free" || !profile.plan) && !isAdmin ? true : false,
@@ -289,11 +282,9 @@ export function AiStudioWorkspace({
         resultKind: isVideo ? "video" : "image",
       });
       await refreshProfile?.();
-      // the result itself is the confirmation — no success toast
     } catch (err) {
       if (runId !== runIdRef.current) return;
       const msg = err instanceof Error ? err.message : "Generation failed. Credits were not charged.";
-      // error is shown inline in the chat — no duplicate toast
       updateAiMessage(aiId, { status: "error", statusText: "Something went wrong", error: msg });
     } finally {
       if (runId === runIdRef.current) {
@@ -320,7 +311,6 @@ export function AiStudioWorkspace({
 
   const onIntelligence = (t: Intelligence) => {
     setIntelligence(t);
-    // custom aspect rides on the Premium route only
     if (t === "standard" && settings.imageAspect === CUSTOM_ASPECT) patchSettings({ imageAspect: DEFAULT_SETTINGS.imageAspect });
   };
 
@@ -381,20 +371,36 @@ export function AiStudioWorkspace({
           onReusePrompt={focusPrompt}
         />
 
+        {inputPreview && inputKind && (
+          <div className="flex items-center gap-2 rounded-2xl border border-white/10 bg-white/[0.03] p-2">
+            <div className="h-14 w-14 shrink-0 overflow-hidden rounded-xl border border-white/10">
+              {inputKind === "video" ? (
+                <video src={inputPreview} className="h-full w-full object-cover" muted playsInline />
+              ) : (
+                <img src={inputPreview} alt="" className="h-full w-full object-cover" />
+              )}
+            </div>
+            <div className="min-w-0 flex-1 text-xs text-foreground/60">Reference ready</div>
+            <button
+              type="button"
+              onClick={clearInput}
+              className="rounded-full border border-white/15 px-3 py-1.5 text-xs font-semibold text-foreground/80"
+            >
+              Remove
+            </button>
+          </div>
+        )}
+
         <PromptBar
           textareaRef={textareaRef}
           value={prompt}
           onChange={setPrompt}
-          onGenerate={() => void runGenerate()}
-          generating={generating}
-          accent={accent}
-          placeholder={isVideo ? "Describe the video you want…" : "Describe your image…"}
-          suggestions={isVideo ? VIDEO_SUGGESTIONS : IMAGE_SUGGESTIONS}
-          preview={inputPreview && inputKind ? { url: inputPreview, kind: inputKind } : null}
-          onUpload={requestUpload}
-          onClearPreview={clearInput}
+          onSubmit={() => void runGenerate()}
+          busy={generating}
+          isVideo={isVideo}
           listening={voice.listening}
-          onMic={onMic}
+          onUploadClick={requestUpload}
+          onMicClick={onMic}
         />
         <input ref={fileRef} type="file" accept={isVideo ? "image/*,video/*" : "image/*"} className="hidden" onChange={onFile} />
 
