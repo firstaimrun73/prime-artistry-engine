@@ -19,6 +19,7 @@ type PromptBarProps = {
   onUploadClick?: () => void;
   onMicClick?: () => void;
   textareaRef?: RefObject<HTMLTextAreaElement | null>;
+  onFocusChange?: (focused: boolean) => void;
 };
 
 const LINE_HEIGHT = 22;
@@ -104,6 +105,7 @@ function PromptBar({
   onUploadClick,
   onMicClick,
   textareaRef,
+  onFocusChange,
 }: PromptBarProps) {
   const innerRef = useRef<HTMLTextAreaElement | null>(null);
   const ref = (textareaRef ?? innerRef) as RefObject<HTMLTextAreaElement | null>;
@@ -246,6 +248,8 @@ function PromptBar({
           onKeyPress={stopEnter}
           onKeyUp={stopEnter}
           onScroll={updateThumb}
+          onFocus={() => onFocusChange?.(true)}
+          onBlur={() => onFocusChange?.(false)}
           rows={1}
           enterKeyHint="enter"
           placeholder={placeholder}
