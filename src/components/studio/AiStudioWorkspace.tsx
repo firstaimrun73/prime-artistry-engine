@@ -65,6 +65,16 @@ type RefItem = {
 };
 const MAX_IMAGE_REFS = 6;
 
+/** Fallback Discover tiles when route does not pass items */
+const DEFAULT_DISCOVER: DiscoverItem[] = [
+  { id: "d1", title: "Cinematic", prompt: "Make this cinematic with dramatic lighting", imageUrl: "/demo/discover/1.jpg" },
+  { id: "d2", title: "Portrait", prompt: "Enhance portrait detail and skin tones", imageUrl: "/demo/discover/2.jpg" },
+  { id: "d3", title: "Product", prompt: "Convert to a clean product shot", imageUrl: "/demo/discover/3.jpg" },
+  { id: "d4", title: "BG remove", prompt: "Remove the background cleanly", imageUrl: "/demo/discover/4.jpg" },
+  { id: "d5", title: "Push-in", prompt: "Gentle camera push-in, natural motion", imageUrl: "/demo/discover/5.jpg" },
+  { id: "d6", title: "Slow pan", prompt: "Cinematic slow pan with soft light", imageUrl: "/demo/discover/6.jpg" },
+];
+
 // One toast id per kind → a repeated message replaces itself instead of stacking.
 const T = { validation: "studio-validation", upload: "studio-upload", voice: "studio-voice" } as const;
 
@@ -91,6 +101,7 @@ export function AiStudioWorkspace({
   const [intelligence, setIntelligence] = useState<Intelligence>("standard");
   const [settings, setSettings] = useState<ComposerSettings>(DEFAULT_SETTINGS);
   const [prompt, setPrompt] = useState("");
+  const [promptFocused, setPromptFocused] = useState(false);
   const [messages, setMessages] = useState<StudioMessage[]>([]);
   const [refs, setRefs] = useState<RefItem[]>([]);
   const [generating, setGenerating] = useState(false);
@@ -105,6 +116,8 @@ export function AiStudioWorkspace({
   const showAds =
     !loading && shouldShowAds({ plan: profile?.plan, email: profile?.email, isAdmin, isGuest: !user });
   const customized = isCustomized(settings, isVideo);
+  // Hide Discover carousel while user is editing the prompt or has refs
+  const hideDiscover = promptFocused || prompt.trim().length > 0 || refs.length > 0 || messages.length > 0;
 
   const patchSettings = useCallback((patch: Partial<ComposerSettings>) => {
     setSettings((s) => ({ ...s, ...patch }));
@@ -192,13 +205,12 @@ export function AiStudioWorkspace({
     });
   };
 
-  const requestUpload = () => (isGuest ? goAuth() : fileRef.current?.click());
+  const requestUpload = () => fileRef.current?.click();
 
   const onFile = (e: React.ChangeEvent<HTMLInputElement>) => {
     const list = e.target.files;
     e.target.value = "";
     if (!list?.length) return;
-    if (isGuest) return goAuth();
 
     const incoming = Array.from(list);
     setRefs((prev) => {
@@ -417,6 +429,8 @@ export function AiStudioWorkspace({
     }
   };
 
+  const discoverList = discoverItems.length > 0 ? discoverItems : DEFAULT_DISCOVER;
+
   if (loading && forceAuthShell) {
     return (
       <div className="flex min-h-[100dvh] flex-col items-center justify-center gap-3 bg-background">
@@ -460,38 +474,45 @@ export function AiStudioWorkspace({
           onReusePrompt={focusPrompt}
         />
 
+        {/* Reference strip — always visible when files are selected */}
         {refs.length > 0 && (
-          <div className="space-y-1.5">
-            <div className="flex items-center justify-between gap-2">
-              <p className="text-[11px] font-medium uppercase tracking-wide text-foreground/45">
+          <div
+            className="rounded-2xl border border-[#FF6A1A]/35 bg-[#FF6A1A]/10 p-2.5"
+            data-refs-strip="1"
+          >
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <p className="text-xs font-semibold text-[#FF6A1A]">
                 {isVideo
                   ? refs[0]?.kind === "video"
                     ? "Video → video"
                     : "Image → video"
                   : refs.length > 1
-                    ? `References (${refs.length})`
-                    : "Image edit"}
+                    ? `References · ${refs.length}/${MAX_IMAGE_REFS}`
+                    : "Image edit · 1 reference"}
               </p>
               <button
                 type="button"
                 onClick={clearInput}
-                className="text-[11px] font-semibold text-foreground/50 hover:text-foreground"
+                className="rounded-full border border-white/20 bg-black/30 px-2.5 py-1 text-[11px] font-semibold text-white/80"
               >
-                Clear
+                Clear all
               </button>
             </div>
-            <div className="flex gap-2 overflow-x-auto pb-1">
+            <div className="flex gap-2 overflow-x-auto pb-0.5">
               {refs.map((r) => (
-                <div key={r.id} className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl border border-white/15">
+                <div
+                  key={r.id}
+                  className="relative h-[72px] w-[72px] shrink-0 overflow-hidden rounded-xl border-2 border-white/25 bg-black/40 shadow-md"
+                >
                   {r.kind === "video" ? (
                     <video src={r.preview} className="h-full w-full object-cover" muted playsInline />
                   ) : (
-                    <img src={r.preview} alt="" className="h-full w-full object-cover" />
+                    <img src={r.preview} alt="Reference" className="h-full w-full object-cover" />
                   )}
                   <button
                     type="button"
                     onClick={() => removeRef(r.id)}
-                    className="absolute right-0.5 top-0.5 rounded-full bg-black/70 px-1.5 text-[10px] font-bold text-white"
+                    className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-black/80 text-xs font-bold text-white"
                     aria-label="Remove reference"
                   >
                     ×
@@ -502,9 +523,10 @@ export function AiStudioWorkspace({
                 <button
                   type="button"
                   onClick={requestUpload}
-                  className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl border border-dashed border-white/20 text-xs text-foreground/50"
+                  className="flex h-[72px] w-[72px] shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl border-2 border-dashed border-[#FF6A1A]/50 text-[11px] font-semibold text-[#FF6A1A]"
                 >
-                  + Add
+                  <span className="text-lg leading-none">+</span>
+                  Add
                 </button>
               )}
             </div>
@@ -514,13 +536,16 @@ export function AiStudioWorkspace({
         <PromptBar
           textareaRef={textareaRef}
           value={prompt}
-          onChange={setPrompt}
+          onChange={(v) => {
+            setPrompt(v);
+          }}
           onSubmit={() => void runGenerate()}
           busy={generating}
           isVideo={isVideo}
           listening={voice.listening}
           onUploadClick={requestUpload}
           onMicClick={onMic}
+          onFocusChange={setPromptFocused}
         />
         <input ref={fileRef} type="file" accept={isVideo ? "image/*,video/*" : "image/*"} multiple={!isVideo} className="hidden" onChange={onFile} />
 
@@ -532,7 +557,7 @@ export function AiStudioWorkspace({
           </p>
         )}
 
-        <DiscoverGrid items={discoverItems} onPick={(t) => t.prompt && focusPrompt(t.prompt)} />
+        <DiscoverGrid items={discoverList} hidden={hideDiscover} onPick={(t) => t.prompt && focusPrompt(t.prompt)} />
 
         {messages.length > 0 && (
           <button type="button" onClick={startNew} disabled={generating} className="self-center text-xs text-foreground/50 hover:text-foreground disabled:opacity-50">
