@@ -1,157 +1,281 @@
-import { useEffect, useRef } from "react";
-import type { RefObject } from "react";
-import { Loader2, Mic, Sparkles, Upload, X } from "lucide-react";
-import { cn } from "@/lib/utils";
-import { useAutosizeTextarea } from "./useAutosizeTextarea";
+ 
+   
+import {
+  useLayoutEffect,
+  useRef,
+  useState,
+  useCallback,
+} from "react";
+import { Upload, X, Mic, Maximize2, Sparkles, Loader2 } from "lucide-react";
 
-/**
- * [upload] [ prompt (1 → 4 lines) ] [mic] [Generate]
- *
- * - Plain <div>, no <form>, and NO key handler: Enter / Shift+Enter always
- *   insert a newline. The Generate button's onClick is the only thing that
- *   calls `onGenerate`.
- * - Suggestion chips only fill the text box.
- */
-export function PromptBar({
-  textareaRef,
-  value,
-  onChange,
-  onGenerate,
-  generating,
-  accent,
-  placeholder,
-  suggestions,
-  preview,
-  onUpload,
-  onClearPreview,
-  listening,
-  onMic,
-}: {
-  textareaRef: RefObject<HTMLTextAreaElement | null>;
+type PromptBarProps = {
   value: string;
-  onChange: (v: string) => void;
+  onChange: (value: string) => void;
   onGenerate: () => void;
+  onUpload: () => void;
+  onMic: () => void;
+  onClearPreview: () => void;
   generating: boolean;
+  listening: boolean;
+  preview: { url: string; kind: "image" | "video" } | null;
   accent: string;
   placeholder: string;
   suggestions: string[];
-  preview: { url: string; kind: "image" | "video" } | null;
-  onUpload: () => void;
-  onClearPreview: () => void;
-  listening: boolean;
-  onMic: () => void;
-}) {
-  const barRef = useRef<HTMLDivElement>(null);
-  useAutosizeTextarea(textareaRef, value, 4);
+  textareaRef: React.RefObject<HTMLTextAreaElement | null>;
+};
 
-  // Keep the bar above the on-screen keyboard — only nudges the page when the
-  // bar would actually be covered; never forces a scroll to the bottom.
-  const keepVisible = (delay: number) => {
-    const el = textareaRef.current;
-    if (!el) return () => {};
-    const id = window.setTimeout(() => {
-      const vv = window.visualViewport;
-      const bar = barRef.current;
-      if (!vv || !bar || document.activeElement !== el) return;
-      const covered = bar.getBoundingClientRect().bottom - (vv.offsetTop + vv.height - 8);
-      if (covered > 0) window.scrollBy({ top: covered, behavior: "auto" });
-    }, delay);
-    return () => window.clearTimeout(id);
+export function PromptBar({
+  value,
+  onChange,
+  onGenerate,
+  onUpload,
+  onMic,
+  onClearPreview,
+  generating,
+  listening,
+  preview,
+  accent,
+  placeholder,
+  suggestions,
+  textareaRef,
+}: PromptBarProps) {
+  const [expanded, setExpanded] = useState(false);
+  const [sixLines, setSixLines] = useState(false);
+  const mirrorRef = useRef<HTMLDivElement>(null);
+  const expandedRef = useRef<HTMLTextAreaElement>(null);
+
+  const measure = useCallback(() => {
+    const mirror = mirrorRef.current;
+    if (!mirror) return;
+
+    const lines = mirror.querySelectorAll("[data-line]").length;
+    setSixLines(lines >= 6);
+  }, []);
+
+  useLayoutEffect(() => {
+    const mirror = mirrorRef.current;
+    if (!mirror) return;
+
+    measure();
+
+    const observer = new ResizeObserver(measure);
+    observer.observe(mirror);
+
+    return () => observer.disconnect();
+  }, [value, measure]);
+
+  useLayoutEffect(() => {
+    if (!expanded) return;
+    expandedRef.current?.focus();
+  }, [expanded]);
+
+  const updatePrompt = (text: string) => {
+    onChange(text);
   };
 
-  // after a line is added the height eases for ~200ms, so check once it settles
-  useEffect(() => keepVisible(220), [value]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const iconBtn =
-    "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-foreground/15 bg-foreground/5 text-foreground/70 transition-colors hover:bg-foreground/10 disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground/60";
+  const mirrorLines = value.split("\n");
 
   return (
-    <div ref={barRef} className="rounded-2xl border border-foreground/12 bg-card/60 p-2 shadow-lg backdrop-blur-xl">
-      {preview && (
-        <div className="mb-2 flex items-center gap-2 px-1">
-          <div className="h-10 w-10 shrink-0 overflow-hidden rounded-lg border border-foreground/10 bg-black/20">
-            {preview.kind === "video" ? (
-              <video src={preview.url} className="h-full w-full object-cover" muted playsInline />
+    <>
+      <div className="w-full rounded-3xl border border-white/10 bg-background/95 p-3 shadow-xl backdrop-blur-xl">
+
+        {preview && (
+          <div className="mb-3 flex items-center gap-2">
+            {preview.kind === "image" ? (
+              <img
+                src={preview.url}
+                alt="Reference"
+                className="h-12 w-12 rounded-xl object-cover"
+              />
             ) : (
-              <img src={preview.url} alt="Reference" className="h-full w-full object-cover" />
+              <video
+                src={preview.url}
+                muted
+                className="h-12 w-12 rounded-xl object-cover"
+              />
             )}
+            <span className="flex-1 text-xs opacity-60">
+              Reference attached
+            </span>
+            <button type="button" onClick={onClearPreview}>
+              <X size={18} />
+            </button>
           </div>
-          <span className="min-w-0 flex-1 truncate text-xs text-foreground/60">Reference attached</span>
-          <button type="button" onClick={onUpload} disabled={generating} className="rounded-full px-2 py-1 text-xs font-semibold text-foreground/70 hover:text-foreground disabled:opacity-50">
-            Replace
+        )}
+
+        {/* Full-width prompt */}
+        <div className="relative w-full">
+          <textarea
+            ref={textareaRef}
+            value={value}
+            onChange={(e) => updatePrompt(e.target.value)}
+            rows={1}
+            disabled={generating}
+            placeholder={placeholder}
+            aria-label="Describe your image or video"
+            className="
+              block w-full min-w-0
+              min-h-[48px] max-h-[144px]
+              resize-none overflow-y-auto
+              bg-transparent
+              px-2 py-2
+              text-left text-base leading-6
+              text-foreground
+              placeholder:text-muted-foreground/60
+              focus:outline-none
+            "
+            style={{
+              boxSizing: "border-box",
+              verticalAlign: "top",
+              scrollbarWidth: "none",
+            }}
+          />
+
+          {/* Hidden line measurement */}
+          <div
+            ref={mirrorRef}
+            aria-hidden="true"
+            className="
+              pointer-events-none absolute left-2 right-2 top-0
+              invisible whitespace-pre-wrap break-words
+              text-base leading-6
+            "
+          >
+            {mirrorLines.map((line, index) => (
+              <div data-line key={index}>
+                {line || "\u00A0"}
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Controls below prompt */}
+        <div className="mt-3 flex w-full items-center gap-2 border-t border-white/10 pt-3">
+
+          <button
+            type="button"
+            onClick={onUpload}
+            disabled={generating}
+            aria-label="Upload"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/10"
+          >
+            <Upload size={19} />
           </button>
-          <button type="button" onClick={onClearPreview} disabled={generating} aria-label="Remove reference" className="flex h-7 w-7 items-center justify-center rounded-full text-foreground/60 hover:bg-foreground/10 disabled:opacity-50">
-            <X className="h-4 w-4" aria-hidden />
+
+          {value && (
+            <button
+              type="button"
+              onClick={() => onChange("")}
+              disabled={generating}
+              aria-label="Clear prompt"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/10"
+            >
+              <X size={18} />
+            </button>
+          )}
+
+          <div className="flex-1" />
+
+          {sixLines && (
+            <button
+              type="button"
+              onClick={() => setExpanded(true)}
+              className="flex h-10 items-center gap-1 rounded-full border border-orange-500/30 bg-orange-500/10 px-3 text-xs text-orange-400"
+            >
+              <Maximize2 size={15} />
+              Expand
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={onMic}
+            disabled={generating}
+            aria-label="Microphone"
+            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/10 ${
+              listening ? "bg-orange-500 text-white animate-pulse" : ""
+            }`}
+          >
+            <Mic size={19} />
+          </button>
+
+          <button
+            type="button"
+            onClick={onGenerate}
+            disabled={generating}
+            style={{ backgroundColor: accent }}
+            className="flex h-11 shrink-0 items-center gap-2 rounded-full px-5 font-semibold text-white transition-all duration-200 active:scale-95 disabled:opacity-50"
+          >
+            {generating ? (
+              <Loader2 size={18} className="animate-spin" />
+            ) : (
+              <Sparkles size={18} />
+            )}
+            Generate
           </button>
         </div>
+
+        {!value && suggestions.length > 0 && (
+          <div className="mt-3 flex gap-2 overflow-x-auto">
+            {suggestions.map((suggestion) => (
+              <button
+                key={suggestion}
+                type="button"
+                onClick={() => onChange(suggestion)}
+                className="shrink-0 rounded-full border border-white/10 px-3 py-2 text-xs opacity-70"
+              >
+                {suggestion}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Expanded script editor */}
+      {expanded && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/75 p-3 backdrop-blur-md">
+          <div className="flex h-[85dvh] w-full max-w-2xl flex-col rounded-3xl border border-white/10 bg-background p-4 shadow-2xl animate-in fade-in slide-in-from-bottom-3 duration-200">
+
+            <div className="mb-4 flex items-center justify-between">
+              <div>
+                <h2 className="text-lg font-semibold">Your Script</h2>
+                <p className="text-xs opacity-50">
+                  Edit your complete prompt
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setExpanded(false)}
+                aria-label="Close editor"
+                className="rounded-full border border-white/10 p-2"
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            <textarea
+              ref={expandedRef}
+              value={value}
+              onChange={(e) => updatePrompt(e.target.value)}
+              disabled={generating}
+              className="min-h-0 flex-1 resize-none rounded-2xl border border-white/10 bg-transparent p-4 text-base leading-7 focus:outline-none"
+              placeholder="Write your complete creative instructions..."
+            />
+
+            <button
+              type="button"
+              onClick={() => setExpanded(false)}
+              className="mt-4 h-12 rounded-full font-semibold text-white"
+              style={{ backgroundColor: accent }}
+            >
+              Done editing
+            </button>
+          </div>
+        </div>
       )}
-
-      <div className="flex items-end gap-2">
-        <button type="button" className={iconBtn} aria-label="Upload reference" onClick={onUpload} disabled={generating}>
-          <Upload className="h-4 w-4" aria-hidden />
-        </button>
-
-        <textarea
-          ref={textareaRef}
-          value={value}
-          rows={1}
-          disabled={generating}
-          placeholder={placeholder}
-          aria-label="Prompt"
-          onChange={(e) => onChange(e.target.value)}
-          onFocus={() => void keepVisible(350)}
-          // No onKeyDown on purpose: Enter and Shift+Enter both insert a newline.
-          className={cn(
-            "block min-w-0 flex-1 resize-none bg-transparent px-1 py-2 text-base leading-6 text-foreground",
-            "placeholder:text-foreground/40 focus:outline-none disabled:opacity-60",
-            "transition-[height] duration-200 ease-[cubic-bezier(.2,.8,.2,1)] motion-reduce:transition-none",
-          )}
-        />
-
-        <button
-          type="button"
-          className={cn(iconBtn, listening && "animate-pulse text-white")}
-          style={listening ? { backgroundColor: accent, borderColor: accent } : undefined}
-          aria-label={listening ? "Stop voice input" : "Voice input"}
-          aria-pressed={listening}
-          onClick={onMic}
-          disabled={generating}
-        >
-          <Mic className="h-4 w-4" aria-hidden />
-        </button>
-
-        <button
-          type="button"
-          aria-label="Generate"
-          onClick={onGenerate}
-          disabled={generating}
-          style={{ backgroundColor: accent }}
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-white shadow-md transition-transform active:scale-95 disabled:opacity-70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground/60"
-        >
-          {generating ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Sparkles className="h-4 w-4" aria-hidden />}
-        </button>
-      </div>
-
-      <div className="mt-1.5 flex gap-2 overflow-x-auto pb-0.5 [scrollbar-width:none]">
-        {suggestions.map((s) => (
-          <button
-            key={s}
-            type="button"
-            disabled={generating}
-            onClick={() => {
-              onChange(s);
-              const el = textareaRef.current;
-              if (el) {
-                el.focus({ preventScroll: true });
-                requestAnimationFrame(() => el.setSelectionRange(s.length, s.length));
-              }
-            }}
-            className="shrink-0 rounded-full border border-foreground/12 bg-foreground/5 px-3 py-1 text-[11px] text-foreground/70 hover:bg-foreground/10 hover:text-foreground disabled:opacity-50"
-          >
-            {s}
-          </button>
-        ))}
-      </div>
-    </div>
+    </>
   );
 }
+
+      
