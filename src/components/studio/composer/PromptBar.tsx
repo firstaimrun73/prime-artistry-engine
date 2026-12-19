@@ -1,5 +1,3 @@
- "use client";
-
 /**
  * PromptBar.tsx  — drop-in prompt bar for Motio2edit AI Studio
  *
@@ -126,6 +124,23 @@ export default function PromptBar({
   const [scriptOpen, setScriptOpen] = useState(false);
   const hasText = value.trim().length > 0;
 
+  /* ---- custom tiny scroll indicator (always visible on phones) ---- */
+  const [thumb, setThumb] = useState({ show: false, top: 0, height: 0 });
+  const updateThumb = useCallback(() => {
+    const el = ref.current;
+    if (!el) return;
+    const { scrollTop, scrollHeight, clientHeight } = el;
+    if (scrollHeight <= clientHeight + 1) {
+      setThumb((t) => (t.show ? { show: false, top: 0, height: 0 } : t));
+      return;
+    }
+    const trackTop = 10;
+    const trackH = clientHeight - 20;
+    const h = Math.max(16, (clientHeight / scrollHeight) * trackH);
+    const top = trackTop + (scrollTop / (scrollHeight - clientHeight)) * (trackH - h);
+    setThumb({ show: true, top, height: h });
+  }, [ref]);
+
   /* ---- auto-grow: 1 line -> 3 lines, then scroll ---- */
   useLayoutEffect(() => {
     const el = ref.current;
@@ -133,19 +148,32 @@ export default function PromptBar({
     el.style.height = "auto";
     const next = Math.min(Math.max(el.scrollHeight, MIN_H), MAX_H);
     el.style.height = `${next}px`;
-    el.style.overflowY = el.scrollHeight > MAX_H ? "auto" : "hidden";
-  }, [value, ref]);
+    el.style.overflowY = el.scrollHeight > MAX_H ? "scroll" : "hidden";
+    updateThumb();
+  }, [value, ref, updateThumb]);
 
   /* ---- Enter = new line (browser default). Ctrl/Cmd+Enter = Generate ---- */
   const handleKeyDown = useCallback(
     (e: KeyboardEvent<HTMLTextAreaElement>) => {
-      if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
-        e.preventDefault();
-        if (!busy) onSubmit();
+      if (e.key === "Enter") {
+        // Plain Enter = new line. Stop it reaching any parent/window handler.
+        e.stopPropagation();
+        e.nativeEvent.stopImmediatePropagation();
+        if (e.metaKey || e.ctrlKey) {
+          e.preventDefault();
+          if (!busy) onSubmit();
+        }
       }
     },
     [busy, onSubmit],
   );
+
+  const stopEnter = useCallback((e: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key === "Enter") {
+      e.stopPropagation();
+      e.nativeEvent.stopImmediatePropagation();
+    }
+  }, []);
 
   /* ---- script mode: Esc closes, page scroll locked ---- */
   useEffect(() => {
@@ -168,10 +196,8 @@ export default function PromptBar({
     <>
       {/* tiny but visible scrollbar */}
       <style>{`
-        .m2e-prompt-scroll { scrollbar-width: thin; scrollbar-color: rgba(255,106,26,.85) transparent; }
-        .m2e-prompt-scroll::-webkit-scrollbar { width: 3px; }
-        .m2e-prompt-scroll::-webkit-scrollbar-track { background: transparent; margin: 10px 0; }
-        .m2e-prompt-scroll::-webkit-scrollbar-thumb { background: rgba(255,106,26,.85); border-radius: 999px; }
+        .m2e-prompt-scroll { scrollbar-width: none; -ms-overflow-style: none; }
+        .m2e-prompt-scroll::-webkit-scrollbar { display: none; }
         .m2e-script-scroll { scrollbar-width: thin; scrollbar-color: rgba(255,106,26,.85) transparent; }
         .m2e-script-scroll::-webkit-scrollbar { width: 3px; }
         .m2e-script-scroll::-webkit-scrollbar-thumb { background: rgba(255,106,26,.85); border-radius: 999px; }
@@ -188,6 +214,9 @@ export default function PromptBar({
           value={value}
           onChange={(e) => onChange(e.target.value)}
           onKeyDown={handleKeyDown}
+          onKeyPress={stopEnter}
+          onKeyUp={stopEnter}
+          onScroll={updateThumb}
           rows={1}
           enterKeyHint="enter"
           placeholder={placeholder}
@@ -203,6 +232,15 @@ export default function PromptBar({
             maxHeight: MAX_H,
           }}
         />
+
+        {/* SCROLL THUMB — tiny, visible, only when text overflows */}
+        {thumb.show && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute right-[3px] w-[3px] rounded-full"
+            style={{ top: thumb.top, height: thumb.height, background: ORANGE, zIndex: 5 }}
+          />
+        )}
 
         {/* FADE LAYER — soft fade where text slides under the buttons */}
         <div
