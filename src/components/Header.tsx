@@ -135,8 +135,7 @@ export function Header() {
             <nav className="flex flex-1 flex-col gap-0.5 overflow-y-auto px-2 py-3">
               <DrawerLink icon={Sparkles} label="AI Studio" onClick={() => go("/studio")} />
               <DrawerLink icon={Compass} label="Discover" onClick={() => go("/discover")} />
-              {/* Instant Photoshopper temporarily disabled */}
-
+              <DrawerLink icon={Aperture} label="Instant Photoshopper" onClick={() => go("/instant-photoshopper")} />
               <DrawerLink icon={Crown} label="Pricing & upgrade" onClick={() => go("/pricing")} />
               <DrawerLink
                 icon={User}
