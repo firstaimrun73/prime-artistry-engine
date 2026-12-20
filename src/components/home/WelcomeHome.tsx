@@ -68,7 +68,7 @@ const STEPS = [
   {
     icon: MessageSquareText,
     title: "Tell us what you need",
-    body: "Choose editing categories and describe exactly what should change — and what must stay.",
+    body: "Choose simple categories and describe what you want in everyday language.",
   },
   {
     icon: Users,
@@ -227,7 +227,7 @@ export function WelcomeHome() {
         <section className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
           <h2 className="text-2xl font-semibold tracking-tight">Clear pricing options</h2>
           <p className="mt-2 max-w-2xl text-sm text-white/60">
-            Exact totals are shown before you pay. Complex work may be quoted higher after admin
+            Totals use the server quote before payment. Complex work may cost more after admin
             review. Under-30-minute delivery is a target for confirmed express jobs — not a blanket
             guarantee.
           </p>
@@ -246,7 +246,8 @@ export function WelcomeHome() {
                 Popular paid path
               </p>
               <h3 className="mt-1 text-lg font-semibold">Priority</h3>
-              <p className="mt-1 text-2xl font-semibold text-[#FF6A1A]">From $3.99 / photo</p>
+              <p className="mt-1 text-2xl font-semibold text-[#FF6A1A]">From $4.99 / photo</p>
+              <p className="mt-1 text-xs text-white/50">$3.99 base × 1.25 priority rate</p>
               <ul className="mt-4 space-y-2 text-sm text-white/70">
                 <li>Higher place in the paid queue</li>
                 <li>Complex edits can cost more</li>
@@ -255,7 +256,8 @@ export function WelcomeHome() {
             </div>
             <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-6">
               <h3 className="text-lg font-semibold">Express</h3>
-              <p className="mt-1 text-2xl font-semibold text-white">Rush surcharge</p>
+              <p className="mt-1 text-2xl font-semibold text-white">From $6.98 / photo</p>
+              <p className="mt-1 text-xs text-white/50">$3.99 base × 1.75 rush rate</p>
               <ul className="mt-4 space-y-2 text-sm text-white/55">
                 <li>Priority handling with rush charge</li>
                 <li>Under-30-minute target only when confirmed</li>
