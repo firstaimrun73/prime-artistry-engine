@@ -7,15 +7,14 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
 const EDIT_CATEGORIES = [
+  "restore_old",
   "remove_objects",
   "background",
-  "restore_old",
-  "repair_damage",
   "improve_quality",
-  "skin_retouch",
+  "portrait_retouch",
   "product",
   "clothing_details",
-  "color_lighting",
+  "not_sure",
   "custom",
 ] as const;
 
@@ -25,13 +24,12 @@ const requestSchema = z.object({
   phone: z.string().trim().max(40).optional().nullable(),
   country: z.string().trim().max(80).optional().nullable(),
   categories: z.array(z.enum(EDIT_CATEGORIES)).min(1).max(10),
-  description: z.string().trim().min(100).max(2000),
+  description: z.string().trim().min(20).max(2000),
   photoPaths: z.array(z.string().min(3).max(500)).min(1).max(20),
   referencePaths: z.array(z.string().min(3).max(500)).max(10).optional().default([]),
   serviceType: z.enum(["standard_free", "priority", "express"]),
   photoCount: z.number().int().min(1).max(20),
   quotedTotalUsd: z.number().min(0).max(5000),
-  userId: z.string().uuid().optional().nullable(),
 });
 
 function ticketCode(id: string): string {
@@ -39,7 +37,37 @@ function ticketCode(id: string): string {
 }
 
 function esc(s: string): string {
-  return s.replace(/[<>&]/g, (c) => ({ "<": "<", ">": ">", "&": "&" }[c] as string));
+  return String(s)
+    .replace(/&/g, "&")
+    .replace(/</g, "<")
+    .replace(/>/g, ">")
+    .replace(/"/g, """)
+    .replace(/'/g, "&#39;");
+}
+
+/** Optional signed-in user from Bearer token. Never trust client-supplied userId. */
+async function tryAuthUserId(): Promise<string | null> {
+  try {
+    const { getRequest } = await import("@tanstack/react-start/server");
+    const request = getRequest();
+    const authHeader = request?.headers?.get("authorization");
+    if (!authHeader?.startsWith("Bearer ")) return null;
+    const token = authHeader.slice(7).trim();
+    if (!token) return null;
+    const SUPABASE_URL = process.env.SUPABASE_URL;
+    const SUPABASE_PUBLISHABLE_KEY = process.env.SUPABASE_PUBLISHABLE_KEY;
+    if (!SUPABASE_URL || !SUPABASE_PUBLISHABLE_KEY) return null;
+    const { createClient } = await import("@supabase/supabase-js");
+    const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+      global: { headers: { Authorization: `Bearer ${token}` } },
+      auth: { persistSession: false, autoRefreshToken: false, storage: undefined as any },
+    });
+    const { data, error } = await (supabase.auth as any).getClaims(token);
+    if (error || !data?.claims?.sub) return null;
+    return String(data.claims.sub);
+  } catch {
+    return null;
+  }
 }
 
 async function sendResendEmail(args: {
@@ -108,6 +136,8 @@ export const submitPhotoshopperRequest = createServerFn({ method: "POST" })
   .inputValidator((d: z.infer<typeof requestSchema>) => requestSchema.parse(d))
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    // Ownership only from verified session — ignore any client-supplied identity.
+    const authUserId = await tryAuthUserId();
     const serverQuote = quotePhotoshopperUsd({
       photoCount: data.photoCount,
       serviceType: data.serviceType,
@@ -117,6 +147,16 @@ export const submitPhotoshopperRequest = createServerFn({ method: "POST" })
     }
     if (data.photoCount !== data.photoPaths.length) {
       throw new Error("Photo count does not match uploads.");
+    }
+    const allPaths = [...data.photoPaths, ...(data.referencePaths || [])];
+    for (const path of allPaths) {
+      if (
+        !path.startsWith("instant-photoshopper/") ||
+        path.includes("..") ||
+        path.includes("//")
+      ) {
+        throw new Error("Invalid upload path.");
+      }
     }
     const isPaid = data.serviceType !== "standard_free";
     const paymentStatus = isPaid ? "payment_pending" : "not_required";
@@ -145,7 +185,7 @@ export const submitPhotoshopperRequest = createServerFn({ method: "POST" })
         email: data.email,
         phone: data.phone || null,
         country: data.country || null,
-        userId: data.userId || null,
+        userId: authUserId,
       },
     };
     const body = [
@@ -156,7 +196,7 @@ export const submitPhotoshopperRequest = createServerFn({ method: "POST" })
       `Email: ${data.email}`,
       `Phone: ${data.phone || "—"}`,
       `Country: ${data.country || "—"}`,
-      `User ID: ${data.userId || "guest"}`,
+      `User ID: ${authUserId || "guest"}`,
       `Photos: ${data.photoCount}`,
       `Quote USD: ${isPaid ? serverQuote.toFixed(2) : "0.00 (FREE standard queue)"}`,
       `Categories: ${data.categories.join(", ")}`,
@@ -182,7 +222,7 @@ export const submitPhotoshopperRequest = createServerFn({ method: "POST" })
       category: "other",
       attachment_url: data.photoPaths[0] || null,
     };
-    if (data.userId) rowBase.user_id = data.userId;
+    if (authUserId) rowBase.user_id = authUserId;
     const row = await insertTicket(supabaseAdmin, rowBase, body);
     const code = ticketCode(row.id);
     const supportEmail = process.env.SUPPORT_EMAIL || "support@motio2edit.com";
@@ -438,7 +478,9 @@ export const signPhotoshopperPathAdmin = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { assertAdmin } = await import("@/lib/admin-guard.server");
     await assertAdmin(context.claims as any, "photoshopper.sign");
-    if (!data.path.startsWith("instant-photoshopper/")) throw new Error("Invalid path");
+    if (!data.path.startsWith("instant-photoshopper/") || data.path.includes("..")) {
+      throw new Error("Invalid path");
+    }
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: signed, error } = await supabaseAdmin.storage
       .from("uploads")
