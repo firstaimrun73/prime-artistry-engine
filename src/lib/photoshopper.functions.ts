@@ -37,12 +37,23 @@ function ticketCode(id: string): string {
 }
 
 function esc(s: string): string {
-  return String(s)
-    .replace(/&/g, "&")
-    .replace(/</g, "<")
-    .replace(/>/g, ">")
-    .replace(/"/g, """)
-    .replace(/'/g, "&#39;");
+  // Concatenate entity names so intermediate tooling cannot strip entities.
+  return String(s).replace(/[&<>"']/g, (ch) => {
+    switch (ch) {
+      case "&":
+        return "&" + "amp;";
+      case "<":
+        return "&" + "lt;";
+      case ">":
+        return "&" + "gt;";
+      case '"':
+        return "&" + "quot;";
+      case "'":
+        return "&#39;";
+      default:
+        return ch;
+    }
+  });
 }
 
 /** Optional signed-in user from Bearer token. Never trust client-supplied userId. */
@@ -136,7 +147,6 @@ export const submitPhotoshopperRequest = createServerFn({ method: "POST" })
   .inputValidator((d: z.infer<typeof requestSchema>) => requestSchema.parse(d))
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    // Ownership only from verified session — ignore any client-supplied identity.
     const authUserId = await tryAuthUserId();
     const serverQuote = quotePhotoshopperUsd({
       photoCount: data.photoCount,
@@ -150,11 +160,7 @@ export const submitPhotoshopperRequest = createServerFn({ method: "POST" })
     }
     const allPaths = [...data.photoPaths, ...(data.referencePaths || [])];
     for (const path of allPaths) {
-      if (
-        !path.startsWith("instant-photoshopper/") ||
-        path.includes("..") ||
-        path.includes("//")
-      ) {
+      if (!path.startsWith("instant-photoshopper/") || path.includes("..") || path.includes("//")) {
         throw new Error("Invalid upload path.");
       }
     }
@@ -208,17 +214,14 @@ export const submitPhotoshopperRequest = createServerFn({ method: "POST" })
       ...data.photoPaths.map((p, i) => `${i + 1}. ${p}`),
       "",
       "--- Reference paths ---",
-      ...(data.referencePaths?.length
-        ? data.referencePaths.map((p, i) => `${i + 1}. ${p}`)
-        : ["(none)"]),
+      ...(data.referencePaths?.length ? data.referencePaths.map((p, i) => `${i + 1}. ${p}`) : ["(none)"]),
       "",
       "META_JSON:" + JSON.stringify(meta),
     ].join("\n");
     const rowBase: Record<string, unknown> = {
       subject,
       status: "open",
-      priority:
-        data.serviceType === "express" ? "high" : data.serviceType === "priority" ? "normal" : "low",
+      priority: data.serviceType === "express" ? "high" : data.serviceType === "priority" ? "normal" : "low",
       category: "other",
       attachment_url: data.photoPaths[0] || null,
     };
@@ -233,13 +236,13 @@ export const submitPhotoshopperRequest = createServerFn({ method: "POST" })
         from: fromEmail,
         to: supportEmail,
         subject: `[Photoshopper ${code}] ${data.serviceType} · ${data.photoCount} photos`,
-        html: `<p>Ticket ${esc(code)} from ${esc(data.fullName)} <${esc(data.email)}>. Service ${esc(data.serviceType)}. Quote ${isPaid ? "$" + serverQuote.toFixed(2) : "FREE"}. Payment: ${paymentStatus}. Photos: ${data.photoCount}.</p><p>${esc(data.description).replace(/\n/g, "<br/>")}</p><p>Paths:<br/>${data.photoPaths.map(esc).join("<br/>")}</p>`,
+        html: `<p>Ticket ${esc(code)} from ${esc(data.fullName)}. Service ${esc(data.serviceType)}. Quote ${isPaid ? "$" + serverQuote.toFixed(2) : "FREE"}. Payment: ${paymentStatus}.</p><p>${esc(data.description).replace(/\n/g, "<br/>")}</p>`,
       });
       await sendResendEmail({
         from: fromEmail,
         to: data.email,
         subject: `Your photo request ${code}`,
-        html: `<p>Hi ${esc(data.fullName)}, request <b>${esc(code)}</b> is recorded. Status: ${isPaid ? "Awaiting payment verification" : "Free standard queue"}.</p>`,
+        html: `<p>Hi ${esc(data.fullName)}, request <b>${esc(code)}</b> is recorded.</p>`,
       });
     } catch (err) {
       emailError = err instanceof Error ? err.message : "EMAIL_SEND_FAILED";
@@ -344,14 +347,8 @@ export const capturePhotoshopperPaypalPayment = createServerFn({ method: "POST" 
     meta.paidAmountUsd = paidValue;
     const nextBody = content.replace(/META_JSON:[\s\S]*$/, "META_JSON:" + JSON.stringify(meta));
     const col = (ticket as any).message != null ? "message" : "body";
-    const subject = String((ticket as any).subject || "").replace(
-      /^\[Instant Photoshopper\]/,
-      "[Instant Photoshopper PAID]",
-    );
-    await supabaseAdmin
-      .from("support_tickets")
-      .update({ [col]: nextBody, subject, status: "open", priority: "high" })
-      .eq("id", ticket.id);
+    const subject = String((ticket as any).subject || "").replace(/^\[Instant Photoshopper\]/, "[Instant Photoshopper PAID]");
+    await supabaseAdmin.from("support_tickets").update({ [col]: nextBody, subject, status: "open", priority: "high" }).eq("id", ticket.id);
     try {
       await (supabaseAdmin as any)
         .from("payment_transactions")
@@ -411,8 +408,7 @@ export const listPhotoshopperTicketsAdmin = createServerFn({ method: "GET" })
         attachment_url: t.attachment_url,
         user_id: t.user_id,
         meta,
-        descriptionPreview:
-          content.split("--- Description ---")[1]?.split("---")[0]?.trim()?.slice(0, 280) || "",
+        descriptionPreview: content.split("--- Description ---")[1]?.split("---")[0]?.trim()?.slice(0, 280) || "",
       };
     });
   });
@@ -482,9 +478,7 @@ export const signPhotoshopperPathAdmin = createServerFn({ method: "POST" })
       throw new Error("Invalid path");
     }
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: signed, error } = await supabaseAdmin.storage
-      .from("uploads")
-      .createSignedUrl(data.path, 60 * 30);
+    const { data: signed, error } = await supabaseAdmin.storage.from("uploads").createSignedUrl(data.path, 60 * 30);
     if (error || !signed?.signedUrl) throw new Error(error?.message || "Sign failed");
     return { url: signed.signedUrl };
   });
