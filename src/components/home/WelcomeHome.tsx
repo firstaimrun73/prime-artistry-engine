@@ -1,6 +1,9 @@
 /**
  * Pre-login premium homepage — Instant Photoshopper primary, AI Studio secondary.
  * Does not import or depend on AiStudioWorkspace.
+ *
+ * Showcase photos: Unsplash License (https://unsplash.com/license) — free commercial use.
+ * Captions state these are illustrative samples, not Motio2edit customer results.
  */
 import { Link } from "@tanstack/react-router";
 import { Header } from "@/components/Header";
@@ -17,45 +20,70 @@ import {
   Wand2,
 } from "lucide-react";
 
-const R2 = "https://assets.motio2edit.com/samples/media_1";
+/** Unsplash CDN — commercially usable under the Unsplash License. */
+const U = {
+  portrait:
+    "https://images.unsplash.com/photo-1529626455594-4ff0802cfb7e?auto=format&fit=crop&w=900&q=80",
+  restoration:
+    "https://images.unsplash.com/photo-1452587922974-1c67e4a4c72d?auto=format&fit=crop&w=900&q=80",
+  product:
+    "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=900&q=80",
+  background:
+    "https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=900&q=80",
+  family:
+    "https://images.unsplash.com/photo-1511895426328-dc8714191300?auto=format&fit=crop&w=900&q=80",
+  cleanup:
+    "https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=900&q=80",
+  heroLeft:
+    "https://images.unsplash.com/photo-1531746020798-e6953c6e8e04?auto=format&fit=crop&w=800&q=80",
+  heroRight:
+    "https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=800&q=80",
+  studio:
+    "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=1200&q=80",
+} as const;
 
-/** Showcase imagery from Motio2edit R2 sample library (owned promotional assets). Not customer results. */
 const SHOWCASE = [
   {
-    title: "Portrait refinement",
-    caption: "Skin, light and detail refinement style example",
-    src: `${R2}/discover-trendy-samples-6-family-photo-frame.png`,
+    title: "Portrait retouching",
+    caption: "Natural skin polish and light balance — illustrative sample",
+    src: U.portrait,
     tag: "Retouch",
+    credit: "Unsplash",
   },
   {
-    title: "Dramatic restoration look",
-    caption: "Aged or damaged photo restoration direction",
-    src: `${R2}/discover-trendy-samples-3-ancient-war.png`,
+    title: "Photo restoration style",
+    caption: "Bring faded or damaged memories back to life — illustrative",
+    src: U.restoration,
     tag: "Restore",
+    credit: "Unsplash",
   },
   {
-    title: "Object & scene cleanup",
-    caption: "Remove distractions, keep the subject",
-    src: `${R2}/discover-trendy-samples-3-italian-street-sorrow.png`,
+    title: "Object & distraction cleanup",
+    caption: "Remove unwanted people or objects — illustrative sample",
+    src: U.cleanup,
     tag: "Cleanup",
+    credit: "Unsplash",
   },
   {
     title: "Background treatment",
-    caption: "Background change and isolation style",
-    src: `${R2}/discover-trendy-samples-2-skyscraper-sunset.png`,
+    caption: "Isolate subjects or refresh backgrounds — illustrative",
+    src: U.background,
     tag: "Background",
+    credit: "Unsplash",
+  },
+  {
+    title: "Family & memory photos",
+    caption: "Careful edits that keep faces natural — illustrative sample",
+    src: U.family,
+    tag: "Memory",
+    credit: "Unsplash",
   },
   {
     title: "Product presentation",
-    caption: "Clean product-style enhancement",
-    src: `${R2}/discover-trendy-samples-5-wedding-cards-bouquet.png`,
+    caption: "Clean product shots for shops and listings — illustrative",
+    src: U.product,
     tag: "Product",
-  },
-  {
-    title: "Colour & atmosphere",
-    caption: "Colour grading and lighting direction",
-    src: `${R2}/discover-trendy-samples-cyberpunk-neon.png`,
-    tag: "Colour",
+    credit: "Unsplash",
   },
 ] as const;
 
@@ -63,12 +91,12 @@ const STEPS = [
   {
     icon: ImagePlus,
     title: "Upload your photos",
-    body: "Add one or several photographs. You control what you send.",
+    body: "Add one or several photographs. You stay in control of what you send.",
   },
   {
     icon: MessageSquareText,
     title: "Tell us what you need",
-    body: "Choose simple categories and describe what you want in everyday language.",
+    body: "Pick simple categories and describe the result in everyday language — no Photoshop skills required.",
   },
   {
     icon: Users,
@@ -78,7 +106,7 @@ const STEPS = [
   {
     icon: Aperture,
     title: "Receive your edited photos",
-    body: "Completed files are delivered back to you. Express targets apply only when confirmed after review.",
+    body: "Completed files are delivered to you. Express targets apply only when confirmed after review.",
   },
 ] as const;
 
@@ -100,8 +128,8 @@ export function WelcomeHome() {
               </h1>
               <p className="mt-4 max-w-xl text-sm leading-relaxed text-white/65 sm:text-base">
                 Get your photographs restored, refined and professionally edited by skilled
-                Photoshop professionals. Tell us what you need, submit your photos and let our team
-                handle the rest.
+                Photoshop professionals — or create with AI Studio. No advanced design skills
+                required. Upload your photo and tell us what you need.
               </p>
               <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
                 <Button
@@ -139,21 +167,29 @@ export function WelcomeHome() {
             <div className="relative">
               <div className="grid grid-cols-2 gap-3">
                 <img
-                  src={`${R2}/discover-trendy-samples-2-greek-statue.png`}
-                  alt="Sample photographic style — classical portrait presentation"
+                  src={U.heroLeft}
+                  alt="Professional portrait photography sample illustrating retouch quality"
                   className="aspect-[4/5] w-full rounded-2xl border border-white/10 object-cover shadow-2xl"
                   loading="eager"
                 />
                 <img
-                  src={`${R2}/discover-trendy-samples-star-rocket.png`}
-                  alt="Sample photographic style — cinematic still"
+                  src={U.heroRight}
+                  alt="Portrait sample illustrating refined professional photo presentation"
                   className="mt-8 aspect-[4/5] w-full rounded-2xl border border-white/10 object-cover shadow-2xl"
                   loading="eager"
                 />
               </div>
               <p className="mt-3 text-[10px] leading-relaxed text-white/35">
-                Imagery from the Motio2edit sample library (assets.motio2edit.com). Showcase samples
-                for style illustration — not customer project results.
+                Hero and showcase photos via{" "}
+                <a
+                  href="https://unsplash.com/license"
+                  className="underline hover:text-white/55"
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Unsplash License
+                </a>{" "}
+                (free commercial use). Illustrative samples — not Motio2edit customer results.
               </p>
             </div>
           </div>
@@ -169,7 +205,7 @@ export function WelcomeHome() {
             </h2>
             <p className="mt-3 text-sm text-white/60">
               Manual Photoshop work coordinated by the Motio2edit team — restoration, cleanup,
-              retouching and more.
+              retouching, backgrounds and product shots.
             </p>
           </div>
           <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -192,9 +228,18 @@ export function WelcomeHome() {
                 <figcaption className="p-4">
                   <p className="text-sm font-semibold">{item.title}</p>
                   <p className="mt-1 text-xs text-white/50">{item.caption}</p>
+                  <p className="mt-2 text-[10px] text-white/30">Photo: {item.credit}</p>
                 </figcaption>
               </figure>
             ))}
+          </div>
+          <div className="mt-8">
+            <Button asChild size="lg" className="rounded-full bg-[#FF6A1A] px-7 hover:bg-[#FF7A2E]">
+              <Link to="/instant-photoshopper">
+                Start Instant Photoshopper
+                <ArrowRight className="ml-2 h-4 w-4" />
+              </Link>
+            </Button>
           </div>
         </section>
 
@@ -202,7 +247,7 @@ export function WelcomeHome() {
           <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
             <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">How it works</h2>
             <p className="mt-2 max-w-2xl text-sm text-white/60">
-              A real human workflow — not automated generation for Instant Photoshopper jobs.
+              A real human workflow — Instant Photoshopper is not automated AI generation.
             </p>
             <ol className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
               {STEPS.map((step, i) => (
@@ -286,7 +331,8 @@ export function WelcomeHome() {
               </h2>
               <p className="mt-3 text-sm leading-relaxed text-white/60">
                 Bring your ideas to life with AI-powered image and video creation. Generate,
-                restyle and explore looks in the Motio2edit Studio.
+                restyle and explore looks in Motio2edit Studio — separate from human Instant
+                Photoshopper jobs.
               </p>
               <Button
                 asChild
@@ -300,8 +346,8 @@ export function WelcomeHome() {
               </Button>
             </div>
             <img
-              src={`${R2}/gta-style-trend-vice-beach.png`}
-              alt="AI Studio style sample illustration"
+              src={U.studio}
+              alt="Abstract creative visual representing AI Studio image generation"
               className="aspect-[16/10] w-full rounded-2xl border border-white/10 object-cover"
               loading="lazy"
             />
@@ -322,6 +368,9 @@ export function WelcomeHome() {
             <Link to="/pricing" className="underline hover:text-white/55">
               Pricing
             </Link>
+          </p>
+          <p className="mt-2 text-[10px] text-white/25">
+            Showcase imagery under the Unsplash License — not customer project results.
           </p>
         </footer>
       </main>
