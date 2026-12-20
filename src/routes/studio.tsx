@@ -10,18 +10,16 @@ import { useAuth } from "@/lib/auth";
 import { useEffect, useState } from "react";
 import { useTheme } from "@/lib/theme";
 import { cn } from "@/lib/utils";
+import { pageHead } from "@/lib/seo";
 
 export const Route = createFileRoute("/studio")({
-  head: () => ({
-    meta: [
-      { title: "AI Studio — Motio2edit" },
-      {
-        name: "description",
-        content: "AI Image & Video Studio — upload, describe, generate. Motio2edit.",
-      },
-      { property: "og:title", content: "AI Studio — Motio2edit" },
-    ],
-  }),
+  head: () =>
+    pageHead({
+      title: "AI Studio — Motio2edit",
+      description:
+        "Create and transform images and videos with Motio2edit AI Studio. Upload, describe your idea, and generate — image and video modes.",
+      path: "/studio",
+    }),
   component: StudioLayout,
 });
 
@@ -35,7 +33,6 @@ function StudioOpen() {
   const { loading } = useAuth();
   const { theme } = useTheme();
   const isDark = theme === "dark";
-  // Never block the studio forever if auth is slow / stuck
   const [forceOpen, setForceOpen] = useState(false);
   useEffect(() => {
     if (!loading) return;
@@ -48,17 +45,14 @@ function StudioOpen() {
       <div
         className={cn(
           "flex min-h-[100dvh] flex-col items-center justify-center gap-3 px-4",
-          isDark ? "bg-[#0E0C0A]" : "bg-background",
+          isDark ? "bg-[#0E0C0A] text-[#F5F1EC]" : "bg-background text-foreground",
         )}
       >
-        <Loader2 className="h-8 w-8 animate-spin text-[#FF6A1A]" aria-hidden />
-        <p className={cn("text-sm", isDark ? "text-white/50" : "text-muted-foreground")}>
-          Opening Studio…
-        </p>
+        <Loader2 className="h-6 w-6 animate-spin text-[#FF6A1A]" />
+        <p className="text-sm opacity-70">Opening Studio…</p>
       </div>
     );
   }
 
-  // Guests and signed-in users share the same workspace (no /editor redirect).
-  return <AiStudioWorkspace initialMode="image" />;
+  return <AiStudioWorkspace />;
 }
