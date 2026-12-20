@@ -44,17 +44,22 @@ export const Route = createFileRoute("/instant-photoshopper")({
   component: InstantPhotoshopperPage,
 });
 
-const CATEGORIES: { id: string; label: string }[] = [
-  { id: "remove_objects", label: "Remove objects or people" },
-  { id: "background", label: "Remove or change background" },
-  { id: "restore_old", label: "Restore old or damaged photos" },
-  { id: "repair_damage", label: "Repair scratches, tears, fading" },
-  { id: "improve_quality", label: "Improve quality and detail" },
-  { id: "skin_retouch", label: "Professional skin retouching" },
-  { id: "product", label: "Product photo editing" },
-  { id: "clothing_details", label: "Change clothing or details" },
-  { id: "color_lighting", label: "Color correction and lighting" },
-  { id: "custom", label: "Other / custom request" },
+const CATEGORIES: { id: string; label: string; help: string }[] = [
+  { id: "restore_old", label: "Restore my old photo", help: "Fix fading, scratches, tears or age damage." },
+  { id: "remove_objects", label: "Remove unwanted objects or people", help: "Clean up distractions while keeping the main subject." },
+  { id: "background", label: "Remove or change background", help: "Isolate the subject or place them on a new background." },
+  { id: "improve_quality", label: "Improve my photo quality", help: "Sharpen, brighten and clean up a soft or dark photo." },
+  { id: "portrait_retouch", label: "Professional portrait retouching", help: "Natural skin and portrait polish — not a full face swap." },
+  { id: "product", label: "Product photo editing", help: "Clean product shots for shops or listings." },
+  { id: "clothing_details", label: "Change clothing or other details", help: "Adjust outfits, colours or small scene details." },
+  { id: "not_sure", label: "I don't know what to choose", help: "Just describe what you want in plain language below." },
+  { id: "custom", label: "Something else", help: "Any other edit — explain it in the description." },
+];
+
+const EXAMPLE_PROMPTS = [
+  "Please remove the person in the background, improve the lighting and keep my face looking natural.",
+  "This is an old family photo. Please restore the faded colours and fix the scratches carefully.",
+  "Remove the background and make it clean white for my product listing.",
 ];
 
 type LocalPhoto = { id: string; file: File; preview: string };
@@ -158,7 +163,7 @@ function InstantPhotoshopperPage() {
     if (step === 2) {
       const d = description.trim();
       return (
-        d.length >= 100 &&
+        d.length >= 20 &&
         d.length <= 2000 &&
         fullName.trim().length >= 2 &&
         /\S+@\S+\.\S+/.test(email.trim())
@@ -260,7 +265,6 @@ function InstantPhotoshopperPage() {
           serviceType,
           photoCount: photos.length,
           quotedTotalUsd: quote,
-          userId: user?.id || null,
         },
       });
       if (res.requiresPayment) {
@@ -353,7 +357,7 @@ function InstantPhotoshopperPage() {
               <Timer className="h-3.5 w-3.5 text-[#FF6A1A]" /> Free or priority
             </li>
             <li className="flex items-center gap-2 rounded-xl border border-white/10 bg-black/20 px-3 py-2">
-              <Sparkles className="h-3.5 w-3.5 text-[#FF6A1A]" /> From $3.99 / photo
+              <Sparkles className="h-3.5 w-3.5 text-[#FF6A1A]" /> Priority from $4.99 / photo
             </li>
           </ul>
         </section>
@@ -402,12 +406,14 @@ function InstantPhotoshopperPage() {
           {step === 1 && (
             <div className="space-y-4">
               <h2 className="text-lg font-semibold">What should we edit?</h2>
+              <p className="text-sm text-foreground/55">Pick one or more. No Photoshop experience needed.</p>
               <div className="grid gap-2 sm:grid-cols-2">
                 {CATEGORIES.map((c) => {
                   const on = categories.includes(c.id);
                   return (
                     <button key={c.id} type="button" onClick={() => toggleCategory(c.id)} className={cn("rounded-xl border px-3 py-3 text-left text-sm", on ? "border-[#FF6A1A] bg-[#FF6A1A]/15" : "border-white/10 bg-black/20 text-foreground/70")}>
-                      {c.label}
+                      <span className="font-medium">{c.label}</span>
+                      <span className="mt-1 block text-[11px] leading-snug text-foreground/45">{c.help}</span>
                     </button>
                   );
                 })}
@@ -440,11 +446,26 @@ function InstantPhotoshopperPage() {
                   <Input id="country" value={country} onChange={(e) => setCountry(e.target.value)} className="mt-1" maxLength={80} />
                 </div>
               </div>
+              <div className="space-y-2">
+                <p className="text-xs text-foreground/50">Need help wording it? Tap an example:</p>
+                <div className="flex flex-wrap gap-2">
+                  {EXAMPLE_PROMPTS.map((ex) => (
+                    <button
+                      key={ex}
+                      type="button"
+                      onClick={() => setDescription(ex)}
+                      className="rounded-full border border-white/10 bg-black/20 px-3 py-1.5 text-left text-[11px] text-foreground/70 hover:border-[#FF6A1A]/40"
+                    >
+                      {ex.slice(0, 48)}…
+                    </button>
+                  ))}
+                </div>
+              </div>
               <div>
-                <Label htmlFor="desc">Describe the edit *</Label>
-                <Textarea id="desc" value={description} onChange={(e) => setDescription(e.target.value)} className="mt-1 min-h-[140px]" maxLength={2000} placeholder="Describe exactly what you want edited. Tell us what to remove, restore or improve, the desired result, and any details we must preserve." />
-                <p className={cn("mt-1 text-xs", description.trim().length < 100 ? "text-amber-400" : "text-foreground/40")}>
-                  {description.trim().length} / 2000 (minimum 100)
+                <Label htmlFor="desc">Describe what you want in everyday language *</Label>
+                <Textarea id="desc" value={description} onChange={(e) => setDescription(e.target.value)} className="mt-1 min-h-[140px]" maxLength={2000} placeholder="Describe what you want changed. Everyday language is fine." />
+                <p className={cn("mt-1 text-xs", description.trim().length < 20 ? "text-amber-400" : "text-foreground/40")}>
+                  {description.trim().length} / 2000 (minimum 20)
                 </p>
               </div>
             </div>
@@ -453,11 +474,11 @@ function InstantPhotoshopperPage() {
           {step === 3 && (
             <div className="space-y-4">
               <h2 className="text-lg font-semibold">Turnaround & pricing</h2>
-              <p className="text-sm text-foreground/55">Starting at <strong>$3.99 per photograph</strong> for paid jobs.</p>
+              <p className="text-sm text-foreground/55">Priority from <strong>$4.99/photo</strong>; Express from <strong>$6.98/photo</strong>.</p>
               {([
                 { id: "standard_free" as const, title: "Standard — Free", body: "Slower queue. No payment. No under-30-minute target." },
-                { id: "priority" as const, title: "Priority — Paid", body: `About $${(Math.max(photos.length, 1) * 3.99 * 1.25).toFixed(2)} for ${Math.max(photos.length, 1)} photo(s). Work starts after verified payment.` },
-                { id: "express" as const, title: "Express — Paid rush target", body: `About $${(Math.max(photos.length, 1) * 3.99 * 1.75).toFixed(2)}. Under-30-minute delivery is a target after payment — not a guarantee.` },
+                { id: "priority" as const, title: "Priority — Paid", body: `About $${(Math.max(photos.length, 1) * 3.99 * 1.25).toFixed(2)} total (~$4.99/photo) for ${Math.max(photos.length, 1)} photo(s). Work starts after verified payment.` },
+                { id: "express" as const, title: "Express — Paid rush target", body: `About $${(Math.max(photos.length, 1) * 3.99 * 1.75).toFixed(2)} total (~$6.98/photo). Under-30-minute delivery is a target after payment — not a guarantee.` },
               ] as const).map((opt) => (
                 <button key={opt.id} type="button" onClick={() => setServiceType(opt.id)} className={cn("w-full rounded-2xl border p-4 text-left", serviceType === opt.id ? "border-[#FF6A1A] bg-[#FF6A1A]/10" : "border-white/10 bg-black/20")}>
                   <p className="font-semibold">{opt.title}</p>
