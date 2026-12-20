@@ -10,9 +10,9 @@ import { WelcomeHome } from "@/components/home/WelcomeHome";
 export const Route = createFileRoute("/")({
   head: () =>
     pageHead({
-      title: `${SITE_NAME} — Professional Photo Editing & AI Studio`,
+      title: `${SITE_NAME} | Instant Photoshopper & AI Studio`,
       description:
-        "Professional human photo editing with Instant Photoshopper, plus AI Studio for image and video creation. Submit photos as a guest or sign in.",
+        "Get professional photo editing without Photoshop skills, or create images and videos with Motio2edit AI Studio. Upload your photo and tell us what you need.",
       path: "/",
     }),
   component: WelcomeHome,
