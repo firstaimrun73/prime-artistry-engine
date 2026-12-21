@@ -88,7 +88,8 @@ export function softwareApplicationJsonLd() {
       "@type": "Offer",
       price: "0",
       priceCurrency: "USD",
-      description: "Free Instant Photoshopper standard queue and free AI Studio starter credits; paid options available",
+      description:
+        "Free Instant Photoshopper standard queue and free AI Studio starter credits; paid options available",
     },
   };
 }
@@ -106,7 +107,7 @@ export function primaryServicesJsonLd() {
         name: "Instant Photoshopper",
         url: `${SITE_URL}/instant-photoshopper`,
         description:
-          "Professional human photo editing. Upload photos and describe what you need — no Photoshop skills required.",
+          "Professional online photo editing by human Photoshoppers. Restore old photos, remove objects, change backgrounds — free standard queue or paid priority.",
       },
       {
         "@type": "ListItem",
@@ -141,6 +142,69 @@ export function faqPageJsonLd(faqs: { q: string; a: string }[]) {
       name: f.q,
       acceptedAnswer: { "@type": "Answer", text: f.a },
     })),
+  };
+}
+
+export const INSTANT_PHOTOSHOPPER_FAQS: { q: string; a: string }[] = [
+  {
+    q: "What is Instant Photoshopper?",
+    a: "Instant Photoshopper is Motio2edit's professional human photo-editing service. Real Photoshop professionals restore, retouch, and refine your photos based on your instructions. It is not automated AI image generation.",
+  },
+  {
+    q: "What photo edits can I request?",
+    a: "Common requests include restoring old or damaged photos, removing unwanted objects or people, changing or cleaning backgrounds, portrait retouching, and product photo cleanup. Describe any custom edit in plain language.",
+  },
+  {
+    q: "Is Instant Photoshopper free?",
+    a: "Yes — you can submit on the free standard queue. It is slower and accepted according to capacity, with no under-30-minute delivery target. Optional paid priority and express options are available inside the request form.",
+  },
+  {
+    q: "Do I need a Motio2edit account?",
+    a: "Guests can submit with a name and email. Signed-in users can track requests more easily. Paid jobs still require verified PayPal payment before work starts.",
+  },
+  {
+    q: "How is this different from AI Studio?",
+    a: "AI Studio creates and transforms images and videos with AI. Instant Photoshopper is a human Photoshop service for careful manual edits on your existing photographs.",
+  },
+];
+
+/** Service schema for /instant-photoshopper (Google rich results friendly). */
+export function instantPhotoshopperServiceJsonLd() {
+  return {
+    "@context": "https://schema.org",
+    "@type": "Service",
+    name: "Instant Photoshopper",
+    serviceType: "Professional photo editing",
+    provider: {
+      "@type": "Organization",
+      name: SITE_NAME,
+      url: SITE_URL,
+    },
+    areaServed: "Worldwide",
+    url: `${SITE_URL}/instant-photoshopper`,
+    description:
+      "Professional human photo editing online. Restore old photos, remove objects, change backgrounds, and retouch portraits. Free standard queue or paid priority.",
+    isRelatedTo: {
+      "@type": "SoftwareApplication",
+      name: "Motio2edit AI Studio",
+      url: `${SITE_URL}/studio`,
+    },
+    offers: [
+      {
+        "@type": "Offer",
+        name: "Standard queue",
+        price: "0",
+        priceCurrency: "USD",
+        description: "Free standard queue. Slower; no under-30-minute delivery target.",
+      },
+      {
+        "@type": "Offer",
+        name: "Priority photo editing",
+        price: "4.99",
+        priceCurrency: "USD",
+        description: "From $4.99 per photo after verified payment. Final quote shown before PayPal.",
+      },
+    ],
   };
 }
 
