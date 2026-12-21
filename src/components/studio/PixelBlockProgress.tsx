@@ -1,14 +1,23 @@
 /** Pixel-block generation status — orange for image, crimson for video. */
+import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
 
 const ORANGE = "#FF6A1A";
 const CRIMSON = "#E11D48";
 
+/** Backend-aligned stage anchors (server does not stream a live %). */
 const STAGE_PCT: Record<string, number> = {
   preparing: 12,
   submitting: 28,
-  generating: 62,
+  generating: 58,
   finalizing: 88,
+};
+
+const STAGE_CAP: Record<string, number> = {
+  preparing: 24,
+  submitting: 40,
+  generating: 86,
+  finalizing: 96,
 };
 
 export function PixelBlockProgress({
@@ -23,17 +32,42 @@ export function PixelBlockProgress({
 }) {
   const accent = mode === "video" ? CRIMSON : ORANGE;
   const cells = 24;
-  const pct =
+  const base =
     status && STAGE_PCT[status] != null
       ? STAGE_PCT[status]
       : mode === "video"
         ? 45
         : 40;
+  const cap =
+    status && STAGE_CAP[status] != null
+      ? STAGE_CAP[status]
+      : mode === "video"
+        ? 70
+        : 65;
+
+  const [pct, setPct] = useState(base);
+
+  useEffect(() => {
+    setPct(base);
+    const t0 = Date.now();
+    const id = window.setInterval(() => {
+      const elapsed = (Date.now() - t0) / 1000;
+      // Ease toward stage cap while waiting on the network/backend (not a fake 100%).
+      const eased = base + (cap - base) * (1 - Math.exp(-elapsed / 14));
+      setPct(Math.min(cap, Math.round(eased)));
+    }, 400);
+    return () => window.clearInterval(id);
+  }, [base, cap, status]);
 
   return (
     <div
       className="relative overflow-hidden rounded-2xl border border-white/12 bg-black/50 p-4 shadow-xl backdrop-blur-xl"
       style={{ boxShadow: `0 0 0 1px ${accent}22, 0 12px 40px ${accent}18` }}
+      role="status"
+      aria-live="polite"
+      aria-valuenow={pct}
+      aria-valuemin={0}
+      aria-valuemax={100}
     >
       <div className="mb-2 flex items-center justify-between gap-3">
         <p className="text-sm font-semibold text-white">{statusText}</p>
@@ -63,7 +97,7 @@ export function PixelBlockProgress({
         })}
       </div>
       <p className="text-[11px] text-white/40">
-        {mode === "video" ? "Rendering video…" : "Rendering image…"}
+        {mode === "video" ? "Rendering video…" : "Rendering image…"} · stage progress
       </p>
       <style>{`
         @keyframes pixelPulse {
