@@ -2,10 +2,12 @@
  * /studio — public Studio entry for guests AND signed-in users.
  * Same AiStudioWorkspace for everyone. Generate still requires sign-in.
  * /editor remains a signed-in alias (deep links / legacy).
+ *
+ * Does not edit AiStudioWorkspace.tsx — promo banner is a thin overlay only.
  */
-import { createFileRoute, Outlet, useRouterState } from "@tanstack/react-router";
+import { createFileRoute, Link, Outlet, useRouterState } from "@tanstack/react-router";
 import { AiStudioWorkspace } from "@/components/studio/AiStudioWorkspace";
-import { Loader2 } from "lucide-react";
+import { Loader2, Aperture, X } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { useEffect, useState } from "react";
 import { useTheme } from "@/lib/theme";
@@ -30,16 +32,34 @@ function StudioLayout() {
 }
 
 function StudioOpen() {
-  const { loading } = useAuth();
+  const { user, loading } = useAuth();
   const { theme } = useTheme();
   const isDark = theme === "dark";
-  // Never block the studio forever if auth is slow / stuck
   const [forceOpen, setForceOpen] = useState(false);
+  const [hidePromo, setHidePromo] = useState(false);
+
   useEffect(() => {
     if (!loading) return;
     const t = window.setTimeout(() => setForceOpen(true), 2200);
     return () => window.clearTimeout(t);
   }, [loading]);
+
+  useEffect(() => {
+    try {
+      if (sessionStorage.getItem("ips-studio-promo-dismissed") === "1") setHidePromo(true);
+    } catch {
+      /* ignore */
+    }
+  }, []);
+
+  const dismissPromo = () => {
+    setHidePromo(true);
+    try {
+      sessionStorage.setItem("ips-studio-promo-dismissed", "1");
+    } catch {
+      /* ignore */
+    }
+  };
 
   if (loading && !forceOpen) {
     return (
@@ -57,6 +77,37 @@ function StudioOpen() {
     );
   }
 
-  // Guests and signed-in users share the same workspace (no /editor redirect).
-  return <AiStudioWorkspace initialMode="image" />;
+  return (
+    <div className="relative">
+      <AiStudioWorkspace initialMode="image" />
+      {!!user && !hidePromo && (
+        <div
+          className="pointer-events-none fixed inset-x-0 bottom-[max(5.5rem,env(safe-area-inset-bottom))] z-40 flex justify-center px-3"
+          role="status"
+        >
+          <div className="pointer-events-auto flex max-w-md items-center gap-2 rounded-2xl border border-[#FF6A1A]/40 bg-[#1a120e]/95 px-3 py-2.5 shadow-xl backdrop-blur-md">
+            <Aperture className="h-4 w-4 shrink-0 text-[#FF6A1A]" />
+            <p className="min-w-0 flex-1 text-xs leading-snug text-white/85">
+              <span className="font-semibold text-[#FF6A1A]">Try Instant Photoshopper</span>
+              {" — "}human photo editing, not AI generation.
+            </p>
+            <Link
+              to="/instant-photoshopper"
+              className="shrink-0 rounded-full bg-[#FF6A1A] px-3 py-1.5 text-[11px] font-semibold text-white"
+            >
+              Open
+            </Link>
+            <button
+              type="button"
+              onClick={dismissPromo}
+              className="shrink-0 rounded-full p-1 text-white/50 hover:bg-white/10 hover:text-white"
+              aria-label="Dismiss"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
 }
