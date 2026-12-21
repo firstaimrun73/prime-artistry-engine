@@ -1,10 +1,9 @@
 /**
  * Adsterra iframe banner — verified publisher keys only.
- * Loads atOptions + bauval.org script into a dedicated container.
- * Always shows a visible “Ad” label + subtle boundary so users
- * do not mistake the unit for product chrome.
+ * Only reserves layout space after the ad unit has actually loaded.
+ * Empty / failed loads collapse so the Studio layout stays full-width.
  */
-import { useEffect, useId, useRef } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import {
   ADSTERRA_BANNERS,
   ADS_CONFIG,
@@ -15,6 +14,7 @@ import { useRouterState } from "@tanstack/react-router";
 import { useAuth } from "@/lib/auth";
 import { isAdminEmail } from "@/lib/admin-config";
 import { shouldShowAds } from "@/lib/policy";
+import { cn } from "@/lib/utils";
 
 declare global {
   interface Window {
@@ -26,6 +26,13 @@ declare global {
       params: Record<string, unknown>;
     };
   }
+}
+
+function looksLikeAdContent(el: HTMLElement): boolean {
+  if (el.querySelector("iframe")) return true;
+  const kids = el.querySelectorAll("iframe, ins, [id*='container'], [class*='ads']");
+  if (kids.length > 0) return true;
+  return el.childElementCount > 1;
 }
 
 export function AdsterraBanner({
@@ -42,6 +49,8 @@ export function AdsterraBanner({
   const uid = useId().replace(/:/g, "");
   const { user, profile, loading } = useAuth();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const [adLoaded, setAdLoaded] = useState(false);
+  const [gaveUp, setGaveUp] = useState(false);
 
   const admin = isAdminEmail(profile?.email);
   const isGuest = !loading && !user;
@@ -58,11 +67,21 @@ export function AdsterraBanner({
         })));
 
   useEffect(() => {
-    if (!eligible || !containerRef.current) return;
+    if (!eligible) {
+      setAdLoaded(false);
+      setGaveUp(false);
+      return;
+    }
     const el = containerRef.current;
-    if (el.dataset.loaded === "1") return;
+    if (!el) return;
+    if (el.dataset.loaded === "1") {
+      if (looksLikeAdContent(el)) setAdLoaded(true);
+      return;
+    }
 
     el.innerHTML = "";
+    setAdLoaded(false);
+    setGaveUp(false);
 
     window.atOptions = {
       key: unit.key,
@@ -82,33 +101,62 @@ export function AdsterraBanner({
     el.appendChild(s);
     el.dataset.loaded = "1";
 
+    const mark = () => {
+      if (looksLikeAdContent(el)) setAdLoaded(true);
+    };
+
+    const mo = new MutationObserver(mark);
+    mo.observe(el, { childList: true, subtree: true, attributes: true });
+    const poll = window.setInterval(mark, 600);
+    const fail = window.setTimeout(() => {
+      if (!looksLikeAdContent(el)) setGaveUp(true);
+    }, 10000);
+
     return () => {
-      // leave DOM; policy gate cleans when ineligible
+      mo.disconnect();
+      window.clearInterval(poll);
+      window.clearTimeout(fail);
     };
   }, [eligible, unit.key, unit.height, unit.width, unit.src, uid]);
 
-  if (!eligible) return null;
+  if (!eligible || gaveUp) return null;
 
   return (
     <div
-      className={`relative flex w-full justify-center overflow-hidden ${className}`}
+      className={cn(
+        "relative flex w-full justify-center overflow-hidden transition-[opacity,height,margin] duration-300 ease-out",
+        adLoaded ? "opacity-100" : "pointer-events-none h-0 opacity-0",
+        className,
+      )}
       data-ad-placement={placement}
       data-ad-network="adsterra"
       data-ad-size={size}
+      data-ad-loaded={adLoaded ? "1" : "0"}
       role="complementary"
       aria-label="Advertisement"
+      aria-hidden={!adLoaded}
     >
-      {/* Visible boundary + Ad label so users do not confuse the unit with product UI */}
-      <div className="relative mx-auto w-full max-w-full overflow-hidden rounded-lg border border-border/70 bg-muted/20">
-        <div className="pointer-events-none absolute left-1.5 top-1.5 z-10 select-none">
-          <span className="inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-muted-foreground/90 bg-background/90 border border-border/60 shadow-sm">
-            Ad
-          </span>
-        </div>
+      <div
+        className={cn(
+          "relative mx-auto w-full max-w-full overflow-hidden rounded-2xl border border-white/10 bg-white/[0.04] shadow-lg backdrop-blur-xl",
+          !adLoaded && "border-transparent bg-transparent shadow-none",
+        )}
+      >
+        {adLoaded && (
+          <div className="pointer-events-none absolute left-1.5 top-1.5 z-10 select-none">
+            <span className="inline-flex items-center rounded-md border border-white/15 bg-black/50 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white/80 backdrop-blur-md">
+              Ad
+            </span>
+          </div>
+        )}
         <div
           ref={containerRef}
-          className="mx-auto max-w-full pt-5"
-          style={{ minHeight: unit.height, minWidth: Math.min(unit.width, 320) }}
+          className={cn("mx-auto max-w-full", adLoaded && "pt-5")}
+          style={
+            adLoaded
+              ? { minHeight: unit.height, minWidth: Math.min(unit.width, 320) }
+              : { minHeight: 0, width: 1, height: 1, overflow: "hidden", position: "absolute", left: -9999 }
+          }
         />
       </div>
     </div>

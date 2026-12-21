@@ -9,7 +9,7 @@ export type DiscoverItem = {
 
 /**
  * Horizontal auto-scrolling Discover strip.
- * Hidden while the user is focused on / typing in the prompt bar.
+ * Consistent 4:3 tiles, object-cover, liquid glass edges, smooth loop.
  */
 export function DiscoverGrid({
   items,
@@ -18,12 +18,10 @@ export function DiscoverGrid({
 }: {
   items: DiscoverItem[];
   onPick?: (item: DiscoverItem) => void;
-  /** Hide the strip while prompt is focused or has content */
   hidden?: boolean;
 }) {
   if (hidden || !items.length) return null;
 
-  // Duplicate for seamless loop
   const loop = items.length < 6 ? [...items, ...items, ...items] : [...items, ...items];
 
   return (
@@ -34,22 +32,38 @@ export function DiscoverGrid({
       <div className="m2e-discover-track relative -mx-1">
         <style>{`
           @keyframes m2e-discover-scroll {
-            0% { transform: translateX(0); }
-            100% { transform: translateX(-50%); }
+            0% { transform: translate3d(0,0,0); }
+            100% { transform: translate3d(-50%,0,0); }
           }
           .m2e-discover-track .m2e-discover-row {
             display: flex;
-            gap: 0.5rem;
+            gap: 0.625rem;
             width: max-content;
-            animation: m2e-discover-scroll 28s linear infinite;
+            animation: m2e-discover-scroll 32s linear infinite;
+            will-change: transform;
           }
           .m2e-discover-track:hover .m2e-discover-row,
           .m2e-discover-track:focus-within .m2e-discover-row {
             animation-play-state: paused;
           }
+          @media (hover: none) {
+            .m2e-discover-track:active .m2e-discover-row {
+              animation-play-state: paused;
+            }
+          }
           @media (prefers-reduced-motion: reduce) {
             .m2e-discover-track .m2e-discover-row {
               animation: none;
+            }
+          }
+          .m2e-discover-card {
+            aspect-ratio: 4 / 3;
+            width: 7.5rem;
+            height: auto;
+          }
+          @media (min-width: 640px) {
+            .m2e-discover-card {
+              width: 9rem;
             }
           }
         `}</style>
@@ -61,7 +75,7 @@ export function DiscoverGrid({
                 <button
                   type="button"
                   onClick={() => onPick?.(t)}
-                  className="block h-20 w-28 overflow-hidden rounded-xl border border-white/10 bg-white/5 transition active:scale-[0.98] sm:h-24 sm:w-32"
+                  className="m2e-discover-card group relative block overflow-hidden rounded-2xl border border-white/12 bg-white/5 shadow-md backdrop-blur-md transition duration-300 ease-out active:scale-[0.97] hover:border-white/25 hover:shadow-lg"
                   aria-label={t.title || t.alt || "Discover sample"}
                 >
                   {src ? (
@@ -70,21 +84,14 @@ export function DiscoverGrid({
                       alt={t.alt || t.title || ""}
                       loading="lazy"
                       decoding="async"
-                      className="h-full w-full object-cover"
-                      onError={(e) => {
-                        const el = e.currentTarget;
-                        el.style.display = "none";
-                        const fallback = el.nextElementSibling as HTMLElement | null;
-                        if (fallback) fallback.hidden = false;
-                      }}
+                      className="h-full w-full object-cover transition duration-500 ease-out group-hover:scale-105"
                     />
-                  ) : null}
-                  <span
-                    className="flex h-full w-full items-center justify-center px-2 text-[10px] text-foreground/40"
-                    hidden={Boolean(src)}
-                  >
-                    {t.title || "Sample"}
-                  </span>
+                  ) : (
+                    <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-white/10 to-white/5 text-[10px] text-white/40">
+                      Sample
+                    </div>
+                  )}
+                  <span className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/35 via-transparent to-white/5 opacity-80" />
                 </button>
               </li>
             );
