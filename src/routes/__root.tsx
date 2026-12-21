@@ -25,6 +25,7 @@ import {
   organizationJsonLd,
   websiteJsonLd,
   softwareApplicationJsonLd,
+  primaryServicesJsonLd,
 } from "../lib/seo";
 
 function NotFoundComponent() {
@@ -103,6 +104,7 @@ const STRUCTURED_DATA_SCRIPT = JSON.stringify([
   organizationJsonLd(),
   websiteJsonLd(),
   softwareApplicationJsonLd(),
+  primaryServicesJsonLd(),
 ]);
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
@@ -114,10 +116,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         content:
           "width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover",
       },
-      { title: `${SITE_NAME} — AI Photo & Video Editor` },
+      { title: `${SITE_NAME} | Instant Photoshopper & AI Studio` },
       { name: "description", content: SITE_BRAND_DESCRIPTION },
       { name: "robots", content: "index, follow, max-image-preview:large" },
-      { property: "og:title", content: `${SITE_NAME} — AI Photo & Video Editor` },
+      { property: "og:title", content: `${SITE_NAME} | Instant Photoshopper & AI Studio` },
       { property: "og:description", content: SITE_BRAND_DESCRIPTION },
       { property: "og:type", content: "website" },
       { property: "og:url", content: SITE_URL },

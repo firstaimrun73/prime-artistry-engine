@@ -4,14 +4,16 @@ import { useServerFn } from "@tanstack/react-start";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { listPublicFeedback, type PublicFeedback } from "@/lib/feedback.functions";
+import { pageHead } from "@/lib/seo";
 
 export const Route = createFileRoute("/feedback")({
-  head: () => ({
-    meta: [
-      { title: "What our users say — MOTIO2EDIT" },
-      { name: "description", content: "Real feedback from real Motio2Edit users." },
-    ],
-  }),
+  head: () =>
+    pageHead({
+      title: "What our users say — Motio2edit",
+      description: "Feedback from Motio2edit users.",
+      path: "/feedback",
+      noindex: true,
+    }),
   component: FeedbackPage,
 });
 

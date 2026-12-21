@@ -3,8 +3,10 @@
 /** Primary production host — apex motio2edit.com 308-redirects here in Vercel. */
 export const SITE_URL = "https://www.motio2edit.com";
 export const SITE_NAME = "Motio2edit";
+
+/** Brand description for Organization / WebSite schema and default OG. */
 export const SITE_BRAND_DESCRIPTION =
-  "Motio2edit.com is an AI-powered photo and video editing platform offering image enhancement, photo restoration, image upscaling, object removal, creative photo effects, AI editing tools, and video creation features.";
+  "Motio2edit offers Instant Photoshopper — professional human photo editing — and AI Studio for AI image and video creation. Upload a photo and tell us what you need, or create with AI.";
 
 export const DEFAULT_OG_IMAGE =
   "https://storage.googleapis.com/gpt-engineer-file-uploads/1IssfTbY1iUB1etzG4012PVyW3P2/social-images/social-1781815143053-file_0000000030e0720789c4ed52cd0751aa.webp";
@@ -15,14 +17,20 @@ export type PageSeoInput = {
   path?: string;
   image?: string;
   type?: "website" | "article";
+  /** When true: noindex,follow — page stays crawlable for links but is not a ranking target. */
   noindex?: boolean;
 };
 
 /** TanStack Router `head()` meta + link fragments for a public page. */
 export function pageHead(input: PageSeoInput) {
-  const url = input.path ? `${SITE_URL}${input.path.startsWith("/") ? input.path : `/${input.path}`}` : SITE_URL;
+  const url = input.path
+    ? `${SITE_URL}${input.path.startsWith("/") ? input.path : `/${input.path}`}`
+    : SITE_URL;
   const image = input.image || DEFAULT_OG_IMAGE;
-  const robots = input.noindex ? "noindex, nofollow" : "index, follow, max-image-preview:large";
+  // Prefer noindex,follow so equity can still flow; never block Googlebot in robots.txt for these.
+  const robots = input.noindex
+    ? "noindex, follow"
+    : "index, follow, max-image-preview:large";
   return {
     meta: [
       { title: input.title },
@@ -55,6 +63,7 @@ export function organizationJsonLd() {
   };
 }
 
+/** WebSite schema without SearchAction (avoids outdated sitelinks-searchbox patterns). */
 export function websiteJsonLd() {
   return {
     "@context": "https://schema.org",
@@ -63,11 +72,6 @@ export function websiteJsonLd() {
     url: SITE_URL,
     description: SITE_BRAND_DESCRIPTION,
     publisher: { "@type": "Organization", name: SITE_NAME, url: SITE_URL },
-    potentialAction: {
-      "@type": "SearchAction",
-      target: `${SITE_URL}/faq?q={search_term_string}`,
-      "query-input": "required name=search_term_string",
-    },
   };
 }
 
@@ -84,8 +88,34 @@ export function softwareApplicationJsonLd() {
       "@type": "Offer",
       price: "0",
       priceCurrency: "USD",
-      description: "Free plan with starter credits; paid monthly plans available",
+      description: "Free Instant Photoshopper standard queue and free AI Studio starter credits; paid options available",
     },
+  };
+}
+
+/** Optional ItemList of the two primary public services (homepage). */
+export function primaryServicesJsonLd() {
+  return {
+    "@context": "https://schema.org",
+    "@type": "ItemList",
+    name: "Motio2edit primary services",
+    itemListElement: [
+      {
+        "@type": "ListItem",
+        position: 1,
+        name: "Instant Photoshopper",
+        url: `${SITE_URL}/instant-photoshopper`,
+        description:
+          "Professional human photo editing. Upload photos and describe what you need — no Photoshop skills required.",
+      },
+      {
+        "@type": "ListItem",
+        position: 2,
+        name: "AI Studio",
+        url: `${SITE_URL}/studio`,
+        description: "AI-powered image and video creation and transformation in Motio2edit Studio.",
+      },
+    ],
   };
 }
 
@@ -135,27 +165,30 @@ export function articleJsonLd(input: {
   };
 }
 
-/** Public paths for sitemap — no auth, checkout, or account surfaces. */
+/**
+ * Public sitemap paths — primary services first.
+ * Exclude account, admin, checkout, and noindex utility pages.
+ */
 export const SITEMAP_PATHS: { path: string; changefreq: "weekly" | "monthly"; priority: string }[] = [
   { path: "/", changefreq: "weekly", priority: "1.0" },
-  { path: "/features", changefreq: "weekly", priority: "0.9" },
-  { path: "/pricing", changefreq: "weekly", priority: "0.9" },
-  { path: "/about", changefreq: "monthly", priority: "0.8" },
-  { path: "/faq", changefreq: "monthly", priority: "0.8" },
-  { path: "/support", changefreq: "monthly", priority: "0.6" },
-  { path: "/trust", changefreq: "monthly", priority: "0.6" },
-  { path: "/security", changefreq: "monthly", priority: "0.5" },
+  { path: "/instant-photoshopper", changefreq: "weekly", priority: "0.95" },
+  { path: "/studio", changefreq: "weekly", priority: "0.95" },
+  { path: "/pricing", changefreq: "weekly", priority: "0.8" },
+  { path: "/about", changefreq: "monthly", priority: "0.6" },
+  { path: "/support", changefreq: "monthly", priority: "0.55" },
   { path: "/privacy", changefreq: "monthly", priority: "0.4" },
   { path: "/terms", changefreq: "monthly", priority: "0.4" },
-  { path: "/feedback", changefreq: "monthly", priority: "0.5" },
-  { path: "/learn", changefreq: "weekly", priority: "0.8" },
-  { path: "/learn/ai-photo-restoration", changefreq: "monthly", priority: "0.7" },
-  { path: "/learn/improve-old-photos", changefreq: "monthly", priority: "0.7" },
-  { path: "/learn/ai-image-upscaling", changefreq: "monthly", priority: "0.7" },
-  { path: "/learn/remove-objects-from-photos", changefreq: "monthly", priority: "0.7" },
-  { path: "/learn/circle-to-edit", changefreq: "monthly", priority: "0.7" },
-  { path: "/learn/ai-vs-traditional-editing", changefreq: "monthly", priority: "0.7" },
-  { path: "/learn/ai-video-editing", changefreq: "monthly", priority: "0.7" },
-  { path: "/studio/image/circle-info", changefreq: "monthly", priority: "0.6" },
-  { path: "/studio/image/remove-bg-info", changefreq: "monthly", priority: "0.6" },
+  { path: "/trust", changefreq: "monthly", priority: "0.4" },
+  { path: "/security", changefreq: "monthly", priority: "0.4" },
+  // Secondary marketing / guides kept indexable but lower priority (sitelink demotion)
+  { path: "/faq", changefreq: "monthly", priority: "0.35" },
+  { path: "/features", changefreq: "monthly", priority: "0.3" },
+  { path: "/learn", changefreq: "monthly", priority: "0.35" },
+  { path: "/learn/ai-photo-restoration", changefreq: "monthly", priority: "0.3" },
+  { path: "/learn/improve-old-photos", changefreq: "monthly", priority: "0.3" },
+  { path: "/learn/ai-image-upscaling", changefreq: "monthly", priority: "0.3" },
+  { path: "/learn/remove-objects-from-photos", changefreq: "monthly", priority: "0.3" },
+  { path: "/learn/circle-to-edit", changefreq: "monthly", priority: "0.3" },
+  { path: "/learn/ai-vs-traditional-editing", changefreq: "monthly", priority: "0.3" },
+  { path: "/learn/ai-video-editing", changefreq: "monthly", priority: "0.3" },
 ];

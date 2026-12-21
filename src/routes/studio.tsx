@@ -10,18 +10,16 @@ import { useAuth } from "@/lib/auth";
 import { useEffect, useState } from "react";
 import { useTheme } from "@/lib/theme";
 import { cn } from "@/lib/utils";
+import { pageHead } from "@/lib/seo";
 
 export const Route = createFileRoute("/studio")({
-  head: () => ({
-    meta: [
-      { title: "AI Studio — Motio2edit" },
-      {
-        name: "description",
-        content: "AI Image & Video Studio — upload, describe, generate. Motio2edit.",
-      },
-      { property: "og:title", content: "AI Studio — Motio2edit" },
-    ],
-  }),
+  head: () =>
+    pageHead({
+      title: "AI Studio — Motio2edit",
+      description:
+        "Create and transform images and videos with Motio2edit AI Studio. Upload, describe your idea, and generate — image and video modes.",
+      path: "/studio",
+    }),
   component: StudioLayout,
 });
 

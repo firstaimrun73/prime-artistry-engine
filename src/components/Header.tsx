@@ -3,12 +3,10 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { useAuth } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { CrownBadge } from "@/components/CrownBadge";
 import { BrandMark } from "@/components/BrandMark";
 import { isAdminEmail } from "@/lib/admin-config";
 import { isPaidPlan } from "@/lib/policy";
 import { resolveAvatarSrc } from "@/lib/avatar-presets";
-import type { PlanId } from "@/lib/plans";
 import {
   Menu,
   X,
@@ -19,14 +17,14 @@ import {
   LifeBuoy,
   LayoutGrid,
   ShieldCheck,
-  Compass,
-  Wand2,
   Aperture,
+  Wand2,
+  Ticket,
 } from "lucide-react";
 
 /**
- * Minimal premium chrome:
- *  [Hamburger]  Motio2edit  [Profile + credits / Sign in]
+ * Site chrome: hamburger + brand + sign-in / profile.
+ * Organised Create · Account · Help groups.
  */
 export function Header() {
   const { user, profile } = useAuth();
@@ -55,7 +53,7 @@ export function Header() {
   return (
     <>
       <header className="sticky top-0 z-40 border-b border-border/40 bg-background/85 backdrop-blur-xl supports-[backdrop-filter]:bg-background/70">
-        <div className="mx-auto flex h-14 max-w-3xl items-center justify-between gap-2 px-3 sm:h-16 sm:px-4">
+        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-2 px-3 sm:h-16 sm:px-4">
           <button
             type="button"
             onClick={() => setOpen(true)}
@@ -66,39 +64,48 @@ export function Header() {
           </button>
 
           <Link
-            to="/studio"
+            to="/"
             className="notranslate absolute left-1/2 top-1/2 flex -translate-x-1/2 -translate-y-1/2 items-center gap-1.5"
             translate="no"
-            aria-label="Motio2edit AI Studio"
+            aria-label="Motio2edit home"
           >
             <BrandMark />
           </Link>
 
-          <div className="flex shrink-0 items-center">
+          <div className="flex shrink-0 items-center gap-2">
+            {!user && (
+              <Button
+                size="sm"
+                variant="ghost"
+                className="hidden rounded-full px-3 text-xs sm:inline-flex"
+                onClick={() => go("/instant-photoshopper")}
+              >
+                Photoshopper
+              </Button>
+            )}
             {user ? (
-           <Link
-  to="/profile"
-  className="flex shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl px-2 py-1 transition hover:bg-secondary"
-  aria-label="Profile and credits"
->
-  <Avatar className="h-9 w-9 border border-border/50">
-    <AvatarImage src={avatarSrc} alt="" />
-    <AvatarFallback className="text-xs">
-      {(profile?.display_name || profile?.email || "U")
-        .slice(0, 1)
-        .toUpperCase()}
-    </AvatarFallback>
-  </Avatar>
-
-  <span className="text-[11px] font-bold leading-none text-[#FF6A1A] tabular-nums">
-    {credits != null ? credits : "—"}
-  </span>
-</Link>
+              <Link
+                to="/profile"
+                className="flex shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl px-2 py-1 transition hover:bg-secondary"
+                aria-label="Profile and credits"
+              >
+                <Avatar className="h-9 w-9 border border-border/50">
+                  <AvatarImage src={avatarSrc} alt="" />
+                  <AvatarFallback className="text-xs">
+                    {(profile?.display_name || profile?.email || "U").slice(0, 1).toUpperCase()}
+                  </AvatarFallback>
+                </Avatar>
+                <span className="text-[11px] font-bold leading-none text-[#FF6A1A] tabular-nums">
+                  {credits != null ? credits : "\u2014"}
+                </span>
+              </Link>
             ) : (
               <Button
                 size="sm"
-                className="rounded-full px-4"
-                onClick={() => navigate({ to: "/auth", search: { mode: "signin", redirect: "/studio" } })}
+                className="rounded-full bg-[#FF6A1A] px-4 hover:bg-[#FF7A2E]"
+                onClick={() =>
+                  navigate({ to: "/auth", search: { mode: "signin", redirect: "/" } })
+                }
               >
                 Sign in
               </Button>
@@ -128,24 +135,43 @@ export function Header() {
               </button>
             </div>
 
-            <p className="px-4 pt-4 text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
-              AI creative workspace
-            </p>
-
             <nav className="flex flex-1 flex-col gap-0.5 overflow-y-auto px-2 py-3">
+              <p className="px-3 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                Create
+              </p>
+              <DrawerLink
+                icon={Aperture}
+                label="Instant Photoshopper"
+                onClick={() => go("/instant-photoshopper")}
+              />
               <DrawerLink icon={Sparkles} label="AI Studio" onClick={() => go("/studio")} />
-              <DrawerLink icon={Compass} label="Discover" onClick={() => go("/discover")} />
-              {/* Instant Photoshopper temporarily disabled */}
+              <DrawerLink
+                icon={Wand2}
+                label="Maluto AI"
+                onClick={() => go("/studio/image/auto-edit")}
+              />
 
-              <DrawerLink icon={Crown} label="Pricing & upgrade" onClick={() => go("/pricing")} />
+              <p className="px-3 pb-1 pt-4 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                Account
+              </p>
               <DrawerLink
                 icon={User}
                 label="Profile"
                 onClick={() => go(user ? "/profile" : "/auth")}
               />
-              <div className="my-2 border-t border-border" />
-              <DrawerLink icon={Wand2} label="Maluto AI" onClick={() => go("/studio/image/auto-edit")} />
-              {paid && <DrawerLink icon={LayoutGrid} label="History" onClick={() => go("/history")} />}
+              <DrawerLink
+                icon={Ticket}
+                label="My tickets"
+                onClick={() => go(user ? "/tickets" : "/auth")}
+              />
+              <DrawerLink icon={Crown} label="Pricing" onClick={() => go("/pricing")} />
+              {paid && (
+                <DrawerLink icon={LayoutGrid} label="History" onClick={() => go("/history")} />
+              )}
+
+              <p className="px-3 pb-1 pt-4 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                Help
+              </p>
               <DrawerLink icon={HelpCircle} label="FAQ" onClick={() => go("/faq")} />
               <DrawerLink icon={LifeBuoy} label="Support" onClick={() => go("/support")} />
               {admin && (
@@ -155,12 +181,14 @@ export function Header() {
 
             <div className="border-t border-border p-4">
               <p className="text-xs leading-relaxed text-muted-foreground">
-                Motio2edit — turn text or images into videos with sound, restyle clips, and enhance
-                photos online.
+                Motio2edit — professional photo editing and AI creative tools.
               </p>
               {!user && (
-                <Button className="mt-3 w-full rounded-xl" onClick={() => go("/auth")}>
-                  Sign in to create
+                <Button
+                  className="mt-3 w-full rounded-xl bg-[#FF6A1A] hover:bg-[#FF7A2E]"
+                  onClick={() => go("/auth")}
+                >
+                  Get started
                 </Button>
               )}
             </div>

@@ -55,13 +55,11 @@ const VIDEO_SUGGESTIONS = [
 
 const uid = () => `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
 
-/** Local reference media (image edit / i2v / v2v). Max 6 images; video mode uses 1 media. */
 type RefItem = {
   id: string;
   preview: string;
   kind: "image" | "video";
   file?: File;
-  /** Already-hosted https URL (e.g. continue-from-result) */
   remoteUrl?: string;
 };
 const MAX_IMAGE_REFS = 6;
@@ -72,17 +70,15 @@ const DEFAULT_DISCOVER: DiscoverItem[] = getDiscoverImageSamples()
   .map((s) => ({
     id: s.id,
     title: s.title,
-    prompt: s.prompt ?? s.title,
+    prompt: (s.prompt && s.prompt.trim()) || `Edit in this style: ${s.title}`,
     imageUrl: s.url,
   }));
 
-// One toast id per kind → a repeated message replaces itself instead of stacking.
 const T = { validation: "studio-validation", upload: "studio-upload", voice: "studio-voice" } as const;
 
 export function AiStudioWorkspace({
   initialMode = "image",
   forceAuthShell = false,
-  /** Pass the same 12 Discover items your page already uses. */
   discoverItems = [],
 }: {
   initialMode?: StudioMode;
@@ -117,7 +113,6 @@ export function AiStudioWorkspace({
   const showAds =
     !loading && shouldShowAds({ plan: profile?.plan, email: profile?.email, isAdmin, isGuest: !user });
   const customized = isCustomized(settings, isVideo);
-  // Hide Discover carousel while user is editing the prompt or has refs
   const hideDiscover = promptFocused || prompt.trim().length > 0 || refs.length > 0 || messages.length > 0;
 
   const patchSettings = useCallback((patch: Partial<ComposerSettings>) => {
@@ -211,7 +206,6 @@ export function AiStudioWorkspace({
   const onFile = (e: React.ChangeEvent<HTMLInputElement>) => {
     const incoming = Array.from(e.target.files ?? []);
     e.target.value = "";
-
     if (!incoming.length) return;
     setRefs((prev) => {
       let next = [...prev];
@@ -334,14 +328,12 @@ export function AiStudioWorkspace({
 
       const studioTier = intelligence === "premium" ? ("pro" as const) : ("standard" as const);
       const workspaceMode = customized ? ("composer" as const) : ("auto" as const);
-
       const primary = uploaded[0];
       let videoMode: "text" | "image" | "video" = "text";
       if (isVideo) {
         if (primary?.kind === "video") videoMode = "video";
         else if (primary?.kind === "image") videoMode = "image";
       }
-
       const imageUrls = uploaded.filter((u) => u.kind === "image").map((u) => u.url);
       const primaryUrl = primary?.url ?? null;
 
@@ -373,7 +365,6 @@ export function AiStudioWorkspace({
             },
       });
       if (runId !== runIdRef.current) return;
-
       const url = (res as { outputUrl?: string })?.outputUrl || (res as { url?: string })?.url || null;
       if (!url) throw new Error("No result returned. Try again.");
       updateAiMessage(aiId, {
@@ -443,10 +434,8 @@ export function AiStudioWorkspace({
   return (
     <div className="flex min-h-[100dvh] flex-col overflow-x-clip bg-background text-foreground" data-studio-mode={mode}>
       <Header />
-
       <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-3 px-3 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 sm:px-4">
         <StudioModeSwitch mode={mode} onChange={onModeChange} />
-
         <ComposerControls
           isVideo={isVideo}
           accent={accent}
@@ -460,7 +449,6 @@ export function AiStudioWorkspace({
           costLabel={isVideo ? "Cost shown by server" : `~${imageCost} credits`}
           disabled={generating}
         />
-
         <StudioChat
           messages={messages}
           accent={accent}
@@ -473,13 +461,8 @@ export function AiStudioWorkspace({
           }}
           onReusePrompt={focusPrompt}
         />
-
-        {/* Reference strip — always visible when files are selected */}
         {refs.length > 0 && (
-          <div
-            className="rounded-2xl border border-[#FF6A1A]/35 bg-[#FF6A1A]/10 p-2.5"
-            data-refs-strip="1"
-          >
+          <div className="rounded-2xl border border-[#FF6A1A]/35 bg-[#FF6A1A]/10 p-2.5" data-refs-strip="1">
             <div className="mb-2 flex items-center justify-between gap-2">
               <p className="text-xs font-semibold text-[#FF6A1A]">
                 {isVideo
@@ -490,41 +473,25 @@ export function AiStudioWorkspace({
                     ? `References · ${refs.length}/${MAX_IMAGE_REFS}`
                     : "Image edit · 1 reference"}
               </p>
-              <button
-                type="button"
-                onClick={clearInput}
-                className="rounded-full border border-white/20 bg-black/30 px-2.5 py-1 text-[11px] font-semibold text-white/80"
-              >
+              <button type="button" onClick={clearInput} className="rounded-full border border-white/20 bg-black/30 px-2.5 py-1 text-[11px] font-semibold text-white/80">
                 Clear all
               </button>
             </div>
             <div className="flex gap-2 overflow-x-auto pb-0.5">
               {refs.map((r) => (
-                <div
-                  key={r.id}
-                  className="relative h-[72px] w-[72px] shrink-0 overflow-hidden rounded-xl border-2 border-white/25 bg-black/40 shadow-md"
-                >
+                <div key={r.id} className="relative h-[72px] w-[72px] shrink-0 overflow-hidden rounded-xl border-2 border-white/25 bg-black/40 shadow-md">
                   {r.kind === "video" ? (
                     <video src={r.preview} className="h-full w-full object-cover" muted playsInline />
                   ) : (
                     <img src={r.preview} alt="Reference" className="h-full w-full object-cover" />
                   )}
-                  <button
-                    type="button"
-                    onClick={() => removeRef(r.id)}
-                    className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-black/80 text-xs font-bold text-white"
-                    aria-label="Remove reference"
-                  >
+                  <button type="button" onClick={() => removeRef(r.id)} className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-black/80 text-xs font-bold text-white" aria-label="Remove reference">
                     ×
                   </button>
                 </div>
               ))}
               {!isVideo && refs.length < MAX_IMAGE_REFS && (
-                <button
-                  type="button"
-                  onClick={requestUpload}
-                  className="flex h-[72px] w-[72px] shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl border-2 border-dashed border-[#FF6A1A]/50 text-[11px] font-semibold text-[#FF6A1A]"
-                >
+                <button type="button" onClick={requestUpload} className="flex h-[72px] w-[72px] shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl border-2 border-dashed border-[#FF6A1A]/50 text-[11px] font-semibold text-[#FF6A1A]">
                   <span className="text-lg leading-none">+</span>
                   Add
                 </button>
@@ -532,7 +499,6 @@ export function AiStudioWorkspace({
             </div>
           </div>
         )}
-
         <PromptBar
           textareaRef={textareaRef}
           value={prompt}
@@ -548,7 +514,6 @@ export function AiStudioWorkspace({
           onFocusChange={setPromptFocused}
         />
         <input ref={fileRef} type="file" accept={isVideo ? "image/*,video/*" : "image/*"} multiple={!isVideo} className="hidden" onChange={onFile} />
-
         {isVideo && !videoOk && signedIn && !isAdmin && (
           <p className="text-center text-xs">
             <Link to="/pricing" className="font-medium underline" style={{ color: accent }}>
@@ -556,26 +521,36 @@ export function AiStudioWorkspace({
             </Link>
           </p>
         )}
-
-        <DiscoverGrid items={discoverList} hidden={hideDiscover} onPick={(t) => t.prompt && focusPrompt(t.prompt)} />
-
+        <DiscoverGrid
+          items={discoverList}
+          hidden={hideDiscover}
+          onPick={(t) => {
+            const text = (t.prompt && t.prompt.trim()) || (t.title ? `Edit in this style: ${t.title}` : "");
+            if (!text) {
+              toast.message("This sample has no prompt yet — type your own idea below.");
+              return;
+            }
+            focusPrompt(text);
+            toast.message("Prompt added — review it, then press Generate when ready.");
+            requestAnimationFrame(() => {
+              textareaRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+            });
+          }}
+        />
         {messages.length > 0 && (
           <button type="button" onClick={startNew} disabled={generating} className="self-center text-xs text-foreground/50 hover:text-foreground disabled:opacity-50">
             Start a new session
           </button>
         )}
-
         <p className="text-center text-[11px] leading-snug text-foreground/40">
           Motion2Ai can do mistakes. Please double-check responses.
         </p>
-
         {showAds && (
           <div>
             <div className="mb-1 text-[10px] font-medium uppercase tracking-wider text-foreground/30">Ads</div>
             <AdsterraResponsiveBanner placement="studio-guest-bottom" />
           </div>
         )}
-
         {isGuest && (
           <p className="text-center text-xs text-foreground/40">
             Already have an account?{" "}
@@ -584,7 +559,6 @@ export function AiStudioWorkspace({
             </button>
           </p>
         )}
-
       </main>
     </div>
   );
