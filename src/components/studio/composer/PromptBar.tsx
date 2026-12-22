@@ -39,6 +39,7 @@ const MAX_LINES = 5;
 const MIN_H = LINE_HEIGHT + PAD_TOP + PAD_BOTTOM;
 const MAX_H = LINE_HEIGHT * MAX_LINES + PAD_TOP + PAD_BOTTOM;
 
+const BAR_BG = "#0b0b0b";
 const ORANGE = "#ff6a1a";
 
 const Svg = ({ children }: { children: React.ReactNode }) => (
@@ -139,35 +140,13 @@ function PromptBar({
         .m2e-script-scroll { scrollbar-width: thin; scrollbar-color: rgba(255,106,26,.85) transparent; }
         .m2e-script-scroll::-webkit-scrollbar { width: 3px; }
         .m2e-script-scroll::-webkit-scrollbar-thumb { background: rgba(255,106,26,.85); border-radius: 999px; }
-        @keyframes m2e-bar-in {
-          from { opacity: 0; transform: translateY(8px) scale(0.98); }
-          to { opacity: 1; transform: translateY(0) scale(1); }
-        }
-        .m2e-prompt-shell {
-          animation: m2e-bar-in 0.35s cubic-bezier(0.22,1,0.36,1) both;
-          border: 1px solid rgba(255,255,255,0.14);
-          box-shadow: 0 12px 40px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.08);
-        }
-        @supports (backdrop-filter: blur(20px)) or (-webkit-backdrop-filter: blur(20px)) {
-          .m2e-prompt-shell { background: rgba(12,12,14,0.55) !important; }
-        }
         @keyframes m2e-mic-pulse {
           0%,100% { box-shadow: 0 0 0 0 rgba(255,106,26,.5); }
           50% { box-shadow: 0 0 0 8px rgba(255,106,26,0); }
         }
-        @media (prefers-reduced-motion: reduce) {
-          .m2e-prompt-shell { animation: none; }
-        }
       `}</style>
 
-      <div
-        className="m2e-prompt-shell relative w-full overflow-hidden rounded-[28px]"
-        style={{
-          background: "rgba(12,12,14,0.72)",
-          WebkitBackdropFilter: "saturate(180%) blur(20px)",
-          backdropFilter: "saturate(180%) blur(20px)",
-        }}
-      >
+      <div className="relative w-full overflow-hidden rounded-[28px]" style={{ background: BAR_BG }}>
         <textarea
           ref={ref}
           value={value}
@@ -203,7 +182,7 @@ function PromptBar({
             width: 64,
             height: PAD_BOTTOM + 2,
             opacity: hasText ? 1 : 0,
-            background: "linear-gradient(to left, rgba(11,11,11,0) 0%, rgba(12,12,14,0.85) 70%)",
+            background: `linear-gradient(to left, rgba(11,11,11,0) 0%, ${BAR_BG} 70%)`,
           }}
         />
 
@@ -211,7 +190,7 @@ function PromptBar({
           type="button"
           onClick={upload}
           aria-label="Upload reference"
-          className="absolute bottom-[7px] left-2 flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-white/10 text-white backdrop-blur-md transition duration-200 active:scale-95 hover:bg-white/15"
+          className="absolute bottom-[7px] left-2 flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-white/10 text-white"
         >
           <UploadIcon />
         </button>
@@ -222,7 +201,7 @@ function PromptBar({
               type="button"
               onClick={() => setScriptOpen(true)}
               aria-label="Open script mode"
-              className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-white/10 text-white backdrop-blur-md transition duration-200 active:scale-95 hover:bg-white/15"
+              className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-white/10 text-white"
             >
               <ExpandIcon />
             </button>
@@ -233,7 +212,7 @@ function PromptBar({
             onClick={mic}
             aria-label={listening ? "Stop dictation" : "Start dictation"}
             aria-pressed={listening}
-            className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-white/10 text-white backdrop-blur-md transition duration-200 active:scale-95 hover:bg-white/15"
+            className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-white/10 text-white"
             style={listening ? { animation: "m2e-mic-pulse 1.2s infinite", borderColor: genAccent } : undefined}
           >
             <MicIcon />
@@ -244,8 +223,8 @@ function PromptBar({
             onClick={() => { if (!isBusy) submit(); }}
             disabled={isBusy}
             aria-label="Generate"
-            className="flex h-10 items-center justify-center gap-2 rounded-full px-3 text-[15px] font-semibold text-white shadow-lg transition duration-200 active:scale-95 disabled:opacity-70 sm:px-5"
-            style={{ background: genAccent, boxShadow: `0 6px 20px ${genAccent}59` }}
+            className="flex h-10 items-center justify-center gap-2 rounded-full px-3 text-[15px] font-semibold text-white disabled:opacity-70 sm:px-5"
+            style={{ background: genAccent, boxShadow: "0 6px 18px rgba(255,106,26,.35)" }}
           >
             {isBusy ? <Spinner /> : <SparkIcon />}
             <span className="hidden sm:inline">Generate</span>
@@ -260,11 +239,7 @@ function PromptBar({
             aria-modal="true"
             aria-label="Script mode"
             className="fixed inset-0 z-[100] flex flex-col p-4"
-            style={{
-              background: "rgba(12,12,14,0.92)",
-              WebkitBackdropFilter: "blur(24px)",
-              backdropFilter: "blur(24px)",
-            }}
+            style={{ background: BAR_BG }}
           >
             <div className="mb-3 flex items-center justify-between">
               <div className="flex items-center gap-3">
@@ -272,7 +247,7 @@ function PromptBar({
                   type="button"
                   onClick={() => setScriptOpen(false)}
                   aria-label="Close script mode"
-                  className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-white/10 text-white transition active:scale-95"
+                  className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-white/10 text-white"
                 >
                   <CloseIcon />
                 </button>
@@ -284,7 +259,7 @@ function PromptBar({
               <button
                 type="button"
                 onClick={() => setScriptOpen(false)}
-                className="rounded-full border border-white/15 bg-white/10 px-4 py-2 text-sm font-semibold text-white transition active:scale-95"
+                className="rounded-full border border-white/15 bg-white/10 px-4 py-2 text-sm font-semibold text-white"
               >
                 Done
               </button>
@@ -304,7 +279,7 @@ function PromptBar({
                 submit();
               }}
               disabled={isBusy}
-              className="mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-full text-base font-semibold text-white disabled:opacity-70 transition active:scale-[0.98]"
+              className="mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-full text-base font-semibold text-white disabled:opacity-70"
               style={{ background: genAccent }}
             >
               {isBusy ? <Spinner /> : <SparkIcon />}
