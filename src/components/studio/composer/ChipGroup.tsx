@@ -71,11 +71,11 @@ export function ChipGroup<T extends string>({
               onKeyDown={(e) => onKeyDown(e, i)}
               style={selected ? { backgroundColor: accent, borderColor: accent } : undefined}
               className={cn(
-                "inline-flex h-8 min-w-[2.75rem] items-center justify-center gap-1 rounded-full border px-3 text-xs font-semibold transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-95",
+                "inline-flex h-8 min-w-[2.75rem] items-center justify-center gap-1 rounded-full border px-3 text-xs font-semibold transition-colors",
                 "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground/60",
                 selected
-                  ? "text-white shadow-md scale-[1.03]"
-                  : "border-foreground/15 bg-foreground/5 text-foreground/75 hover:bg-foreground/10 hover:scale-[1.02]",
+                  ? "text-white"
+                  : "border-foreground/15 bg-foreground/5 text-foreground/75 hover:bg-foreground/10",
                 o.locked && "opacity-70",
                 disabled && "pointer-events-none opacity-50",
               )}
