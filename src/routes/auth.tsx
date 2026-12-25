@@ -201,7 +201,6 @@ function AuthPage() {
     "h-11 rounded-xl border border-zinc-200 bg-white px-3 text-sm text-zinc-900 shadow-sm outline-none transition focus:border-orange-400 focus:ring-2 focus:ring-orange-200 placeholder:text-zinc-400";
 
   return (
-    /* Force light (white) theme for auth only — site default can stay dark */
     <div
       className="light relative flex min-h-[100dvh] flex-col items-center justify-center overflow-hidden px-4 py-10"
       style={{
@@ -269,6 +268,25 @@ function AuthPage() {
                 ? "Join Motio2edit to create photos and videos with AI."
                 : "Sign in to open Studio, History, and your credits."}
           </p>
+          {mode === "signup" && (
+            <ul
+              data-auth-features="1"
+              className="mt-4 flex flex-wrap justify-center gap-2 text-[11px] font-medium text-zinc-600"
+            >
+              <li className="rounded-full border border-orange-200 bg-orange-50 px-2.5 py-1 text-orange-700">
+                Instant Photoshopper
+              </li>
+              <li className="rounded-full border border-zinc-200 bg-zinc-50 px-2.5 py-1">
+                AI Image Studio
+              </li>
+              <li className="rounded-full border border-zinc-200 bg-zinc-50 px-2.5 py-1">
+                AI Video Studio
+              </li>
+              <li className="rounded-full border border-violet-200 bg-violet-50 px-2.5 py-1 text-violet-700">
+                3D Studio
+              </li>
+            </ul>
+          )}
         </div>
 
         <div className="rounded-3xl border border-white/80 bg-white/90 p-5 shadow-[0_20px_50px_-20px_rgba(249,115,22,0.35)] backdrop-blur-xl sm:p-6">
