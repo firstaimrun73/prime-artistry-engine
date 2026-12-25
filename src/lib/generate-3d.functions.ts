@@ -12,8 +12,16 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { isAdminClaims } from "@/lib/admin-guard.server";
 import { canAccess3D } from "@/lib/policy";
-import { CREDIT_COST, MODEL_3D_PROVIDER_COGS_USD, type PlanId } from "@/lib/plans";
+import { CREDIT_COST, type PlanId } from "@/lib/plans";
 import { videoCogsStaircaseCredits } from "@/lib/billing/customer-pricing";
+
+/** Verified fal COGS USD (Dec 2026 docs) — inlined so plans.ts export is optional */
+const MODEL_3D_PROVIDER_COGS_USD = {
+  textTo3dStandard: 0.2,
+  imageTo3dStandard: 0.3,
+  imageTo3dBudget: 0.3,
+  imageTo3dHd: 0.4,
+} as const;
 
 const FAL_QUEUE = "https://queue.fal.run/";
 
@@ -38,7 +46,7 @@ function quote3dCredits(mode: "text-to-3d" | "image-to-3d", budget?: boolean | n
   try {
     return videoCogsStaircaseCredits(cogs);
   } catch {
-    return CREDIT_COST.model3d;
+    return (CREDIT_COST as { model3d?: number }).model3d ?? 150;
   }
 }
 
