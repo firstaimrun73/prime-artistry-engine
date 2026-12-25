@@ -60,6 +60,16 @@ export const CREDIT_COST = {
   music: 100,
   music_lite: 50,
   video_enhance: 200,
+  /** 3D Tripo H3.1 / Trellis 2 — ~$0.20–$0.30 COGS → ~150 credits via staircase */
+  model3d: 150,
+} as const;
+
+/** fal.ai provider COGS USD (verified Dec 2026 docs) */
+export const MODEL_3D_PROVIDER_COGS_USD = {
+  textTo3dStandard: 0.2,
+  imageTo3dStandard: 0.3,
+  imageTo3dBudget: 0.3,
+  imageTo3dHd: 0.4,
 } as const;
 
 /** Authoritative Standard path costs used for plan packaging (see image/standard/credits.ts). */
@@ -136,7 +146,6 @@ export type Plan = {
   features: string[];
   positioning: string;
   publicOffer: boolean;
-  /** Marketing allocation — enforcement is still credit-based on the server. */
   monthlyImageGenerations?: number;
   monthlyVideoGenerations?: number;
 };
@@ -150,10 +159,6 @@ export const MUSIC_STUDIO_MODE_LABELS = [
   "Video music",
 ] as const;
 
-/**
- * Customer-facing credit pools (server grants these on purchase).
- * Internal provider-unit caps live in provider-budget.server.ts only.
- */
 export const PLANS: Plan[] = [
   {
     id: "free",
@@ -186,6 +191,7 @@ export const PLANS: Plan[] = [
     features: [
       "350 monthly credits",
       "Standard image & video",
+      "3D Studio locked (Plus+)",
       "Standard models only",
       "Watermark-free exports",
     ],
@@ -207,6 +213,7 @@ export const PLANS: Plan[] = [
     features: [
       "800 monthly credits",
       "Standard image & video",
+      "3D Studio access",
       "Standard models only",
       "Watermark-free exports",
     ],
